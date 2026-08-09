@@ -6,6 +6,7 @@ env:
   WEB_DIR: /var/www/html/${{ env.WEB_NAME }}
   REPO_URL: git@git.example.lan:/web/${{ env.WEB_NAME }}.git
   DOCKER_DIR: /opt/${{ env.WEB_NAME }}
+  GITEA_HOST: git.example.lan
   IMAGE: git.example.lan/web/balancedwaypoints/balancedwaypoints-test
 
 on:

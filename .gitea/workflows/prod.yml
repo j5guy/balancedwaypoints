@@ -4,9 +4,9 @@ env:
   NODEJS_NAME: balancedwaypoints
   WEB_NAME: balancedwaypoints
   WEB_DIR: /var/www/html/${{ env.WEB_NAME }}
-  REPO_URL: git@git.example.lan:/web/${{ env.WEB_NAME }}.git
+  REPO_URL: git@git.example.lan:/allthewaypoints/${{ env.WEB_NAME }}.git
   GITEA_HOST: git.example.lan
-  GITEA_REPO: web/balancedwaypoints
+  GITEA_REPO: allthewaypoints/balancedwaypoints
   GITHUB_REPO: github.com/j5guy/balancedwaypoints.git
 
 on:

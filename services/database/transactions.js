@@ -89,9 +89,11 @@ const existsForAccount = (accountId, ownerId) => Transaction.exists({ owner: own
 // jump to the very top of a manually-ordered register (SORTS.manual sorts
 // sortOrder FIRST) regardless of its actual date — this only matters under
 // 'manual' sort, since 'newest'/'oldest' already sort by date first.
-const manualSortOrderFor = async (accountId, ownerId, date) => {
+const manualSortOrderFor = async (accountId, ownerId, date, excludeId = null) => {
     const newTime = new Date(date).getTime();
-    const siblings = await Transaction.find({ owner: ownerId, account: accountId })
+    const query = { owner: ownerId, account: accountId };
+    if (excludeId) query._id = { $ne: excludeId };
+    const siblings = await Transaction.find(query)
         .select('sortOrder date')
         .sort({ sortOrder: -1, date: -1, createdAt: -1 })
         .lean();
@@ -114,7 +116,20 @@ const create = async (data) => {
         : await manualSortOrderFor(data.account, data.owner, data.date);
     return decorate(await Transaction.create({ ...prepareWrite(data), sortOrder }));
 };
-const update = async (id, data, ownerId) => decorate(await Transaction.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data), { new: true, runValidators: true }).populate(populateOpts).exec());
+// Re-derives sortOrder when the date is changing, same as create()'s own
+// manualSortOrderFor call — otherwise a manually-sorted register would leave
+// the row pinned at its old sortOrder position after an edit moves its date,
+// even though 'manual' sort places sortOrder ahead of date (see SORTS above).
+const update = async (id, data, ownerId) => {
+    if (data.date !== undefined) {
+        const existing = await Transaction.findOne({ _id: id, owner: ownerId }).select('account').lean();
+        if (existing) {
+            const account = data.account !== undefined ? data.account : existing.account;
+            data = { ...data, sortOrder: await manualSortOrderFor(account, ownerId, data.date, id) };
+        }
+    }
+    return decorate(await Transaction.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data), { new: true, runValidators: true }).populate(populateOpts).exec());
+};
 const remove = (id, ownerId) => Transaction.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 
 // Finishes a Reconcile session (see controllers/transactionsController.js's
@@ -196,9 +211,14 @@ const updateTransferPair = async (transferId, ownerId, { date, amountCents, note
     // see prepareWrite()'s own notes handling above for the general case.
     const encryptedNotes = notes !== undefined ? encryptNotes(notes) : null;
 
-    await Promise.all(legs.map((leg) => {
+    await Promise.all(legs.map(async (leg) => {
         const data = {};
-        if (date !== undefined) data.date = date;
+        if (date !== undefined) {
+            data.date = date;
+            // Same re-derivation as update() above — each leg lives on its
+            // own account, so its manual-sort position is computed separately.
+            data.sortOrder = await manualSortOrderFor(leg.account, ownerId, date, leg._id);
+        }
         if (encryptedNotes) Object.assign(data, encryptedNotes);
         if (amountCents !== undefined) data.amountCents = leg.amountCents < 0 ? -Math.abs(amountCents) : Math.abs(amountCents);
         return Transaction.updateOne({ _id: leg._id }, data);

@@ -127,7 +127,7 @@
             <td>${frequencyText(schedule.frequency)}</td>
             <td><input type="checkbox" data-auto-toggle ${schedule.autoEnter ? 'checked' : ''}></td>
             <td class="row-actions">
-                <button type="button" class="btn btn-secondary btn-sm icon-btn" data-edit title="Edit">✎</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-edit>Edit</button>
                 <button type="button" class="btn btn-danger btn-sm icon-btn" data-delete title="Delete">🗑</button>
             </td>
         `;

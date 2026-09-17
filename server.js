@@ -23,6 +23,8 @@ const buildInfo = require('./utils/buildInfo');
 const themeColorFields = require('./utils/themeColorFields');
 const startScheduler = require('./services/schedules/scheduler');
 const backupScheduler = require('./services/backup/backupScheduler');
+const updateCheckScheduler = require('./services/updates/updateCheckScheduler');
+const { getUpdateStatus } = require('./services/updates/checkForUpdates');
 const startSimplefinScheduler = require('./services/simplefin/simplefinScheduler');
 const startLicenseScheduler = require('./services/licensing/scheduler');
 const logExportSettingsStore = require('./services/settings/store');
@@ -47,6 +49,11 @@ startScheduler();
 // Backups) — reloaded again whenever settings are saved, see
 // controllers/adminController.js/accountController.js.
 backupScheduler.reloadAll().catch((err) => logger.error('Initial backup scheduler load failed: ' + err.message));
+
+// Update check (Admin > Updates, footer banner) — admin-configurable
+// interval, reloaded again whenever the schedule is saved, see
+// controllers/adminController.js.
+updateCheckScheduler.reload().catch((err) => logger.error('Initial update check scheduler load failed: ' + err.message));
 
 // Optional bank sync (My Account > Bank Sync) — no-op for anyone who hasn't
 // connected a SimpleFIN bridge, see services/simplefin/.
@@ -117,6 +124,7 @@ app.use((req, res, next) => {
     res.locals.appName = appName;
     res.locals.path = req.path;
     res.locals.buildInfo = buildInfo;
+    res.locals.updateStatus = getUpdateStatus();
     res.locals.isAuthenticated = !!req.session.userId;
     res.locals.isAdmin = !!req.session.isAdmin;
     res.locals.themeColors = req.session.themeColors || null;

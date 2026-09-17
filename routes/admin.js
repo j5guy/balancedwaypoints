@@ -46,4 +46,8 @@ router.get('/settings', requireAdmin, (req, res) => {
 router.post('/settings/tls', requireAdmin, uploadCert.fields([{ name: 'cert', maxCount: 1 }, { name: 'key', maxCount: 1 }]), adminController.enableTls);
 router.post('/settings/tls/disable', requireAdmin, adminController.disableTls);
 
+router.get('/updates', requireAdmin, (req, res) => {
+    res.render('admin/updates', { title: 'Updates' });
+});
+
 module.exports = router;

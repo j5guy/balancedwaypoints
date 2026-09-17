@@ -1,9 +1,66 @@
+@use 'sass:color';
 @use '../abstracts/variables' as *;
 
 .admin-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 16px;
+}
+
+// Plain colored text (no pill background) for the Status row on the Updates
+// page — a background chip there reads like a clickable button next to
+// "Check now", which it isn't.
+.updates-status-ok {
+    color: $green;
+    font-weight: 600;
+}
+
+.updates-status-warn {
+    color: color.adjust($gold, $lightness: -20%);
+    font-weight: 600;
+}
+
+.updates-status-down {
+    color: $red;
+    font-weight: 600;
+}
+
+.admin-updates-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.92rem;
+
+    td {
+        padding: 8px 0;
+        border-bottom: 1px solid $border-light;
+
+        &:first-child {
+            color: $text-muted;
+            width: 40%;
+        }
+    }
+}
+
+.update-instructions {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid $border-light;
+
+    h3 {
+        font-size: 0.95rem;
+        margin-bottom: 6px;
+    }
+}
+
+.update-instructions-code {
+    background: $bg-secondary;
+    border: 1px solid $border-light;
+    border-radius: $radius-sm;
+    padding: 10px 14px;
+    font-family: $font-mono;
+    font-size: 0.88rem;
+    overflow-x: auto;
 }
 
 .admin-tile {

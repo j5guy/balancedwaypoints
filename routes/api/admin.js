@@ -36,4 +36,9 @@ router.post('/backup/run', adminController.runBackupNow);
 router.post('/backup/restore-upload', backupUpload.single('file'), adminController.restoreFromUpload);
 router.post('/backup/files/:name/restore', adminController.restoreFromFile);
 
+router.get('/updates', adminController.getUpdatesStatus);
+router.post('/updates/check', adminController.runUpdateCheck);
+router.get('/settings/updates', adminController.getUpdateCheckSettings);
+router.put('/settings/updates', adminController.updateUpdateCheckSettings);
+
 module.exports = router;

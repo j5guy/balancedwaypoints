@@ -73,7 +73,25 @@ async function setBackupSettings({ destination, frequency, time, dayOfWeek, rete
     return getBackupSettings();
 }
 
+// See services/updates/checkForUpdates.js/updateCheckScheduler.js. Always
+// fully populated by the schema default, same as backup settings above.
+async function getUpdateCheckSettings() {
+    const doc = await Settings.findById(SINGLETON_ID).lean();
+    const updateCheck = (doc && doc.updateCheck) || {};
+    return {
+        intervalHours: Number.isInteger(updateCheck.intervalHours) ? updateCheck.intervalHours : 12
+    };
+}
+
+async function setUpdateCheckSettings({ intervalHours }) {
+    await Settings.findByIdAndUpdate(SINGLETON_ID, {
+        $set: { 'updateCheck.intervalHours': intervalHours }
+    }, { upsert: true, runValidators: true }).exec();
+    return getUpdateCheckSettings();
+}
+
 module.exports = {
     getLdapSettings, setLdapSettings, clearLdapSettings,
-    getBackupSettings, setBackupSettings
+    getBackupSettings, setBackupSettings,
+    getUpdateCheckSettings, setUpdateCheckSettings
 };

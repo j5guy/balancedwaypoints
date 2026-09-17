@@ -6,6 +6,8 @@ const settingsDb = require('../services/database/settings');
 const backupRunsDb = require('../services/database/backupRuns');
 const backupService = require('../services/backup/backupService');
 const backupScheduler = require('../services/backup/backupScheduler');
+const { checkForUpdates, getUpdateStatus } = require('../services/updates/checkForUpdates');
+const updateCheckScheduler = require('../services/updates/updateCheckScheduler');
 const { resolveLdapConfig, testBind } = require('../config/ldapAuth');
 const logExportSettingsStore = require('../services/settings/store');
 const tlsCerts = require('../services/settings/tlsCerts');
@@ -282,6 +284,50 @@ async function restoreFromFile(req, res) {
     }
 }
 
+// ── Updates (Admin > Updates) — see services/updates/checkForUpdates.js.
+// Purely informational: checks GitHub releases for a newer tagged version,
+// never touches the running deployment. Actually updating is a manual
+// `docker compose pull && docker compose up -d` on the host — see the admin
+// view for the exact instructions.
+function serializeUpdateStatus(status) {
+    return {
+        installedVersion: status.installedVersion,
+        checking: status.checking,
+        checkedAt: status.checkedAt,
+        ok: status.ok,
+        latestVersion: status.latestVersion,
+        latestUrl: status.latestUrl,
+        publishedAt: status.publishedAt,
+        updateAvailable: status.updateAvailable,
+        error: status.error
+    };
+}
+
+async function getUpdatesStatus(req, res) {
+    res.json(serializeUpdateStatus(getUpdateStatus()));
+}
+
+async function runUpdateCheck(req, res) {
+    const status = await checkForUpdates();
+    logger.info(`Manual update check run by ${req.session.email}`);
+    res.json(serializeUpdateStatus(status));
+}
+
+async function getUpdateCheckSettings(req, res) {
+    res.json(await settingsDb.getUpdateCheckSettings());
+}
+
+async function updateUpdateCheckSettings(req, res) {
+    const intervalHours = parseInt((req.body || {}).intervalHours, 10);
+    if (!Number.isInteger(intervalHours) || intervalHours < 1 || intervalHours > 168) {
+        return res.status(400).json({ error: 'intervalHours must be a whole number between 1 and 168' });
+    }
+    const settings = await settingsDb.setUpdateCheckSettings({ intervalHours });
+    await updateCheckScheduler.reload();
+    logger.info(`Update check interval set to ${intervalHours}h by ${req.session.email}`);
+    res.json(settings);
+}
+
 // ── Log export & metrics (Admin > Log Export & Metrics) — see
 // services/settings/store.js/services/logging/exportTransports.js/
 // services/metrics/pushgateway.js. Unlike LDAP/backup settings above,
@@ -401,5 +447,6 @@ module.exports = {
     restoreFromUpload, restoreFromFile,
     getLoggingSettings, updateLoggingSettings,
     getMetricsSettings, updateMetricsSettings, updatePushgatewaySettings,
-    enableTls, disableTls
+    enableTls, disableTls,
+    getUpdatesStatus, runUpdateCheck, getUpdateCheckSettings, updateUpdateCheckSettings
 };

@@ -102,8 +102,13 @@ async function checkForUpdates() {
             error: null
         };
     } catch (err) {
-        logger.error('Update check failed: ' + err.message);
-        state = { ...state, checking: false, checkedAt: new Date(), ok: false, error: err.message };
+        // fetch() wraps the actual DNS/TLS/connection failure in `.cause`
+        // and leaves `.message` as the unhelpful generic "fetch failed" —
+        // surface the real reason in both the log and what the admin page
+        // shows, or troubleshooting this is just guesswork.
+        const detail = err.cause ? `${err.message}: ${err.cause.message || err.cause}` : err.message;
+        logger.error('Update check failed: ' + detail);
+        state = { ...state, checking: false, checkedAt: new Date(), ok: false, error: detail };
     }
     return state;
 }

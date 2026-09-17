@@ -1,6 +1,8 @@
 const accounts = require('../services/database/accounts');
 const accountShares = require('../services/database/accountShares');
 const accountGroups = require('../services/database/accountGroups');
+const connectionsDb = require('../services/database/simplefinConnections');
+const { syncAccount } = require('../services/simplefin/syncService');
 const { ACCOUNT_TYPES } = require('../models/account');
 const { PERMISSIONS } = require('../models/accountShare');
 
@@ -248,6 +250,30 @@ async function unlinkSimplefin(req, res) {
     res.json(serialize({ account, balanceCents }));
 }
 
+// Syncs just this one account against its SimpleFIN bridge — the Accounts
+// page's per-account "sync now" button, as opposed to the connection-wide
+// "Sync all" (controllers/simplefinController.js's syncAll/syncNow), which
+// pulls every account under the same bridge connection at once. See
+// services/simplefin/syncService.js's syncAccount for why this deliberately
+// doesn't touch the connection's own lastSyncAt/status.
+async function syncSimplefin(req, res) {
+    const account = await accounts.findById(req.params.id, req.session.userId);
+    if (!account) return res.status(404).json({ error: 'Not found' });
+    if (!account.simplefinConnection || !account.simplefinAccountId) {
+        return res.status(400).json({ error: 'This account is not linked to a SimpleFIN connection' });
+    }
+
+    const connection = await connectionsDb.findById(account.simplefinConnection, req.session.userId);
+    if (!connection) return res.status(404).json({ error: 'Its SimpleFIN connection no longer exists' });
+
+    try {
+        const result = await syncAccount(connection, account);
+        res.json(result);
+    } catch (err) {
+        res.status(502).json({ error: err.message });
+    }
+}
+
 // ── Sharing (owner-only management of who else can see/use this account) ──
 async function listShares(req, res) {
     const account = await accounts.findById(req.params.id, req.session.userId);
@@ -293,6 +319,6 @@ async function actingOwners(req, res) {
 }
 
 module.exports = {
-    list, sharedWithMe, get, create, update, remove, forceRemove, unlinkSimplefin,
+    list, sharedWithMe, get, create, update, remove, forceRemove, unlinkSimplefin, syncSimplefin,
     listShares, createShare, updateShare, removeShare, actingOwners
 };

@@ -1,3 +1,20 @@
+v0.20.1b
+------
+Editing a transaction's date on a manually-sorted register left it pinned at its old sortOrder
+position instead of moving to match the new date — 'manual' sort places sortOrder ahead of date
+(see services/database/transactions.js's SORTS), so create() already re-derived sortOrder for a new
+transaction but update() never did the same for an edited one. update() and updateTransferPair() now
+re-run manualSortOrderFor() whenever the date changes, excluding the transaction/leg being edited
+from its own sibling comparison so it doesn't collide with itself.
+
+Fixed hiding the register's Notes column shoving the Tags column out of place. The register table
+uses a fixed layout with Notes as the one column with no explicit width, left to soak up whatever
+the pixel-width columns don't use — hiding it zeroed that flexible column out, leaving fixed layout
+nothing left to absorb the leftover width, which it then mis-distributed onto neighboring columns
+instead. `table.register-table.hide-col-notes` now switches to `table-layout: auto` (public/scss/
+components/_tables.scss), the same fix already used for the asset-register's larger version of this
+failure mode.
+
 v0.20.0b
 ------
 Sensitive free text is now encrypted at rest (AES-256-GCM, keyed off sessionSecret — see

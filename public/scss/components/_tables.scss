@@ -218,6 +218,19 @@ table.register-table {
             }
         }
     }
+
+    // Notes is the only column with no explicit <col> width (see the
+    // comment atop this file's table.register-table rule) — it's what
+    // fixed layout relies on to soak up whatever the pixel-width columns
+    // don't use. Hiding it zeroes that one flexible column out, leaving
+    // fixed layout nothing left to absorb the gap, which mis-distributes
+    // the leftover width onto neighboring columns and shoves Tags out from
+    // under the next column over. Auto layout sizes every still-visible
+    // column from its own content instead — the same fix already used for
+    // asset-register's larger version of this same failure mode below.
+    &.hide-col-notes {
+        table-layout: auto;
+    }
 }
 
 // Click-to-edit register cells (see public/js/register.js's startCellEdit).

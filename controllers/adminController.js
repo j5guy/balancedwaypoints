@@ -285,10 +285,10 @@ async function restoreFromFile(req, res) {
 }
 
 // ── Updates (Admin > Updates) — see services/updates/checkForUpdates.js.
-// Purely informational: checks GitHub releases for a newer tagged version,
-// never touches the running deployment. Actually updating is a manual
-// `docker compose pull && docker compose up -d` on the host — see the admin
-// view for the exact instructions.
+// Purely informational: checks the ghcr.io registry for a newer
+// version-tagged image, never touches the running deployment. Actually
+// updating is a manual `docker compose pull && docker compose up -d` on the
+// host — see the admin view for the exact instructions.
 function serializeUpdateStatus(status) {
     return {
         installedVersion: status.installedVersion,

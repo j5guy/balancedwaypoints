@@ -1,3 +1,35 @@
+v0.22.0b
+------
+Schedules now support tags. models/schedule.js gained a `tags` field (and each occurrenceOverride its
+own `tags` snapshot), editable from a new Tags field on the schedule form and the register's
+occurrence modal. Tags carry through to the posted transaction whether an occurrence is posted by hand
+(schedulesController.postOccurrence), auto-entered by the cron (services/schedules/scheduler.js), or
+posted as an autopay bill (transactions.createAutopayOccurrence), and show as badges on the register's
+upcoming rows. Transfer schedules stay tagless, same as a transfer leg has no payee/category.
+
+The published Docker image is now multi-arch (linux/amd64 + linux/arm64), so it runs on a Raspberry
+Pi 4 or 5 (64-bit OS). MongoDB 5.0+, and 4.4.19+, require ARMv8.2-A, which a Pi 4 lacks, so Pi 4 and
+earlier users pin `mongo:4.4.18` — the compose file's MONGO_IMAGE default is now overridable in
+dist-example/docker-compose.yml too, and the install docs have a one-line `sed` for it.
+
+Added UPLOADS_HOST_DIR and SECRETS_HOST_DIR (alongside the existing MONGO/LOGS/BACKUP host-dir
+overrides, now also in dist-example/docker-compose.yml) so every stateful directory can be a host
+bind mount that moves to a new Docker host by copying one directory. The install docs recommend
+/opt/balancedwaypoints/data/*, and call out that SECRETS_HOST_DIR holds the sessionSecret everything
+encrypted at rest derives from.
+
+Fixed a plain-HTTP install rendering completely unstyled. server.js sent the CSP
+`upgrade-insecure-requests` directive whenever NODE_ENV was 'production' — which config/config.js
+defaults to for every Docker deployment — so browsers rewrote same-origin CSS/JS requests to https://
+on an install that only listens on plain HTTP, and every asset silently failed to load. It is now only
+sent when WEB_PROTOCOL is https.
+
+Fixed CSV import reporting "No usable rows found" for bank exports whose date columns are named
+"Posting Date" / "Effective Date". Both are now recognized date headers (services/import/csvImport.js).
+
+Removed the build-from-source install option from the docs; the published image is the only
+supported way to self-host.
+
 v0.21.0b
 ------
 A scheduled transaction's occurrence date is now editable from the register's occurrence modal

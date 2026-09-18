@@ -59,9 +59,11 @@ updateCheckScheduler.reload().catch((err) => logger.error('Initial update check 
 // connected a SimpleFIN bridge, see services/simplefin/.
 startSimplefinScheduler();
 
-// Requests a trial (first run) or re-validates the existing key, then
-// re-checks daily — see services/licensing/gate.js. middleware/license.js
-// gates every route (including login/signup) on the result.
+// Re-validates the existing key at boot, then re-checks daily — see
+// services/licensing/gate.js. A fresh install with no key stays gated at
+// /license until someone starts a trial there (an email is required).
+// middleware/license.js gates every route (including login/signup) on the
+// result.
 startLicenseScheduler();
 
 // Demo mode: wipes the entire database nightly and reseeds a persistent

@@ -1,3 +1,14 @@
+v0.22.1b
+------
+A fresh install can now start a free trial from the /license page. Previously the only options there
+were entering a key or buying a Lifetime license, and the app's boot-time attempt to self-issue a trial
+(services/licensing/gate.js's revalidate) had stopped working: the licensing service now requires a real
+email for every trial and emails the key instead of returning it, so that request failed with a 400 on
+every boot and was logged as "unreachable". The /license page now shows an email form for an install
+with no key yet (POST /api/license/trial), with a note to use a valid address since
+licensing.allthewaypoints.com sends the key there, then reveals the activation form to paste it into.
+revalidate() no longer requests a trial on its own; an install with no key just stays gated at /license.
+
 v0.22.0b
 ------
 Schedules now support tags. models/schedule.js gained a `tags` field (and each occurrenceOverride its

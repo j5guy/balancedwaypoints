@@ -10,6 +10,41 @@
                 (<%= license.type %><% if (license.type === 'trial' && license.expiresAt) { %>, expires <%= new Date(license.expiresAt).toLocaleDateString() %><% } %>).
             </p>
             <a href="/" class="btn btn-primary btn-block">Continue</a>
+        <% } else if (needsTrial) { %>
+            <p class="form-hint">
+                Enter your email to start a free trial of Balanced Waypoints.
+            </p>
+            <p class="form-hint">
+                <strong>Make sure your email address is valid.</strong> Your license key is sent to that address by
+                licensing.allthewaypoints.com — you'll need it to activate your trial, and it can't be resent automatically.
+            </p>
+
+            <div id="license-error" class="form-error" <%= error ? '' : 'hidden' %>><%= error || '' %></div>
+
+            <div id="trial-sent" class="form-hint" hidden>
+                Check your email for your trial key, then paste it in below to activate.
+            </div>
+
+            <form id="trial-form">
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="trial-submit">Start trial</button>
+            </form>
+
+            <p class="form-hint">
+                Already have a license key? <a href="#" id="show-key-form">Enter it instead</a>
+                &middot; <a href="/license/checkout">Buy a Lifetime license</a>
+            </p>
+
+            <form id="license-form" hidden>
+                <div class="form-group">
+                    <label for="key">License key</label>
+                    <input type="text" id="key" name="key" placeholder="AWP-XXXX-XXXX-XXXX-XXXX" required autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="license-submit">Activate</button>
+            </form>
         <% } else { %>
             <p class="form-hint">
                 <% if (license && license.type === 'trial') { %>

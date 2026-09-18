@@ -18,9 +18,13 @@ function isLicenseActive(doc, now = Date.now()) {
     return true;
 }
 
-// Runs at startup and on a daily schedule (see scheduler.js). Requests a
-// trial the first time an install has no key at all, otherwise re-validates
-// the key it already has.
+// Runs at startup and on a daily schedule (see scheduler.js). Re-validates
+// whatever key this install already has. Does NOT auto-request a trial —
+// a trial requires an email (see startTrial below, and
+// ../../licensing/routes/api.js's /trial, which rejects a request without
+// one), collected from a real person on the /license screen. An install
+// with no key yet just stays gated at /license until someone submits an
+// email there.
 async function revalidate() {
     // Creates the singleton doc (and its instanceId) on first-ever call —
     // getCachedLicense below is only safe to dereference after this.
@@ -32,16 +36,7 @@ async function revalidate() {
     // there is nothing to check in with, ever, by design.
     if (cached.key && isOfflineToken(cached.key)) return;
 
-    if (!cached.key) {
-        try {
-            const trial = await client.requestTrial(instanceId);
-            await licenseDb.saveValidatedLicense(trial);
-        } catch (err) {
-            logger.error('License trial request failed: ' + err.message + (err.cause ? ` (${err.cause})` : ''));
-            await licenseDb.markUnreachable();
-        }
-        return;
-    }
+    if (!cached.key) return;
 
     try {
         const result = await client.validateKey(cached.key, instanceId);
@@ -88,4 +83,26 @@ async function activate(key) {
     return result;
 }
 
-module.exports = { isLicenseActive, revalidate, activate };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Called from routes/api/license.js when someone submits an email on the
+// /license screen to start a trial — the only way a trial gets issued. The
+// licensing service never hands a key back here; it only emails one to the
+// address given, so there is nothing to cache yet. The user proves that
+// address is real (and this install gets licensed) by pasting the emailed
+// key into the activate form, same as a purchased key. Re-submitting an
+// email that's already had a trial is rejected server-side with no
+// self-service resend — see ../../licensing/routes/api.js's /trial.
+async function startTrial(email) {
+    const trimmed = String(email || '').trim();
+    if (!trimmed || !EMAIL_RE.test(trimmed)) {
+        throw new Error('Enter a valid email address.');
+    }
+    const instanceId = await licenseDb.getOrCreateInstanceId();
+    const result = await client.requestTrial(instanceId, trimmed);
+    if (!result || !result.ok) {
+        throw new Error((result && result.error) || "Couldn't start a trial right now — try again shortly.");
+    }
+}
+
+module.exports = { isLicenseActive, revalidate, activate, startTrial };

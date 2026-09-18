@@ -85,21 +85,6 @@ services/database/schedules.js's own decorate() now also decrypt a populated pay
 schedules, each occurrenceOverrides[].payee), reusing payees.js's newly-exported decorate() instead
 of duplicating the decrypt logic.
 
-Fixed demo-seeded transactions carrying a real time-of-day instead of UTC midnight of the correct
-calendar day (services/demo/seedDemoUserData.js's daysAgoToDate) — the first pass at this fix still
-anchored "today" to UTC's own calendar day, which reads as tomorrow for anyone viewing from
-America/New_York (server.js pins process.env.TZ there) once UTC has already rolled over for the
-evening; now anchored on the server-local calendar day instead, matching how a real, UI-entered
-transaction's date is stored.
-
-Fixed several demo-seeded transactions being born already 'reconciled' (for realism) without ever
-setting the owning account's lastReconciledDate/lastReconciledBalanceCents to reflect them — the
-Reconcile flow's starting-balance math assumes every 'reconciled' transaction is already folded into
-that checkpoint, same as a real finishReconcile() call leaves it, so those transactions' amounts were
-silently vanishing from the math (excluded from candidates, but never added to the starting balance
-either), throwing off the very first reconcile session by exactly their total. seedDemoUserData.js
-now tallies each account's pre-reconciled defs and sets a real checkpoint to match.
-
 Reconciled transactions now show a 🔒 instead of a plain ✓ in the register's Cleared column, and
 clicking it warns before unreconciling ("can throw off your next reconcile session's starting
 balance") instead of silently flipping it back to pending like any other cleared transaction
@@ -150,13 +135,6 @@ the database rather than trusting the client's arithmetic, and requires it to ma
 statement balance exactly before anything is written (controllers/transactionsController.js's
 reconcileCandidates/finishReconcile).
 
-Fixed the one-shot demo-login banner (added earlier this same version, below) never actually
-appearing — routes/pages.js's '/' handler redirects again to /dashboard, /budget, or /accounts
-depending on the signed-in user's preference, and the banner's session flag was being cleared
-unconditionally on that intermediate redirect, before the page that actually shows it ever got a
-chance to read it. server.js now defers clearing it until a page actually renders (wraps res.render),
-so it survives any number of redirect hops and still only shows once overall.
-
 Transfers can now be edited instead of only delete-and-recreate — clicking ✎ Edit on either leg opens
 the edit form with a warning banner ("This is a transfer — date, amount, and notes changes apply to
 BOTH sides of it") and only those three fields exposed; saving keeps both legs in sync
@@ -195,19 +173,6 @@ Added a per-account "Show the Forecast chart expanded by default" setting (Accou
 register's Forecast chart previously always opened expanded regardless of preference; a manual
 Hide/Show click during a session still overrides this until you reload (models/account.js,
 public/js/register.js, public/js/accounts.js).
-
-Demo mode (DEMO_MODE=true) now seeds rules and schedules along with everything else a fresh demo
-account already got — previously both pages sat empty. Each new demo account gets 3 rules that
-actually fire against its own seeded payees (Amazon → Shopping, Coffee → Dining Out, Gas & Go →
-Transportation) and 5 schedules covering every shape the app supports: a plain auto-entered
-paycheck, an autopay bill, a reminder-only bill that never posts itself, an autopay subscription
-with email notify, and a recurring transfer to savings (services/demo/seedDemoUserData.js).
-
-Starting the demo now actually shows you your generated login. Previously /demo/start logged you
-straight in with no way to ever see the randomly generated email/password it created — there was no
-way back in if your session ever expired. A one-shot banner under the nav bar now shows both right
-after signup (controllers/demoController.js, server.js, views/components/nav.ejs), same pattern
-loadoutwaypoints already used, then clears itself so it doesn't linger on every later page load.
 
 Fixed the licensing gate for a brand-new install: LICENSE_SERVER_URL now defaults to the real
 allthewaypoints licensing service (https://licensing.allthewaypoints.com) instead of requiring it be
@@ -257,23 +222,9 @@ fresh, before dropping their old account from Admin > Users.
 
 v0.17.0b
 ------
-Added an optional demo mode (DEMO_MODE=true, off by default — no effect on a normal self-hosted or cloud
-install) for running a public try-it-yourself instance. A /demo page lets an anonymous visitor spin up an
-ordinary, non-admin account with a randomly generated login (controllers/demoController.js) and is logged
-straight in — no signup, no email required. Unlike a shared demo pool, each new demo account gets its own
-freshly generated private starter dataset — a few accounts, categories, payees, budget assignments, and a
-couple months of transaction history (services/demo/seedDemoUserData.js) — so nothing is ever shared
-between demo users; editing your own copy never affects anyone else's. Rate-limited per IP
-(middleware/demoRateLimit.js) to keep the database from filling up with junk between resets.
-
-The whole database is wiped every night at 03:00 (services/demo/scheduler.js/reset.js) — a full
-dropDatabase() rather than an actual container recreation, so there's no downtime — and once more at
-every process boot. The license doc is snapshotted and restored across the wipe so a demo box doesn't come
-back up gated behind /license with nothing to validate. Since this app had no existing admin-bootstrap
-script (unlike a from-scratch signup, which always makes the first user an admin), added
-services/bootstrap/createInitialAdmin.js: it recreates a persistent operator login from a new
-ADMIN_PASSWORD env var (alongside the existing ADMIN_EMAIL) right after each reset, so whoever runs the
-demo deployment can always get back in.
+Added an initial-admin bootstrap (services/bootstrap/createInitialAdmin.js): set ADMIN_EMAIL and a new
+ADMIN_PASSWORD env var and an admin login is created at boot, so there's an account ready before anyone
+signs up (unlike a from-scratch signup, which always makes the first user an admin).
 
 Also shortened the header logo text from "Balanced Waypoints" to just "Balanced" — the browser tab title
 is unchanged.

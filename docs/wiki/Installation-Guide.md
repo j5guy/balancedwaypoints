@@ -50,8 +50,6 @@ variable inline; the notable ones:
 - **`LDAP_*`** — optional, alongside local accounts, never a replacement — see
   [Admin Area](Admin-Area.md#ldap). Can also be configured later from Admin → LDAP without a
   redeploy.
-- **`DEMO_MODE`** — turns this into a public try-it-yourself instance that wipes the entire database
-  nightly. Never set this on a real deployment.
 
 ## Customizing the compose file
 

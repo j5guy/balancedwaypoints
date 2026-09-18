@@ -26,8 +26,6 @@ services:
       ADMIN_EMAIL: ""
       ADMIN_PASSWORD: ""
 
-      DEMO_MODE: "false"
-
       CURRENCY_SYMBOL: "$$"
 
       LDAP_ENABLED: "false"

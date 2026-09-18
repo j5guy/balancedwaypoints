@@ -205,6 +205,16 @@ const userSchema = new mongoose.Schema({
             type: [String],
             default: ['date', 'payee', 'category', 'notes', 'tags', 'amount', 'balance', 'cleared']
         },
+        // Per-column pixel widths the user has dragged the register's
+        // headers to — { [columnKey]: px }, only ever containing columns
+        // they've actually resized. An absent key (or an empty object, the
+        // default) means "use the stock width from accounts/show.ejs's
+        // <colgroup>", so a reset is just saving {}. Notes is never
+        // included: it's the flexible column that absorbs whatever the
+        // fixed-width ones don't use. Mixed since the value is a dynamic
+        // key→number map; validated in controllers/authController.js's
+        // sanitizeColumnWidths before save.
+        registerColumnWidths: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
         // Optional per-user override for the register's "Scheduled"/"Due"/
         // "Autopay" badge colors (public/js/badgeColor.js turns these into
         // an inline style; public/scss/components/_cards.scss's --badge-bg/

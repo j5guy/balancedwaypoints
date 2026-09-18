@@ -233,6 +233,38 @@ table.register-table {
     }
 }
 
+// Drag handle on the right edge of each resizable register header (see
+// public/js/register.js's "Resizable column widths"). A wide-enough hit area
+// (8px) to grab without pixel-hunting, with only a thin line visible on
+// hover/drag. touch-action:none so a touch drag resizes instead of scrolling
+// the table. Not shown on an asset register, which uses auto layout where
+// <col> widths don't drive sizing (see .asset-register above).
+table.register-table {
+    th[data-col] {
+        position: relative;
+    }
+
+    .col-resize-handle {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 8px;
+        cursor: col-resize;
+        touch-action: none;
+        user-select: none;
+
+        &:hover,
+        &.col-resize-active {
+            background: linear-gradient(to right, transparent 3px, $accent 3px, $accent 5px, transparent 5px);
+        }
+    }
+
+    &.asset-register .col-resize-handle {
+        display: none;
+    }
+}
+
 // Click-to-edit register cells (see public/js/register.js's startCellEdit).
 // Only date/payee/category/notes/tags/amount are editable this way —
 // cleared has its own toggle button and balance is always computed.

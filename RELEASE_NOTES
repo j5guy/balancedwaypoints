@@ -1,3 +1,14 @@
+v0.22.2b
+------
+The register's column widths are now adjustable: drag the right edge of any column header (Notes
+excepted — it's the flexible column that fills the leftover space) and the width saves to the user's
+account as a new preferences.registerColumnWidths map ({ columnKey: px }), so it follows them across
+devices like the other register display preferences. Double-clicking a header edge resets that one
+column; a new "Reset column widths to default" button in Table settings clears them all (saving {}
+means "use the stock <colgroup> widths"). Widths are clamped to 30-500px server-side
+(controllers/authController.js's sanitizeColumnWidths) and are not applied to Home/Vehicle registers,
+which use auto layout where <col> widths don't drive sizing.
+
 v0.22.1b
 ------
 A fresh install can now start a free trial from the /license page. Previously the only options there

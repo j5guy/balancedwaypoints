@@ -89,32 +89,51 @@ jobs:
       # Tagged with both :latest and the exact version from package.json
       # (already read above, for the GitHub/Gitea release tags).
       #
-      # Multi-arch (amd64 + arm64) so the published image actually runs on a
-      # Raspberry Pi (4 or 5, 64-bit OS required — MongoDB has no arm/v7
-      # image at all, see the Raspberry Pi section of the Installation Guide)
-      # instead of just self-hosters on x86_64. `docker buildx build --push`
-      # publishes each platform's layers straight to the registries as part
-      # of the build and assembles the multi-arch manifest itself — unlike a
-      # plain `docker build` + `docker push`, there's no single local image
-      # to push afterward, so login has to happen BEFORE this step.
+      # Split in two, pushing each registry a different way:
+      #   - Gitea (internal mirror only, never pulled by self-hosters) stays
+      #     a plain single-arch `docker build` + `docker push` through the
+      #     HOST's own dockerd, exactly as before — that daemon already
+      #     trusts git.example.lan's cert (see /etc/docker/certs.d/ on this
+      #     runner). Multi-arch `docker buildx build --push` instead runs the
+      #     push from an ISOLATED buildkit container that doesn't inherit
+      #     that host trust, and fails with "x509: certificate signed by
+      #     unknown authority" against an internal/self-signed cert — not
+      #     worth chasing down for a registry nothing external pulls from.
+      #   - GHCR is what dist-example/docker-compose.yml (what a Raspberry
+      #     Pi self-hoster actually downloads and runs, per the Installation
+      #     Guide) points at, and it's a public CA, so buildx pushing
+      #     straight there has no cert issue — that's the one built multi-arch
+      #     (amd64 + arm64) so it actually runs on a Pi 4/5 (64-bit OS
+      #     required — MongoDB has no arm/v7 image at all).
+      - name: Build and push Gitea image (internal mirror, amd64 only)
+        run: |
+          docker build \
+            -t "${{ env.GITEA_IMAGE }}:latest" \
+            -t "${{ env.GITEA_IMAGE }}:${{ env.VERSION }}" \
+            .
+        working-directory: ${{ env.WEB_DIR }}
+
+      - name: Log in to Gitea registry
+        run: echo "${{ secrets.LOCAL_GITEA_REGISTRY_TOKEN }}" | docker login "${{ env.GITEA_REGISTRY }}" -u "${{ secrets.LOCAL_GITEA_REGISTRY_USER }}" --password-stdin
+
+      - name: Push to Gitea registry
+        run: |
+          docker push "${{ env.GITEA_IMAGE }}:latest"
+          docker push "${{ env.GITEA_IMAGE }}:${{ env.VERSION }}"
+
       - name: Set up QEMU (for cross-building the arm64 layer on this runner)
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to Gitea registry
-        run: echo "${{ secrets.LOCAL_GITEA_REGISTRY_TOKEN }}" | docker login "${{ env.GITEA_REGISTRY }}" -u "${{ secrets.LOCAL_GITEA_REGISTRY_USER }}" --password-stdin
-
       - name: Log in to GHCR
         run: echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USER }}" --password-stdin
 
-      - name: Build and push multi-arch Docker image
+      - name: Build and push multi-arch image to GHCR
         run: |
           docker buildx build \
             --platform linux/amd64,linux/arm64 \
-            -t "${{ env.GITEA_IMAGE }}:latest" \
-            -t "${{ env.GITEA_IMAGE }}:${{ env.VERSION }}" \
             -t "${{ env.GHCR_IMAGE }}:latest" \
             -t "${{ env.GHCR_IMAGE }}:${{ env.VERSION }}" \
             --push \

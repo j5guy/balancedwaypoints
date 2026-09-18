@@ -53,6 +53,16 @@ variable inline; the notable ones:
 - **`DEMO_MODE`** — turns this into a public try-it-yourself instance that wipes the entire database
   nightly. Never set this on a real deployment.
 
+## Customizing the compose file
+
+Every customization you make — `environment:` values, `volumes:` paths, the Raspberry Pi `sed` edit —
+lives in the `docker-compose.yml` on your machine. **Downloading it again with `curl` replaces that
+file with a fresh copy and wipes all of them**, and you'll need to redo each one. You never need to
+re-download it to update: `docker compose up -d` already pulls the latest image (see
+[Updating](Updating.md)). Only re-download if you specifically want compose-file changes from a newer
+release, and copy your existing file aside first (`cp docker-compose.yml docker-compose.yml.bak`) so
+you can see and reapply what you'd changed.
+
 ## Persistent storage
 
 By default every stateful directory — MongoDB's data, uploaded files, logs, backups, and the
@@ -62,24 +72,34 @@ recreation, but it lives wherever your Docker install happens to keep its volume
 (`/var/lib/docker/volumes/...` on Linux) — not somewhere you'd think to look for it, back up, or copy
 to a new machine.
 
-**Recommended:** point each one at a host path instead, so your data is somewhere you control, by
-setting the matching `*_HOST_DIR` variable before `docker compose up -d` (or in a `.env` file next to
-`docker-compose.yml`, which Compose loads automatically on every run — the more durable option, since
-a one-off shell prefix is easy to forget on a later `docker compose up -d` for updates):
+**Recommended:** point each one at a host path instead, so your data is somewhere you control. Create
+the directories first:
 
 ```bash
 mkdir -p /opt/balancedwaypoints/data/{mongo,uploads,logs,backups,secrets}
 sudo chown 999:999 /opt/balancedwaypoints/data/mongo   # the mongo image runs as uid 999, not root
 ```
 
-```bash
-# .env, next to docker-compose.yml
-MONGO_HOST_DIR=/opt/balancedwaypoints/data/mongo
-UPLOADS_HOST_DIR=/opt/balancedwaypoints/data/uploads
-LOGS_HOST_DIR=/opt/balancedwaypoints/data/logs
-BACKUP_HOST_DIR=/opt/balancedwaypoints/data/backups
-SECRETS_HOST_DIR=/opt/balancedwaypoints/data/secrets
+Then edit the `volumes:` entries in your `docker-compose.yml` — replace the left side of each entry
+(the part before the colon) with the host path. In the `app` service:
+
+```yaml
+    volumes:
+      - /opt/balancedwaypoints/data/uploads:/app/public/uploads
+      - /opt/balancedwaypoints/data/logs:/app/logs
+      - /opt/balancedwaypoints/data/backups:/app/backups
+      - /opt/balancedwaypoints/data/secrets:/app/.secrets
 ```
+
+and in the `mongo` service:
+
+```yaml
+    volumes:
+      - /opt/balancedwaypoints/data/mongo:/data/db
+```
+
+Once nothing references them, the named volumes in the top-level `volumes:` block at the bottom of the
+file (`mongo-data`, `uploads-data`, and the rest) are unused and can be deleted. Then:
 
 ```bash
 docker compose up -d
@@ -87,19 +107,22 @@ docker compose up -d
 
 Of these, two matter most:
 
-- **`MONGO_HOST_DIR`** — your actual budget data. Losing it is losing everything.
-- **`SECRETS_HOST_DIR`** — holds `sessionSecret`, the key every [encrypted-at-rest](#data-at-rest)
-  field is derived from. Losing it doesn't just log everyone out — it makes every already-encrypted
-  field (payee details, every notes/memo field) **permanently unreadable**, independent of whether
-  your Mongo data itself is intact. Back these two up together, and treat `SECRETS_HOST_DIR` with the
-  same care as a disk encryption key, not as disposable app state.
+- **`/opt/balancedwaypoints/data/mongo`** — your actual budget data. Losing it is losing everything.
+- **`/opt/balancedwaypoints/data/secrets`** — holds `sessionSecret`, the key every
+  [encrypted-at-rest](#data-at-rest) field is derived from. Losing it doesn't just log everyone out —
+  it makes every already-encrypted field (payee details, every notes/memo field) **permanently
+  unreadable**, independent of whether your Mongo data itself is intact. Back these two up together,
+  and treat it with the same care as a disk encryption key, not as disposable app state.
 
 **Moving to a new Docker host:** stop the stack (`docker compose down`, without `-v`), copy the whole
-`/opt/balancedwaypoints/data` tree (and `docker-compose.yml`/`.env`) to the new host, and
+`/opt/balancedwaypoints/data` tree and your edited `docker-compose.yml` to the new host, and
 `docker compose up -d` there — no export/import step, no re-bootstrapping. This is the main reason to
 set this up before you have real data in it rather than after — migrating *out of* a named volume
 later means locating and copying `/var/lib/docker/volumes/<project>_mongo-data/_data` (and friends) by
 hand instead of just `rsync`ing a directory you already knew the path to.
+
+Keep a copy of your edited `docker-compose.yml` with your data — see
+[Customizing the compose file](#customizing-the-compose-file) below for why.
 
 ## TLS / HTTPS
 
@@ -182,7 +205,8 @@ the Quick start above. Two things are Pi-specific:
   Because it's in the file itself, a plain `docker compose up -d` keeps working for every later update
   — no prefix to remember. Already installed and hit the crash? Run the `sed` line from your install
   directory, then `docker compose up -d` again. **Re-downloading `docker-compose.yml` with `curl`
-  overwrites this edit** and puts `mongo:7` back — re-run the `sed` line afterward. If Mongo already
+  overwrites this edit** and puts `mongo:7` back — see
+  [Customizing the compose file](#customizing-the-compose-file); re-run the `sed` line afterward. If Mongo already
   started once on a newer image and wrote data, `mongo:4.4.18` can't open it; on a fresh install with
   nothing worth keeping, `docker compose down -v` (which deletes the volumes) clears that.
 

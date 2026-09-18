@@ -60,7 +60,11 @@ services:
       - default
 
   mongo:
-    image: mongo:7
+    # Override with MONGO_IMAGE=mongo:4.4 if you're on a Raspberry Pi 4 or
+    # earlier — mongo:5+ requires ARMv8.2-A CPU extensions those boards don't
+    # have and crashes with "Illegal instruction" (a Pi 5 has them and is
+    # fine on the default). See the Installation Guide's Raspberry Pi section.
+    image: ${MONGO_IMAGE:-mongo:7}
     container_name: balancedwaypoints-mongo
     restart: unless-stopped
     volumes:

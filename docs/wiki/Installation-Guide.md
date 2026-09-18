@@ -110,6 +110,25 @@ instead of building locally:
 docker compose -f docker-compose.yml -f docker-compose.pull.yml up -d
 ```
 
+## Raspberry Pi
+
+The published `ghcr.io/j5guy/balancedwaypoints` image is multi-arch (amd64 + arm64), so a Pi runs it
+the same way as everyone else — `docker compose up -d` with the downloaded `docker-compose.yml` from
+the Quick start above. Two things are Pi-specific:
+
+- **64-bit OS required.** MongoDB has never shipped an armv7 (32-bit) image, so this needs Raspberry
+  Pi OS (64-bit) or another arm64 Linux — not the 32-bit default some older Pi setups still run.
+- **Pi 4 and earlier need an older Mongo image.** MongoDB 5.0+ requires ARMv8.2-A CPU extensions that
+  the Pi 4's Cortex-A72 (and anything older) doesn't have — `mongod` crashes on boot with
+  `Illegal instruction`. Set `MONGO_IMAGE=mongo:4.4` before starting, e.g.:
+  ```bash
+  MONGO_IMAGE=mongo:4.4 docker compose up -d
+  ```
+  A Pi 5 (Cortex-A76) has the needed extensions and works fine with the default `mongo:7`, no override
+  needed. Note `mongo:4.4` itself is past MongoDB's own end-of-life — fine for a home Pi, but not
+  something to lean on long-term; move to a Pi 5 (or an external, actively-supported Mongo) when you
+  can.
+
 ## Local development (no Docker)
 
 ```bash

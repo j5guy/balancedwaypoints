@@ -4,18 +4,10 @@
 docker compose up -d
 ```
 
-The published-image compose files (`docker-compose.pull.yml`, `dist-example/docker-compose.yml`)
-set `pull_policy: always`, so this always fetches the latest image before recreating the container.
-Run it any time a new release comes out — see the
+`docker-compose.yml` sets `pull_policy: always`, so this always fetches the latest image before
+recreating the container. Run it any time a new release comes out — see the
 [releases page](https://github.com/j5guy/balancedwaypoints/releases) to check what's new, or compare
 your running `package.json` version against the latest tag.
-
-Building from source instead of pulling:
-
-```bash
-git pull
-docker compose up -d --build
-```
 
 ## Automatic updates
 

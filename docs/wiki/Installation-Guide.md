@@ -153,21 +153,6 @@ recovering admin access:
 docker compose exec app node scripts/createUser.js <email> --password <password> [--admin]
 ```
 
-## Building from source instead of pulling
-
-```bash
-git clone https://github.com/j5guy/balancedwaypoints.git
-cd balancedwaypoints
-docker compose up -d --build
-```
-
-`docker-compose.pull.yml` is an overlay for a checkout like this one that pulls the published image
-instead of building locally:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.pull.yml up -d
-```
-
 ## Raspberry Pi
 
 The published `ghcr.io/j5guy/balancedwaypoints` image is multi-arch (amd64 + arm64), so a Pi runs it

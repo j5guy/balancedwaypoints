@@ -5,10 +5,20 @@ no reverse proxy to stand up first.
 
 ## Quick start
 
+> **On a Raspberry Pi 4 or earlier?** Mongo crashes on boot with the default image — use the
+> `MONGO_IMAGE=mongo:4.4.18` command below instead of the plain one. A Pi 5 doesn't need this — see
+> [Raspberry Pi](#raspberry-pi) below for why.
+
 ```bash
 mkdir balancedwaypoints && cd balancedwaypoints
 curl -O https://raw.githubusercontent.com/j5guy/balancedwaypoints/master/dist-example/docker-compose.yml
 docker compose up -d && docker compose logs app
+```
+
+**Raspberry Pi 4 or earlier**, instead of that last line:
+
+```bash
+MONGO_IMAGE=mongo:4.4.18 docker compose up -d && docker compose logs app
 ```
 
 Every setting in that file already has a working default — bundled MongoDB, plain HTTP on port
@@ -37,6 +47,54 @@ variable inline; the notable ones:
   redeploy.
 - **`DEMO_MODE`** — turns this into a public try-it-yourself instance that wipes the entire database
   nightly. Never set this on a real deployment.
+
+## Persistent storage
+
+By default every stateful directory — MongoDB's data, uploaded files, logs, backups, and the
+`.secrets` directory (session secret + TLS cert/key) — is a Docker-managed **named volume**
+(`mongo-data`, `uploads-data`, etc.). That works, and survives `docker compose down` / container
+recreation, but it lives wherever your Docker install happens to keep its volumes
+(`/var/lib/docker/volumes/...` on Linux) — not somewhere you'd think to look for it, back up, or copy
+to a new machine.
+
+**Recommended:** point each one at a host path instead, so your data is somewhere you control, by
+setting the matching `*_HOST_DIR` variable before `docker compose up -d` (or in a `.env` file next to
+`docker-compose.yml`, which Compose loads automatically on every run — the more durable option, since
+a one-off shell prefix is easy to forget on a later `docker compose up -d` for updates):
+
+```bash
+mkdir -p /opt/balancedwaypoints/data/{mongo,uploads,logs,backups,secrets}
+sudo chown 999:999 /opt/balancedwaypoints/data/mongo   # the mongo image runs as uid 999, not root
+```
+
+```bash
+# .env, next to docker-compose.yml
+MONGO_HOST_DIR=/opt/balancedwaypoints/data/mongo
+UPLOADS_HOST_DIR=/opt/balancedwaypoints/data/uploads
+LOGS_HOST_DIR=/opt/balancedwaypoints/data/logs
+BACKUP_HOST_DIR=/opt/balancedwaypoints/data/backups
+SECRETS_HOST_DIR=/opt/balancedwaypoints/data/secrets
+```
+
+```bash
+docker compose up -d
+```
+
+Of these, two matter most:
+
+- **`MONGO_HOST_DIR`** — your actual budget data. Losing it is losing everything.
+- **`SECRETS_HOST_DIR`** — holds `sessionSecret`, the key every [encrypted-at-rest](#data-at-rest)
+  field is derived from. Losing it doesn't just log everyone out — it makes every already-encrypted
+  field (payee details, every notes/memo field) **permanently unreadable**, independent of whether
+  your Mongo data itself is intact. Back these two up together, and treat `SECRETS_HOST_DIR` with the
+  same care as a disk encryption key, not as disposable app state.
+
+**Moving to a new Docker host:** stop the stack (`docker compose down`, without `-v`), copy the whole
+`/opt/balancedwaypoints/data` tree (and `docker-compose.yml`/`.env`) to the new host, and
+`docker compose up -d` there — no export/import step, no re-bootstrapping. This is the main reason to
+set this up before you have real data in it rather than after — migrating *out of* a named volume
+later means locating and copying `/var/lib/docker/volumes/<project>_mongo-data/_data` (and friends) by
+hand instead of just `rsync`ing a directory you already knew the path to.
 
 ## TLS / HTTPS
 
@@ -118,14 +176,19 @@ the Quick start above. Two things are Pi-specific:
 
 - **64-bit OS required.** MongoDB has never shipped an armv7 (32-bit) image, so this needs Raspberry
   Pi OS (64-bit) or another arm64 Linux — not the 32-bit default some older Pi setups still run.
-- **Pi 4 and earlier need an older Mongo image.** MongoDB 5.0+ requires ARMv8.2-A CPU extensions that
-  the Pi 4's Cortex-A72 (and anything older) doesn't have — `mongod` crashes on boot with
-  `Illegal instruction`. Set `MONGO_IMAGE=mongo:4.4` before starting, e.g.:
+- **Pi 4 and earlier need an older, specifically-pinned Mongo image.** MongoDB 5.0+ requires ARMv8.2-A
+  CPU extensions that the Pi 4's Cortex-A72 (and anything older) doesn't have — `mongod` warns
+  `MongoDB requires ARMv8.2-A or higher` and crashes with `Illegal instruction` once it hits an
+  unsupported instruction. **This requirement was later backported into 4.4 too** — `4.4.19` and
+  every patch after it need ARMv8.2-A as well (see
+  [SERVER-71772](https://jira.mongodb.org/browse/SERVER-71772) /
+  [SERVER-55178](https://jira.mongodb.org/browse/SERVER-55178)), so a floating `mongo:4.4` tag isn't
+  safe here — it can silently resolve to an affected patch. Pin the exact last-safe version instead:
   ```bash
-  MONGO_IMAGE=mongo:4.4 docker compose up -d
+  MONGO_IMAGE=mongo:4.4.18 docker compose up -d
   ```
   A Pi 5 (Cortex-A76) has the needed extensions and works fine with the default `mongo:7`, no override
-  needed. Note `mongo:4.4` itself is past MongoDB's own end-of-life — fine for a home Pi, but not
+  needed. Note `mongo:4.4.18` itself is past MongoDB's own end-of-life — fine for a home Pi, but not
   something to lean on long-term; move to a Pi 5 (or an external, actively-supported Mongo) when you
   can.
 

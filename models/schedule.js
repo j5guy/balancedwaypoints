@@ -37,6 +37,10 @@ const occurrenceOverrideSchema = new mongoose.Schema({
     amountCents: { type: Number, default: null },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     payee: { type: mongoose.Schema.Types.ObjectId, ref: 'Payee', default: null },
+    // Same tags an occurrence posts with when this override applies — kept
+    // as its own snapshot rather than always falling back to the base
+    // schedule's tags, same reasoning as amountCents/category/payee above.
+    tags: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }], default: [] },
     // Encrypted at rest — see splitSchema's own notesIv/notesCiphertext comment above.
     notesIv: { type: String, default: null },
     notesCiphertext: { type: String, default: null },
@@ -51,6 +55,10 @@ const scheduleSchema = new mongoose.Schema({
     amountCents: { type: Number, required: true },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     splits: { type: [splitSchema], default: [] },
+    // Cleared alongside payee/category/splits for a transfer schedule (see
+    // controllers/schedulesController.js) — same as models/transaction.js's
+    // own tags field, a transfer leg doesn't carry tags either.
+    tags: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }], default: [] },
     // When set, this schedule posts a transfer (see
     // services/database/transactions.js's createTransfer) between `account`
     // and this one instead of a plain categorized transaction — mirrors the

@@ -32,8 +32,8 @@ function prepareWrite({ notes, splits, ...rest }) {
     return out;
 }
 
-const list = async (ownerId) => decorateAll(await Schedule.find({ owner: ownerId }).sort({ nextDate: 1 }).populate('account payee category transferAccount autopayFromAccount').exec());
-const findById = async (id, ownerId) => decorate(await Schedule.findOne({ _id: id, owner: ownerId }).populate('account payee category transferAccount autopayFromAccount').exec());
+const list = async (ownerId) => decorateAll(await Schedule.find({ owner: ownerId }).sort({ nextDate: 1 }).populate('account payee category transferAccount autopayFromAccount tags').exec());
+const findById = async (id, ownerId) => decorate(await Schedule.findOne({ _id: id, owner: ownerId }).populate('account payee category transferAccount autopayFromAccount tags').exec());
 
 // Deliberately NOT owner-scoped — used only by services/schedules/scheduler.js's
 // cron job, which runs outside any request context and is supposed to
@@ -57,7 +57,7 @@ const listActiveForAccount = async (accountId, ownerId) => decorateAll(await Sch
     active: true,
     $or: [{ account: accountId }, { transferAccount: accountId }]
 })
-    .populate(['account', 'payee', 'category', 'transferAccount', 'autopayFromAccount', 'occurrenceOverrides.payee', 'occurrenceOverrides.category'])
+    .populate(['account', 'payee', 'category', 'transferAccount', 'autopayFromAccount', 'tags', 'occurrenceOverrides.payee', 'occurrenceOverrides.category', 'occurrenceOverrides.tags'])
     .exec());
 
 // Unscoped — used to discover a schedule's own `account` before access has

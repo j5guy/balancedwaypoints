@@ -5,7 +5,7 @@
 const { parseCsvBuffer } = require('../csv/csvUtils');
 const { csvImportedId } = require('./dedupe');
 
-const DATE_HEADERS = ['date', 'transaction date', 'posted date', 'post date'];
+const DATE_HEADERS = ['date', 'transaction date', 'posted date', 'post date', 'posting date', 'effective date'];
 const PAYEE_HEADERS = ['payee', 'description', 'name', 'merchant', 'transaction'];
 const AMOUNT_HEADERS = ['amount'];
 const DEBIT_HEADERS = ['debit', 'withdrawal', 'withdrawals'];

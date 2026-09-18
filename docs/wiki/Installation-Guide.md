@@ -5,8 +5,8 @@ no reverse proxy to stand up first.
 
 ## Quick start
 
-> **On a Raspberry Pi 4 or earlier?** Mongo crashes on boot with the default image — use the
-> `MONGO_IMAGE=mongo:4.4.18` command below instead of the plain one. A Pi 5 doesn't need this — see
+> **On a Raspberry Pi 4 or earlier?** Mongo crashes on boot with the default image — run the extra
+> `sed` line below before starting it. A Pi 5 doesn't need this — see
 > [Raspberry Pi](#raspberry-pi) below for why.
 
 ```bash
@@ -15,10 +15,15 @@ curl -O https://raw.githubusercontent.com/j5guy/balancedwaypoints/master/dist-ex
 docker compose up -d && docker compose logs app
 ```
 
-**Raspberry Pi 4 or earlier**, instead of that last line:
+**Raspberry Pi 4 or earlier**, add the `sed` line between the `curl` and `docker compose` lines — it
+pins Mongo to a version that runs on your hardware, right in the compose file, so every later
+`docker compose up -d` (including updates) keeps using it:
 
 ```bash
-MONGO_IMAGE=mongo:4.4.18 docker compose up -d && docker compose logs app
+mkdir balancedwaypoints && cd balancedwaypoints
+curl -O https://raw.githubusercontent.com/j5guy/balancedwaypoints/master/dist-example/docker-compose.yml
+sed -i 's|:-mongo:7}|:-mongo:4.4.18}|' docker-compose.yml
+docker compose up -d && docker compose logs app
 ```
 
 Every setting in that file already has a working default — bundled MongoDB, plain HTTP on port
@@ -168,10 +173,19 @@ the Quick start above. Two things are Pi-specific:
   every patch after it need ARMv8.2-A as well (see
   [SERVER-71772](https://jira.mongodb.org/browse/SERVER-71772) /
   [SERVER-55178](https://jira.mongodb.org/browse/SERVER-55178)), so a floating `mongo:4.4` tag isn't
-  safe here — it can silently resolve to an affected patch. Pin the exact last-safe version instead:
+  safe here — it can silently resolve to an affected patch. Pin the exact last-safe version instead,
+  by editing the compose file you downloaded (the `sed` line from the Quick start):
   ```bash
-  MONGO_IMAGE=mongo:4.4.18 docker compose up -d
+  sed -i 's|:-mongo:7}|:-mongo:4.4.18}|' docker-compose.yml
+  docker compose up -d
   ```
+  Because it's in the file itself, a plain `docker compose up -d` keeps working for every later update
+  — no prefix to remember. Already installed and hit the crash? Run the `sed` line from your install
+  directory, then `docker compose up -d` again. **Re-downloading `docker-compose.yml` with `curl`
+  overwrites this edit** and puts `mongo:7` back — re-run the `sed` line afterward. If Mongo already
+  started once on a newer image and wrote data, `mongo:4.4.18` can't open it; on a fresh install with
+  nothing worth keeping, `docker compose down -v` (which deletes the volumes) clears that.
+
   A Pi 5 (Cortex-A76) has the needed extensions and works fine with the default `mongo:7`, no override
   needed. Note `mongo:4.4.18` itself is past MongoDB's own end-of-life — fine for a home Pi, but not
   something to lean on long-term; move to a Pi 5 (or an external, actively-supported Mongo) when you

@@ -738,7 +738,7 @@
         const match = /width\s*:\s*(\d+(?:\.\d+)?px)/i.exec(col.getAttribute('style') || '');
         if (match) DEFAULT_COLUMN_WIDTHS[col.dataset.col] = match[1];
     });
-    const MIN_COLUMN_WIDTH_PX = 30;
+    const MIN_COLUMN_WIDTH_PX = 20;
     const MAX_COLUMN_WIDTH_PX = 500;
 
     function clampColumnWidth(px) {

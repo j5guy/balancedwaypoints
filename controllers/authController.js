@@ -266,7 +266,7 @@ function sanitizeColumnOrder(input, existing) {
 // stored map wholesale — the client always sends the full set, which is what
 // lets "reset to defaults" be just an empty object.
 const RESIZABLE_COLUMN_KEYS = REGISTER_COLUMN_KEYS.filter((key) => key !== 'notes');
-const MIN_COLUMN_WIDTH_PX = 30;
+const MIN_COLUMN_WIDTH_PX = 20;
 const MAX_COLUMN_WIDTH_PX = 500;
 function sanitizeColumnWidths(input) {
     const result = {};

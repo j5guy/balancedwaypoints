@@ -318,6 +318,23 @@ table.register-table {
         padding-left: 2px;
         padding-right: 2px;
     }
+
+    // Cleared column: another icon-only column (a ✓/✕/🔒 button), so it gets
+    // the same tight side padding. Unlike the two leading columns its width
+    // is NOT pinned here — it's user-resizable, so the stock width lives in
+    // the <colgroup> (accounts/show.ejs) and gets overridden by a dragged
+    // width from the user's preferences.
+    th[data-col='cleared'],
+    td[data-col='cleared'] {
+        padding-left: 2px;
+        padding-right: 2px;
+        text-align: center;
+    }
+
+    .cleared-toggle {
+        padding: 2px;
+        font-size: 0.9rem;
+    }
 }
 
 // Click-to-edit register cells (see public/js/register.js's startCellEdit).

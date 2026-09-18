@@ -51,11 +51,23 @@ version bump if you want a human-readable summary of what changed.
 
 `prod.yml` also builds and publishes a Docker image on every push to `master`, after the release
 steps above — tagged with both `:latest` and the exact version read from `package.json`, and pushed
-to two registries: the internal Gitea registry (`git.example.lan/allthewaypoints/balancedwaypoints`)
-and GHCR (`ghcr.io/j5guy/balancedwaypoints`). This is what makes `dist-example/docker-compose.yml` and
-`docker-compose.pull.yml` — which reference `ghcr.io/j5guy/balancedwaypoints:latest` — actually work
-as written; before this, self-hosters had to use `docker-compose.yml`'s default `build: .` instead of
-pulling.
+to two registries, each built a different way:
+
+- **GHCR** (`ghcr.io/j5guy/balancedwaypoints`) — built **multi-arch** (`linux/amd64` and
+  `linux/arm64`, via `docker buildx build --platform ... --push`) so it runs on a Raspberry Pi (4 or
+  5 — see the Installation Guide's Raspberry Pi section) as well as x86_64. This is what makes
+  `dist-example/docker-compose.yml` and `docker-compose.pull.yml` — which reference
+  `ghcr.io/j5guy/balancedwaypoints:latest` — actually work as written; before this, self-hosters had
+  to use `docker-compose.yml`'s default `build: .` instead of pulling.
+- **The internal Gitea registry** (`git.example.lan/allthewaypoints/balancedwaypoints`) — built
+  `amd64`-only, with a plain `docker build` + `docker push` through the runner's own `dockerd`, same
+  as before multi-arch support existed. This is just an internal mirror nothing external pulls from,
+  so it's kept simple deliberately: `docker buildx build --push` runs the push from an isolated
+  buildkit container that doesn't inherit the host daemon's trust store, and fails against
+  `git.example.lan`'s internal/self-signed cert with `x509: certificate signed by unknown
+  authority`. If this registry ever does need to be multi-arch too, that cert needs baking into a
+  custom buildkit builder image (or otherwise establishing trust for the isolated builder) first —
+  don't just switch it to `buildx --push` and expect it to work.
 
 ## Infrastructure this repo doesn't provision
 
@@ -77,6 +89,11 @@ inert (a push will simply fail or do nothing useful):
   - `LOCAL_GITEA_REGISTRY_USER` — the Gitea username that token belongs to, for that `docker login`.
 - `docker` available on the `web-prod` runner host (for the image build/push steps) — not required
   on `web-test`.
+- Docker Buildx and QEMU user-mode emulation registered on the `web-prod` runner host, for the
+  multi-arch GHCR build above — set up via the `docker/setup-qemu-action` and
+  `docker/setup-buildx-action` steps in `prod.yml` itself, so nothing extra to provision by hand
+  beyond `docker` supporting them (privileged containers must be allowed on that host for the QEMU
+  registration step to work).
 
 ## Cutting a release by hand instead
 

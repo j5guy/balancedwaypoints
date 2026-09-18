@@ -702,7 +702,19 @@
         applyColumnOrder(document.querySelector('.filter-row'), order);
         applyColumnOrder(document.querySelector('.quick-add-row'), order);
         applyColumnWidths();
+        updateStickyOffset();
     }
+
+    // The quick-add row is sticky too (see _tables.scss) and has to sit just
+    // below the sticky header instead of overlapping it, but the header's
+    // height depends on font/zoom so it's measured rather than hardcoded.
+    // Set via CSSOM (a custom property on the table), which the CSP allows.
+    function updateStickyOffset() {
+        const table = document.querySelector('.register-table');
+        const head = table && table.querySelector('thead');
+        if (head) table.style.setProperty('--register-head-height', `${head.offsetHeight}px`);
+    }
+    window.addEventListener('resize', updateStickyOffset);
 
     // ── Resizable column widths ──────────────────────────────────────
     // The stock widths are whatever accounts/show.ejs's <colgroup> declares
@@ -711,9 +723,16 @@
     // width there — it's the flexible column — so it's neither resizable nor
     // captured. A user's dragged widths live in preferences.registerColumnWidths
     // ({ colKey: px }, only for columns they've actually resized).
+    // Parsed from the attribute's TEXT rather than read via col.style.width:
+    // the CSP (server.js's styleSrc — nonce, no 'unsafe-inline') makes the
+    // browser ignore inline style="" attributes, so col.style.width comes
+    // back empty even though the attribute is right there in the DOM.
+    // Setting .style.width from script (applyColumnWidths below) is CSSOM,
+    // which the CSP allows.
     const DEFAULT_COLUMN_WIDTHS = {};
     document.querySelectorAll('.register-table colgroup col[data-col]').forEach((col) => {
-        if (col.style.width) DEFAULT_COLUMN_WIDTHS[col.dataset.col] = col.style.width;
+        const match = /width\s*:\s*(\d+(?:\.\d+)?px)/i.exec(col.getAttribute('style') || '');
+        if (match) DEFAULT_COLUMN_WIDTHS[col.dataset.col] = match[1];
     });
     const MIN_COLUMN_WIDTH_PX = 30;
     const MAX_COLUMN_WIDTH_PX = 500;

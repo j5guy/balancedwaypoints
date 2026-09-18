@@ -155,13 +155,33 @@ table.register-table {
     // has to be set directly on each sticky td (pulled from the row via
     // `inherit`) — a sticky cell's own background doesn't automatically
     // follow it off the row the way a non-sticky cell's does.
+    //
+    // Pinned just BELOW the sticky header row (the rule below) rather than
+    // at 0, or the two would overlap. --register-head-height is the header's
+    // measured height, set by public/js/register.js's updateStickyOffset —
+    // the 33px fallback only covers the moment before that first runs.
     td {
         position: sticky;
-        top: 0;
+        top: var(--register-head-height, 33px);
         z-index: 5;
         background-color: inherit;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
     }
+}
+
+// Sticky register header, pinned to the top of .register-table-wrap's own
+// scroll pane (the same bounded-height scroller the quick-add row relies
+// on). Each th needs its own background (already set by table.data-table th)
+// so rows don't show through, and a box-shadow stands in for the bottom
+// border, since borders don't travel with a sticky cell under
+// border-collapse. z-index above the quick-add row's 5 so the header always
+// wins if they ever touch. position:sticky also serves as the containing
+// block for each header's absolutely-positioned .col-resize-handle below.
+table.register-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    box-shadow: inset 0 -1px 0 $border;
 }
 
 .filter-row {
@@ -240,10 +260,6 @@ table.register-table {
 // the table. Not shown on an asset register, which uses auto layout where
 // <col> widths don't drive sizing (see .asset-register above).
 table.register-table {
-    th[data-col] {
-        position: relative;
-    }
-
     .col-resize-handle {
         position: absolute;
         top: 0;

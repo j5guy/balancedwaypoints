@@ -9,6 +9,11 @@ means "use the stock <colgroup> widths"). Widths are clamped to 30-500px server-
 (controllers/authController.js's sanitizeColumnWidths) and are not applied to Home/Vehicle registers,
 which use auto layout where <col> widths don't drive sizing.
 
+The register's header row is now sticky, staying pinned at the top of the register's scroll pane while
+scrolling through transactions. The (already sticky) quick-add row now pins just below it instead of at
+the very top, using a --register-head-height custom property measured from the header in
+public/js/register.js's updateStickyOffset.
+
 v0.22.1b
 ------
 A fresh install can now start a free trial from the /license page. Previously the only options there

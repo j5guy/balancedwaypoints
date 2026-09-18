@@ -88,31 +88,38 @@ jobs:
       # ── New below this line: build and publish the Docker image ────────
       # Tagged with both :latest and the exact version from package.json
       # (already read above, for the GitHub/Gitea release tags).
-      - name: Build Docker image
-        run: |
-          docker build \
-            -t "${{ env.GITEA_IMAGE }}:latest" \
-            -t "${{ env.GITEA_IMAGE }}:${{ env.VERSION }}" \
-            -t "${{ env.GHCR_IMAGE }}:latest" \
-            -t "${{ env.GHCR_IMAGE }}:${{ env.VERSION }}" \
-            .
-        working-directory: ${{ env.WEB_DIR }}
+      #
+      # Multi-arch (amd64 + arm64) so the published image actually runs on a
+      # Raspberry Pi (4 or 5, 64-bit OS required — MongoDB has no arm/v7
+      # image at all, see the Raspberry Pi section of the Installation Guide)
+      # instead of just self-hosters on x86_64. `docker buildx build --push`
+      # publishes each platform's layers straight to the registries as part
+      # of the build and assembles the multi-arch manifest itself — unlike a
+      # plain `docker build` + `docker push`, there's no single local image
+      # to push afterward, so login has to happen BEFORE this step.
+      - name: Set up QEMU (for cross-building the arm64 layer on this runner)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Log in to Gitea registry
         run: echo "${{ secrets.LOCAL_GITEA_REGISTRY_TOKEN }}" | docker login "${{ env.GITEA_REGISTRY }}" -u "${{ secrets.LOCAL_GITEA_REGISTRY_USER }}" --password-stdin
 
-      - name: Push to Gitea registry
-        run: |
-          docker push "${{ env.GITEA_IMAGE }}:latest"
-          docker push "${{ env.GITEA_IMAGE }}:${{ env.VERSION }}"
-
       - name: Log in to GHCR
         run: echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USER }}" --password-stdin
 
-      - name: Push to GHCR
+      - name: Build and push multi-arch Docker image
         run: |
-          docker push "${{ env.GHCR_IMAGE }}:latest"
-          docker push "${{ env.GHCR_IMAGE }}:${{ env.VERSION }}"
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            -t "${{ env.GITEA_IMAGE }}:latest" \
+            -t "${{ env.GITEA_IMAGE }}:${{ env.VERSION }}" \
+            -t "${{ env.GHCR_IMAGE }}:latest" \
+            -t "${{ env.GHCR_IMAGE }}:${{ env.VERSION }}" \
+            --push \
+            .
+        working-directory: ${{ env.WEB_DIR }}
 
       - name: Log out of registries
         if: always()

@@ -940,7 +940,7 @@
             <td data-col="payee">${payeeCell}</td>
             <td data-col="category">${category}</td>
             <td data-col="notes" title="${escapeAttr(s.notes || '')}">${s.notes || ''}</td>
-            <td data-col="tags"></td>
+            <td data-col="tags">${(s.tags || []).map(tag => `<span class="badge">${tag.name}</span>`).join(' ')}</td>
             <td class="money ${amountClass}" data-col="amount">${window.BWMoney.formatCents(s.amountCents, maskAmount)}</td>
             <td class="money ${balanceClass}" data-col="balance" title="Estimated — assumes every scheduled item between now and here happens on time">${window.BWMoney.formatCents(occurrence.projectedBalanceCents, maskBalance)}</td>
             <td data-col="cleared"></td>
@@ -1029,10 +1029,14 @@
         document.getElementById('occ-edit-transfer-note').hidden = hasSplits || !isTransfer;
         document.getElementById('occ-payee-group').hidden = isTransfer;
         document.getElementById('occ-category-group').hidden = isTransfer;
+        // Same "doesn't apply to a transfer leg" exclusion as payee/category
+        // above — see models/schedule.js's own tags field comment.
+        document.getElementById('occ-tags-group').hidden = isTransfer;
 
         document.getElementById('occ-amount').value = (s.amountCents / 100).toFixed(2);
         document.getElementById('occ-payee').value = s.payee ? s.payee.name : '';
         document.getElementById('occ-category').value = s.category ? s.category.name : '';
+        document.getElementById('occ-tags').value = (s.tags || []).map(tag => tag.name).join(', ');
         document.getElementById('occ-notes').value = s.notes || '';
         document.querySelector('input[name="occ-scope"][value="single"]').checked = true;
         document.getElementById('occ-scope-count-row').hidden = true;
@@ -1081,6 +1085,7 @@
                     categoryId = existing.id;
                 }
             }
+            const tagIds = isTransfer ? [] : await resolveTags(document.getElementById('occ-tags').value);
             const scope = document.querySelector('input[name="occ-scope"]:checked').value;
             await window.BWApi.apiFetch(`/api/schedules/${occurrenceContext.schedule.id}/occurrence`, {
                 method: 'PUT',
@@ -1091,6 +1096,7 @@
                     amountCents,
                     category: categoryId,
                     payee: payeeId,
+                    tags: tagIds,
                     notes: document.getElementById('occ-notes').value.trim()
                 }
             });

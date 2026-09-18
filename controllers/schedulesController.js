@@ -65,6 +65,7 @@ function serialize(schedule) {
         amountCents: schedule.amountCents,
         category: schedule.category ? { id: schedule.category._id, name: schedule.category.name } : null,
         splits: schedule.splits,
+        tags: (schedule.tags || []).map(tag => tag._id ? { id: tag._id, name: tag.name } : tag),
         transferAccount: schedule.transferAccount ? { id: schedule.transferAccount._id || schedule.transferAccount, name: schedule.transferAccount.name } : null,
         autopay: !!schedule.autopay,
         autopayFromAccount: schedule.autopayFromAccount ? { id: schedule.autopayFromAccount._id || schedule.autopayFromAccount, name: schedule.autopayFromAccount.name } : null,
@@ -132,7 +133,7 @@ async function list(req, res) {
 }
 
 async function create(req, res) {
-    const { name, account, payee, amountCents, category, splits, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, reminderDaysBefore, notes, notifyByEmail } = req.body || {};
+    const { name, account, payee, amountCents, category, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, reminderDaysBefore, notes, notifyByEmail } = req.body || {};
     const access = await requireAccountAccess(req, res, account, { write: true });
     if (!access) return;
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
@@ -158,7 +159,7 @@ async function create(req, res) {
         if (String(transferAccess.ownerId) !== String(access.ownerId)) {
             return res.status(400).json({ error: "Can't transfer to an account with a different owner" });
         }
-        categorization = { transferAccount, payee: null, category: null, splits: [] };
+        categorization = { transferAccount, payee: null, category: null, splits: [], tags: [] };
         // transferAccount already fully describes both sides of the money
         // movement — autopayFromAccount would be redundant/contradictory,
         // so it's silently cleared here rather than trusted from the
@@ -170,7 +171,8 @@ async function create(req, res) {
             transferAccount: null,
             payee: payee || null,
             category: splits && splits.length ? null : (category || null),
-            splits: splits || []
+            splits: splits || [],
+            tags: tags || []
         };
         // Needs write access to the source account too, and same owner —
         // same rules as transferAccount just above.
@@ -221,7 +223,7 @@ async function update(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
 
-    const { name, account, payee, amountCents, category, splits, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, reminderDaysBefore, active, notes, notifyByEmail } = req.body || {};
+    const { name, account, payee, amountCents, category, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, reminderDaysBefore, active, notes, notifyByEmail } = req.body || {};
     let resolvedFrequency = null;
     if (frequency !== undefined) {
         resolvedFrequency = resolveFrequency(frequency);
@@ -288,6 +290,7 @@ async function update(req, res) {
         data.payee = null;
         data.category = null;
         data.splits = [];
+        data.tags = [];
         // Silently cleared for the same reason as create()'s own comment —
         // transferAccount already fully describes the money movement.
         data.autopayFromAccount = null;
@@ -296,6 +299,7 @@ async function update(req, res) {
         if (payee !== undefined) data.payee = payee || null;
         if (splits !== undefined) { data.splits = splits; data.category = splits.length ? null : (category || null); }
         else if (category !== undefined) data.category = category || null;
+        if (tags !== undefined) data.tags = tags;
 
         // Same resolution as create()'s own autopayFromAccount validation,
         // against the FINAL value (covers both "this request changes
@@ -359,6 +363,7 @@ function serializeOccurrence(o, viewingIncomingSide) {
             name: schedule.name,
             payee: o.payee ? { id: o.payee._id, name: o.payee.name } : null,
             category: o.category ? { id: o.category._id, name: o.category.name } : null,
+            tags: (o.tags || []).map(tag => tag._id ? { id: tag._id, name: tag.name } : tag),
             transferAccount,
             notes: o.notes,
             amountCents: o.amountCents,
@@ -407,7 +412,7 @@ async function setOccurrenceOverride(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
 
-    const { occurrenceDate, scope, count, skip, amountCents, category, payee, notes, splits } = req.body || {};
+    const { occurrenceDate, scope, count, skip, amountCents, category, payee, tags, notes, splits } = req.body || {};
     if (!occurrenceDate) return res.status(400).json({ error: 'occurrenceDate is required' });
     if (!['single', 'count', 'forever'].includes(scope)) return res.status(400).json({ error: 'scope must be "single", "count", or "forever"' });
     if (scope === 'count' && !(Number(count) > 0)) return res.status(400).json({ error: 'count must be a positive number' });
@@ -427,6 +432,7 @@ async function setOccurrenceOverride(req, res) {
             amountCents: Number(amountCents),
             category: splits && splits.length ? null : (category || null),
             payee: payee || null,
+            tags: tags || [],
             notes: notes || '',
             splits: splits || []
         };
@@ -493,6 +499,7 @@ async function postOccurrence(req, res) {
             payee: fields.payee,
             category: fields.category,
             splits: fields.splits,
+            tags: fields.tags,
             notes: fields.notes,
             schedule: schedule._id,
             scheduleOccurrenceDate: occDate
@@ -507,6 +514,7 @@ async function postOccurrence(req, res) {
             amountCents: fields.amountCents,
             category: fields.category,
             splits: fields.splits,
+            tags: fields.tags || [],
             notes: fields.notes,
             schedule: schedule._id,
             scheduleOccurrenceDate: occDate,
@@ -523,6 +531,7 @@ async function postOccurrence(req, res) {
         payee: populated.payee ? { id: populated.payee._id, name: populated.payee.name } : null,
         amountCents: populated.amountCents,
         category: populated.category ? { id: populated.category._id, name: populated.category.name } : null,
+        tags: (populated.tags || []).map(tag => tag._id ? { id: tag._id, name: tag.name } : tag),
         transferAccount: populated.transferAccount || null,
         autopay: !!populated.autopay,
         notes: populated.notes

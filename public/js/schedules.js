@@ -7,6 +7,7 @@
     let categories = [];
     let categoryGroups = [];
     let payees = [];
+    let tags = [];
     let preferences = { badgeColors: { scheduled: null, due: null, autopay: null } };
     let editingId = null;
     let ownerSwitcher = { forOwnerId: () => null };
@@ -186,12 +187,13 @@
 
     async function load() {
         try {
-            const [schedulesRes, accountOptions, categoriesRes, categoryGroupsRes, payeesRes, prefsRes] = await Promise.all([
+            const [schedulesRes, accountOptions, categoriesRes, categoryGroupsRes, payeesRes, tagsRes, prefsRes] = await Promise.all([
                 window.BWApi.apiFetch(`/api/schedules${forQuery()}`),
                 loadAccountOptions(),
                 window.BWApi.apiFetch(`/api/categories${forQuery()}`),
                 window.BWApi.apiFetch(`/api/category-groups${forQuery()}`),
                 window.BWApi.apiFetch(`/api/payees${forQuery()}`),
+                window.BWApi.apiFetch(`/api/tags${forQuery()}`),
                 window.BWApi.apiFetch('/api/auth/preferences')
             ]);
             accounts = accountOptions;
@@ -199,6 +201,7 @@
             categories = categoriesRes.categories;
             categoryGroups = categoryGroupsRes.categoryGroups;
             payees = payeesRes.payees;
+            tags = tagsRes.tags;
             document.getElementById('sched-account').innerHTML = accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
             populateCategoryOptions();
             document.getElementById('sched-new-category-group-select').innerHTML =
@@ -245,6 +248,27 @@
             const match = payees.find(p => p.name.toLowerCase() === name.toLowerCase());
             return match ? match.id : null;
         }
+    }
+
+    // Same create-if-missing pattern as the register's own resolveTags.
+    async function resolveTags(namesStr) {
+        const names = (namesStr || '').split(',').map(s => s.trim()).filter(Boolean);
+        const ids = [];
+        for (const name of names) {
+            const existing = tags.find(t => t.name.toLowerCase() === name.toLowerCase());
+            if (existing) { ids.push(existing.id); continue; }
+            try {
+                const created = await window.BWApi.apiFetch(`/api/tags${forQuery()}`, { method: 'POST', body: { name } });
+                tags.push(created);
+                ids.push(created.id);
+            } catch (err) {
+                const refreshed = await window.BWApi.apiFetch(`/api/tags${forQuery()}`);
+                tags = refreshed.tags;
+                const match = tags.find(t => t.name.toLowerCase() === name.toLowerCase());
+                if (match) ids.push(match.id);
+            }
+        }
+        return ids;
     }
 
     // Reads #sched-category — a plain existing-category id, or (when
@@ -317,6 +341,7 @@
         document.getElementById('sched-payee').value = schedule.payee ? schedule.payee.name : '';
         document.getElementById('sched-category').value = schedule.category ? schedule.category.id : '';
         document.getElementById('sched-new-category-fields').hidden = true;
+        document.getElementById('sched-tags').value = (schedule.tags || []).map(tag => tag.name).join(', ');
         document.getElementById('sched-next-date').value = window.BWDate.toDateInputValue(schedule.nextDate);
         document.getElementById('sched-end-date').value = schedule.endDate ? window.BWDate.toDateInputValue(schedule.endDate) : '';
         applyFrequencyToForm(schedule.frequency);
@@ -346,6 +371,7 @@
         document.getElementById('sched-payee').value = '';
         document.getElementById('sched-category').value = '';
         document.getElementById('sched-new-category-fields').hidden = true;
+        document.getElementById('sched-tags').value = '';
         document.getElementById('sched-new-category-name').value = '';
         document.getElementById('sched-new-category-group-select').value = '';
         document.getElementById('sched-next-date').value = '';
@@ -434,11 +460,13 @@
                 body.transferAccount = document.getElementById('sched-transfer-account').value;
                 body.payee = null;
                 body.category = null;
+                body.tags = [];
                 body.autopayFromAccount = null;
             } else {
                 body.transferAccount = null;
                 body.payee = await resolvePayee(document.getElementById('sched-payee').value.trim());
                 body.category = await resolveCategorySelection();
+                body.tags = await resolveTags(document.getElementById('sched-tags').value);
                 body.autopayFromAccount = body.autopay ? (document.getElementById('sched-autopay-from-account').value || null) : null;
             }
             if (editingId) {

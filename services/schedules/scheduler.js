@@ -45,6 +45,7 @@ async function runDueSchedules() {
                     payee: schedule.payee,
                     category: schedule.category,
                     splits: schedule.splits,
+                    tags: schedule.tags,
                     notes: schedule.notes,
                     schedule: schedule._id
                 });
@@ -57,6 +58,7 @@ async function runDueSchedules() {
                     amountCents: schedule.amountCents,
                     category: schedule.category,
                     splits: schedule.splits,
+                    tags: schedule.tags || [],
                     notes: schedule.notes,
                     schedule: schedule._id,
                     autopay: !!schedule.autopay

@@ -1,3 +1,27 @@
+v0.22.2b
+------
+The register's column widths are now adjustable: drag the right edge of any column header (Notes
+excepted — it's the flexible column that fills the leftover space) and the width saves to the user's
+account as a new preferences.registerColumnWidths map ({ columnKey: px }), so it follows them across
+devices like the other register display preferences. Double-clicking a header edge resets that one
+column; a new "Reset column widths to default" button in Table settings clears them all (saving {}
+means "use the stock <colgroup> widths"). Widths are clamped to 20-500px server-side
+(controllers/authController.js's sanitizeColumnWidths) and are not applied to Home/Vehicle registers,
+which use auto layout where <col> widths don't drive sizing.
+
+The register's header row is now sticky, staying pinned at the top of the register's scroll pane while
+scrolling through transactions. The (already sticky) quick-add row now pins just below it instead of at
+the very top, using a --register-head-height custom property measured from the header in
+public/js/register.js's updateStickyOffset.
+
+The register's two leading utility columns (bulk-select checkbox and drag handle) are now compact:
+24px each with 2px side padding (previously 22px columns inside the table's standard 8px-per-side cell
+padding, plus the checkbox's own margins, which left them looking oversized). Set in
+public/scss/components/_tables.scss by cell position rather than only via the <colgroup>'s inline
+widths, and skipping colspan cells so the upcoming divider / empty-state rows still span the table.
+The Cleared column is compacted the same way (stock width 34px -> 26px, 2px side padding, tighter
+toggle button); it stays user-resizable, so its width is set in the <colgroup> rather than pinned.
+
 v0.22.1b
 ------
 A fresh install can now start a free trial from the /license page. Previously the only options there

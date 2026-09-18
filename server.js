@@ -14,7 +14,7 @@ const crypto = require('crypto');
 global.appRoot = path.resolve(__dirname);
 
 const app = express();
-const { webFQDN, webPort, appName, demoMode } = require('./config/config');
+const { webFQDN, webPort, appName, demoMode, protocol: webProtocol } = require('./config/config');
 const tlsCerts = require('./services/settings/tlsCerts');
 const logger = require('./utils/logger');
 const mongooseConnect = require('./config/mongoose');
@@ -93,7 +93,19 @@ const helmetMiddleware = helmet({
             objectSrc: ["'none'"],
             baseUri: ["'none'"],
             frameAncestors: ["'none'"],
-            upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+            // Only when this install is actually reachable over HTTPS
+            // (self-service TLS or a reverse proxy in front — see
+            // config/config.js's own `protocol`/WEB_PROTOCOL comment) —
+            // NOT just NODE_ENV. Every Docker deployment defaults NODE_ENV
+            // to 'production' (see config/config.js) regardless of whether
+            // TLS is actually configured, and this app's own default is
+            // plain HTTP with no TLS at all. Sending this directive there
+            // makes the browser rewrite every same-origin asset request
+            // (CSS/JS/images) from http: to https: — which this server
+            // never answers on, since it isn't listening for TLS — silently
+            // breaking the entire page (no styling, no scripts, nothing in
+            // the console beyond failed asset loads).
+            upgradeInsecureRequests: webProtocol === 'https' ? [] : null
         }
     }
 });

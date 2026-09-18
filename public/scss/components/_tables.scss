@@ -281,6 +281,45 @@ table.register-table {
     }
 }
 
+// The two leading utility columns (bulk-select checkbox, drag handle) only
+// ever hold a checkbox / a single ⠿ glyph, so they shouldn't take the
+// register's normal 8px-per-side cell padding — with it a 22px column left
+// almost no room for the content and the columns read as oversized. Every
+// register row (header, filter, quick-add, transactions, upcoming) has these
+// as its first two cells, so positional selectors cover them all. Width is
+// set here on the cells too (border-box, so it includes the padding) rather
+// than relying only on the <colgroup>'s inline widths, which a strict CSP
+// (server.js's styleSrc) may ignore. text-align/margin here replace inline
+// styles for the same reason.
+table.register-table {
+    // :not([colspan]) — the upcoming divider and the empty-state message
+    // rows are one full-width cell (colspan=11) that's ALSO a first child,
+    // and must keep spanning the whole table.
+    th:nth-child(-n + 2),
+    td:nth-child(-n + 2):not([colspan]) {
+        box-sizing: border-box;
+        width: 24px;
+        min-width: 24px;
+        max-width: 24px;
+        padding-left: 2px;
+        padding-right: 2px;
+        text-align: center;
+    }
+
+    th:nth-child(-n + 2) input[type='checkbox'],
+    td:nth-child(-n + 2):not([colspan]) input[type='checkbox'] {
+        margin: 0;
+        vertical-align: middle;
+    }
+
+    // Drag handle's own 0 6px padding (base.scss) is beaten by the cell
+    // rule above anyway, but make the glyph itself not add width back.
+    td.drag-handle {
+        padding-left: 2px;
+        padding-right: 2px;
+    }
+}
+
 // Click-to-edit register cells (see public/js/register.js's startCellEdit).
 // Only date/payee/category/notes/tags/amount are editable this way —
 // cleared has its own toggle button and balance is always computed.

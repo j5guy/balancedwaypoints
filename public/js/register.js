@@ -300,7 +300,11 @@
         // header for the same reason (Balance is hidden entirely on an
         // asset register — see ASSET_HIDDEN_COLUMNS — since it'd just
         // duplicate this column on every row).
-        document.querySelector('th[data-col="amount"]').textContent = isAsset ? 'Value' : 'Amount';
+        // Only the header's leading text node is replaced — assigning
+        // .textContent would also delete its child .col-resize-handle (see
+        // "Resizable column widths" below), and this runs on every load.
+        const amountLabelNode = document.querySelector('th[data-col="amount"]').firstChild;
+        amountLabelNode.nodeValue = isAsset ? 'Value' : 'Amount';
         const qaAmount = document.getElementById('qa-amount');
         qaAmount.placeholder = isAsset ? '17,882.00' : '-45.00';
         qaAmount.title = isAsset ? 'The new estimated value — not a change amount' : '';

@@ -14,6 +14,12 @@ scrolling through transactions. The (already sticky) quick-add row now pins just
 the very top, using a --register-head-height custom property measured from the header in
 public/js/register.js's updateStickyOffset.
 
+The register's two leading utility columns (bulk-select checkbox and drag handle) are now compact:
+24px each with 2px side padding (previously 22px columns inside the table's standard 8px-per-side cell
+padding, plus the checkbox's own margins, which left them looking oversized). Set in
+public/scss/components/_tables.scss by cell position rather than only via the <colgroup>'s inline
+widths, and skipping colspan cells so the upcoming divider / empty-state rows still span the table.
+
 v0.22.1b
 ------
 A fresh install can now start a free trial from the /license page. Previously the only options there

@@ -3,7 +3,15 @@
 <main class="page page-accounts">
     <div class="page-header">
         <h1>Accounts</h1>
-        <button type="button" class="btn btn-primary" id="new-account-btn">Add account</button>
+        <div class="page-header-actions">
+            <%# Hidden until public/js/accounts.js confirms this user actually
+                has at least one SimpleFIN connection — most installs never
+                touch bank sync at all, so this stays out of the way for them
+                rather than always showing an action that'd just no-op. See
+                controllers/simplefinController.js's syncAll. %>
+            <button type="button" class="btn btn-secondary" id="sync-all-btn" hidden>🔄 Sync All</button>
+            <button type="button" class="btn btn-primary" id="new-account-btn">Add account</button>
+        </div>
     </div>
     <div id="accounts-error" class="form-error" hidden></div>
 

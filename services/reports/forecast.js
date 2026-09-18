@@ -85,12 +85,12 @@ async function futureSegment(accountId, futureAmount, futureUnit, currentBalance
         const projected = await projectSchedule(schedule, cutoff, asOf, accountId);
         occurrences.push(...projected);
     }
-    occurrences.sort((a, b) => a.occurrenceDate - b.occurrenceDate);
+    occurrences.sort((a, b) => a.displayDate - b.displayDate);
 
     let running = currentBalanceCents;
     return occurrences.map((o) => {
         running += o.amountCents;
-        return { date: dayKey(o.occurrenceDate), balanceCents: running, projected: true };
+        return { date: dayKey(o.displayDate), balanceCents: running, projected: true };
     });
 }
 

@@ -36,7 +36,12 @@ const settingsSchema = new mongoose.Schema({
         dayOfWeek: { type: Number, min: 0, max: 6, default: 0 },
         retentionCount: { type: Number, min: 1, default: 7 }
     },
-    backupUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }
+    backupUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // See services/updates/checkForUpdates.js/updateCheckScheduler.js —
+    // purely how often it polls GitHub, not whether checking is on/off.
+    updateCheck: {
+        intervalHours: { type: Number, min: 1, max: 168, default: 12 }
+    }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Settings', settingsSchema);

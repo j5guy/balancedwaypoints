@@ -1,0 +1,59 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-admin-updates">
+    <div class="page-header">
+        <h1>Updates</h1>
+    </div>
+    <p class="muted">
+        Checks the <a href="https://github.com/j5guy/balancedwaypoints/pkgs/container/balancedwaypoints" target="_blank" rel="noopener noreferrer">ghcr.io image registry</a>
+        for a newer version-tagged image than what's currently running. Purely informational — nothing here
+        updates the app automatically; pull the latest image and recreate the container yourself (see below).
+    </p>
+
+    <div id="updates-error" class="form-error" hidden></div>
+
+    <div class="card">
+        <h3>Status</h3>
+        <table class="admin-updates-table">
+            <tbody>
+                <tr>
+                    <td>Running version</td>
+                    <td id="updates-installed-version">—</td>
+                </tr>
+                <tr>
+                    <td>Latest available</td>
+                    <td id="updates-latest-version">—</td>
+                </tr>
+                <tr>
+                    <td>Status</td>
+                    <td id="updates-status-badge">—</td>
+                </tr>
+                <tr>
+                    <td>Last checked</td>
+                    <td id="updates-checked-at">—</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="updates-check-btn">Check now</button>
+
+        <div id="updates-instructions" class="update-instructions" hidden>
+            <h3>How to update</h3>
+            <p>From the install directory on the server:</p>
+            <pre class="update-instructions-code">cd /opt/balancedwaypoints &amp;&amp; docker compose pull &amp;&amp; docker compose up -d</pre>
+            <p class="muted">See the <a id="updates-release-link" href="#" target="_blank" rel="noopener noreferrer">package listing on ghcr.io</a> for what's available.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Check schedule</h3>
+        <div class="form-group">
+            <label for="updates-interval-hours">Check every</label>
+            <input type="number" id="updates-interval-hours" min="1" max="168" step="1" style="max-width:120px;"> hours
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="updates-save-schedule-btn">Save</button>
+        </div>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/adminUpdates.js'] }) %>

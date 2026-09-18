@@ -29,9 +29,82 @@ function daysAgo(n) {
     return new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 }
 
-// Syncs every locally-linked account under one connection. Always records a
-// lastSyncAt/status/error on the connection, even on failure, so the UI can
-// show connection health without a separate polling endpoint.
+// Pulls and commits new transactions for one local account against its
+// already-fetched remote SimpleFIN account data. Shared by syncConnection
+// (looping over every linked account in one bridge call) and syncAccount
+// (a single account, its own bridge call) below — everything about turning
+// a remote account's rows into local transactions is identical either way,
+// only how the remote data gets fetched differs.
+async function applyAccountSync(ownerId, localAccount, remote, activeRules) {
+    const warnings = [];
+    let created = 0;
+
+    // Only the backfill window is capped (INITIAL_BACKFILL_DAYS above) — the
+    // account's own ledger balance is startingBalanceCents plus every
+    // imported transaction, with nothing to represent whatever happened
+    // before that window. For a brand-new account (no prior transactions,
+    // still at the default $0 starting balance — the common case when
+    // "link" created it fresh, see controllers/simplefinController.js) that
+    // leaves the register short by the account's entire pre-backfill
+    // history, even though the bank-reported balance above it looks right.
+    // Reconciled below once this sync's rows are known: starting balance :=
+    // bank's current balance minus the transactions just imported, so the
+    // two agree immediately instead of drifting by whatever activity fell
+    // outside the window. Skipped for an account with any history already
+    // (linking an existing, already-in-use account to bank sync for the
+    // first time) or a starting balance the user already set on purpose —
+    // either way this isn't ours to overwrite.
+    const eligibleForReconcile = localAccount.startingBalanceCents === 0
+        && !(await transactionsDb.existsForAccount(localAccount._id, ownerId));
+
+    const { rows, errors } = parseRows(remote, localAccount._id);
+    warnings.push(...errors.map(e => `"${localAccount.name}": ${e}`));
+
+    const { newRows } = await partitionNewRows(rows, transactionsDb, ownerId);
+    let sortOrder = Date.now();
+    let importedCentsSum = 0;
+    for (const row of newRows) {
+        try {
+            const suggestion = await applyRulesResolved(activeRules, { payee: row.payeeName, notes: row.notes, amountCents: row.amountCents }, ownerId);
+            await transactionsDb.create({
+                owner: ownerId,
+                account: localAccount._id,
+                date: row.date,
+                payee: suggestion.payee ? suggestion.payee._id : null,
+                amountCents: row.amountCents,
+                category: suggestion.categoryId || null,
+                cleared: row.pending ? 'pending' : 'cleared',
+                tags: suggestion.tags.map(t => t._id),
+                notes: row.notes || '',
+                importedId: row.importedId,
+                sortOrder: sortOrder--
+            });
+            created++;
+            importedCentsSum += row.amountCents;
+        } catch (err) {
+            logger.error(`SimpleFIN sync: failed to create transaction for "${localAccount.name}" (${row.importedId}): ${err.message}`);
+            warnings.push(`"${localAccount.name}": couldn't save a transaction dated ${row.date.slice(0, 10)} — ${err.message}`);
+        }
+    }
+
+    if (remote.balance != null) {
+        const accountUpdate = {
+            simplefinBalanceCents: Math.round(parseFloat(remote.balance) * 100),
+            simplefinBalanceDate: remote['balance-date'] ? new Date(remote['balance-date'] * 1000) : new Date()
+        };
+        if (eligibleForReconcile) {
+            accountUpdate.startingBalanceCents = accountUpdate.simplefinBalanceCents - importedCentsSum;
+        }
+        await accountsDb.update(localAccount._id, accountUpdate, ownerId);
+    }
+
+    return { created, warnings };
+}
+
+// Syncs every locally-linked account under one connection, in a single
+// bridge call. Always records a lastSyncAt/status/error on the connection,
+// even on failure, so the UI can show connection health without a separate
+// polling endpoint.
 async function syncConnection(connection) {
     const ownerId = connection.owner;
     const linkedAccounts = await accountsDb.findLinkedToSimplefin(connection._id, ownerId);
@@ -69,67 +142,9 @@ async function syncConnection(connection) {
                 warnings.push(`"${localAccount.name}": not returned by SimpleFIN this sync (removed at the bridge?)`);
                 continue;
             }
-
-            // Only the backfill window is capped (INITIAL_BACKFILL_DAYS
-            // above) — the account's own ledger balance is startingBalanceCents
-            // plus every imported transaction, with nothing to represent
-            // whatever happened before that window. For a brand-new account
-            // (no prior transactions, still at the default $0 starting
-            // balance — the common case when "link" created it fresh, see
-            // controllers/simplefinController.js) that leaves the register
-            // short by the account's entire pre-backfill history, even
-            // though the bank-reported balance above it looks right.
-            // Reconciled below once this sync's rows are known: starting
-            // balance := bank's current balance minus the transactions just
-            // imported, so the two agree immediately instead of drifting by
-            // whatever activity fell outside the window. Skipped for an
-            // account with any history already (linking an existing,
-            // already-in-use account to bank sync for the first time) or a
-            // starting balance the user already set on purpose — either way
-            // this isn't ours to overwrite.
-            const eligibleForReconcile = localAccount.startingBalanceCents === 0
-                && !(await transactionsDb.existsForAccount(localAccount._id, ownerId));
-
-            const { rows, errors } = parseRows(remote, localAccount._id);
-            warnings.push(...errors.map(e => `"${localAccount.name}": ${e}`));
-
-            const { newRows } = await partitionNewRows(rows, transactionsDb, ownerId);
-            let sortOrder = Date.now();
-            let importedCentsSum = 0;
-            for (const row of newRows) {
-                try {
-                    const suggestion = await applyRulesResolved(activeRules, { payee: row.payeeName, notes: row.notes, amountCents: row.amountCents }, ownerId);
-                    await transactionsDb.create({
-                        owner: ownerId,
-                        account: localAccount._id,
-                        date: row.date,
-                        payee: suggestion.payee ? suggestion.payee._id : null,
-                        amountCents: row.amountCents,
-                        category: suggestion.categoryId || null,
-                        cleared: row.pending ? 'pending' : 'cleared',
-                        tags: suggestion.tags.map(t => t._id),
-                        notes: row.notes || '',
-                        importedId: row.importedId,
-                        sortOrder: sortOrder--
-                    });
-                    created++;
-                    importedCentsSum += row.amountCents;
-                } catch (err) {
-                    logger.error(`SimpleFIN sync: failed to create transaction for "${localAccount.name}" (${row.importedId}): ${err.message}`);
-                    warnings.push(`"${localAccount.name}": couldn't save a transaction dated ${row.date.slice(0, 10)} — ${err.message}`);
-                }
-            }
-
-            if (remote.balance != null) {
-                const accountUpdate = {
-                    simplefinBalanceCents: Math.round(parseFloat(remote.balance) * 100),
-                    simplefinBalanceDate: remote['balance-date'] ? new Date(remote['balance-date'] * 1000) : new Date()
-                };
-                if (eligibleForReconcile) {
-                    accountUpdate.startingBalanceCents = accountUpdate.simplefinBalanceCents - importedCentsSum;
-                }
-                await accountsDb.update(localAccount._id, accountUpdate, ownerId);
-            }
+            const result = await applyAccountSync(ownerId, localAccount, remote, activeRules);
+            created += result.created;
+            warnings.push(...result.warnings);
         }
 
         await connectionsDb.updateSyncResult(connection._id, { status: 'ok', error: warnings.length ? warnings.join('; ') : null });
@@ -141,4 +156,35 @@ async function syncConnection(connection) {
     }
 }
 
-module.exports = { syncConnection };
+// Syncs just one locally-linked account, in its own bridge call — the
+// Accounts page's per-account "sync now" button (as opposed to syncConnection
+// above, which pulls every account under the same bridge connection at
+// once). Deliberately does NOT touch the connection's own lastSyncAt/status:
+// those describe when the connection as a whole was last fully synced, and
+// bumping them from a single-account sync would shorten the backfill window
+// a future full sync computes for this connection's OTHER accounts, even
+// though they weren't actually touched here. The account's own
+// simplefinBalanceDate (set below) is what this sync's own "how far back do
+// I need to look" decision is based on, so it stays accurate regardless.
+async function syncAccount(connection, localAccount) {
+    const ownerId = connection.owner;
+    try {
+        const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext });
+        const startDate = localAccount.simplefinBalanceDate ? daysAgo(SYNC_OVERLAP_DAYS) : daysAgo(INITIAL_BACKFILL_DAYS);
+        const { accounts: remoteAccounts, errors: topErrors } = await fetchAccounts(accessUrl, { startDate, accountIds: [localAccount.simplefinAccountId] });
+
+        const remote = remoteAccounts.find(r => r.id === localAccount.simplefinAccountId);
+        if (!remote) {
+            return { created: 0, warnings: [...topErrors, `"${localAccount.name}": not returned by SimpleFIN this sync (removed at the bridge?)`] };
+        }
+
+        const activeRules = await rulesDb.findActive(ownerId);
+        const result = await applyAccountSync(ownerId, localAccount, remote, activeRules);
+        return { created: result.created, warnings: [...topErrors, ...result.warnings] };
+    } catch (err) {
+        logger.error(`SimpleFIN sync failed for account ${localAccount._id}: ${err.message}`);
+        throw err;
+    }
+}
+
+module.exports = { syncConnection, syncAccount };

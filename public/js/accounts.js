@@ -73,6 +73,7 @@
             <td class="money ${balanceClass}">${window.BWMoney.formatCents(account.balanceCents)}</td>
             <td>${account.onBudget ? 'Yes' : 'No'}</td>
             <td class="row-actions">
+                ${account.simplefinAccountId ? '<button type="button" class="btn btn-secondary btn-sm icon-btn" data-sync-account title="Sync this account now">🔄</button>' : ''}
                 ${account.simplefinAccountId ? '<button type="button" class="btn btn-secondary btn-sm icon-btn" data-unlink-sync title="Stop syncing this account">🔌</button>' : ''}
                 <button type="button" class="btn btn-secondary btn-sm icon-btn" data-share title="Share">🔗</button>
                 <button type="button" class="btn btn-secondary btn-sm icon-btn" data-edit title="Edit">✎</button>
@@ -84,6 +85,8 @@
         tr.querySelector('[data-share]').addEventListener('click', () => openShareModal(account));
         const unlinkBtn = tr.querySelector('[data-unlink-sync]');
         if (unlinkBtn) unlinkBtn.addEventListener('click', () => unlinkSync(account));
+        const syncBtn = tr.querySelector('[data-sync-account]');
+        if (syncBtn) syncBtn.addEventListener('click', () => syncOneAccount(account, syncBtn));
         return tr;
     }
 
@@ -205,6 +208,53 @@
         } catch (err) {
             showError(err);
         }
+    }
+
+    // Syncs just this one account (services/simplefin/syncService.js's
+    // syncAccount) — distinct from the page-level "Sync All" button below,
+    // which runs every connection's every linked account at once.
+    async function syncOneAccount(account, btn) {
+        const original = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+            const result = await window.BWApi.apiFetch(`/api/accounts/${account.id}/simplefin/sync`, { method: 'POST' });
+            await load();
+            if (result.warnings.length) console.warn(`SimpleFIN sync warnings for "${account.name}":`, result.warnings);
+        } catch (err) {
+            showError(err);
+            btn.disabled = false;
+            btn.textContent = original;
+        }
+    }
+
+    // Hidden until we know this user actually has at least one SimpleFIN
+    // connection (see controllers/simplefinController.js's syncAll) — most
+    // installs never touch bank sync, so this checks quietly on page load
+    // rather than the server baking it into every response's locals.
+    const syncAllBtn = document.getElementById('sync-all-btn');
+    if (syncAllBtn) {
+        window.BWApi.apiFetch('/api/simplefin/connections')
+            .then(({ connections }) => {
+                if (connections && connections.length) syncAllBtn.hidden = false;
+            })
+            .catch(() => { /* leave it hidden — not worth surfacing an error for */ });
+
+        syncAllBtn.addEventListener('click', async () => {
+            const original = syncAllBtn.textContent;
+            syncAllBtn.disabled = true;
+            syncAllBtn.textContent = '🔄 Syncing…';
+            try {
+                const result = await window.BWApi.apiFetch('/api/simplefin/sync-all', { method: 'POST' });
+                await load();
+                alert(`Synced ${result.connectionsSynced} connection${result.connectionsSynced === 1 ? '' : 's'} — imported ${result.created} new transaction${result.created === 1 ? '' : 's'}.${result.warnings.length ? '\n\nWarnings:\n' + result.warnings.join('\n') : ''}`);
+            } catch (err) {
+                showError(err);
+            } finally {
+                syncAllBtn.disabled = false;
+                syncAllBtn.textContent = original;
+            }
+        });
     }
 
     async function load() {

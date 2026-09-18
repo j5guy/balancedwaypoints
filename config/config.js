@@ -35,7 +35,11 @@ module.exports = {
     // symbol/format applied on top for display.
     currencySymbol: process.env.CURRENCY_SYMBOL || '$',
 
-    // Source repo for a future update checker.
+    // Identifies both the source repo and — since they share the same
+    // owner/name — the ghcr.io image the update checker polls
+    // (services/updates/checkForUpdates.js queries the GHCR registry API
+    // directly, not the GitHub Releases API, since the repo itself is
+    // private but the GHCR package is public).
     updateCheckRepoUrl: process.env.BALANCEDWAYPOINTS_REPO_URL || 'https://github.com/j5guy/balancedwaypoints.git',
 
     get appBaseUrl() {

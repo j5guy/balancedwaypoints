@@ -117,6 +117,27 @@ h1, h2, h3 {
     font-size: 0.85rem;
 }
 
+@keyframes update-available-flash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
+
+.update-available-link {
+    display: inline-block;
+    margin: 0 6px;
+    padding: 2px 10px;
+    border-radius: $radius-full;
+    background: $gold;
+    color: $ink;
+    font-weight: 700;
+    text-decoration: none;
+    animation: update-available-flash 1.4s ease-in-out infinite;
+
+    &:hover {
+        animation-play-state: paused;
+    }
+}
+
 .inline-form {
     display: inline;
 }

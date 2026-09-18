@@ -1,3 +1,18 @@
+v0.21.0b
+------
+A scheduled transaction's occurrence date is now editable from the register's occurrence modal
+(previously the date wasn't shown there at all — only amount/payee/category/notes were). The same
+"Applies to" scope already used for those fields — just this occurrence, this and the next N, or this
+and every occurrence after — now covers date moves too: models/schedule.js's occurrenceOverrides gained
+a `date` field alongside the existing `occurrenceDate` slot key, storing the move as a delta so a
+shifted weekly bill stays shifted by the same number of days on every future occurrence rather than
+collapsing them all onto one literal date. Posting an occurrence "on schedule" and the account
+forecast/register sort now use this resolved date (services/schedules/occurrenceOverrides.js's new
+resolvedDate()) instead of the un-moved calendar slot.
+
+Replaced the icon-only edit button on the Schedules page with a labeled "Edit" button for clarity;
+delete stays as the trash-can icon.
+
 v0.20.1b
 ------
 Editing a transaction's date on a manually-sorted register left it pinned at its old sortOrder

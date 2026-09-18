@@ -2,13 +2,37 @@
     <p>
         Balanced Waypoints
         <span class="muted">v<%= locals.buildInfo ? buildInfo.version : '' %><%= (locals.buildInfo && buildInfo.commit) ? ' (' + buildInfo.commit + ')' : '' %></span>
+        <% if (locals.updateStatus && updateStatus.updateAvailable) { %>
+        <a href="#" class="update-available-link" id="update-available-link">Update Available! (v<%= updateStatus.latestVersion %>)</a>
+        <% } %>
     </p>
 </footer>
+<% if (locals.updateStatus && updateStatus.updateAvailable) { %>
+<div class="modal-overlay" id="update-info-overlay" hidden>
+    <div class="modal-card">
+        <h3>Update available</h3>
+        <p class="muted">
+            This server is running v<%= updateStatus.installedVersion %>. Version
+            v<%= updateStatus.latestVersion %> is now available.
+        </p>
+        <p>To update, run this on the server, from the install directory:</p>
+        <pre class="update-instructions-code">cd /opt/balancedwaypoints &amp;&amp; docker compose pull &amp;&amp; docker compose up -d</pre>
+        <p class="muted">
+            See the <a href="<%= updateStatus.latestUrl %>" target="_blank" rel="noopener noreferrer">package listing on ghcr.io</a>
+            for what's available. If you're not the one managing this server, let whoever is know.
+        </p>
+        <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="update-info-close-btn">Close</button>
+        </div>
+    </div>
+</div>
+<% } %>
 <script src="/js/money.js" nonce="<%= cspNonce %>"></script>
 <script src="/js/date.js" nonce="<%= cspNonce %>"></script>
 <script src="/js/apiClient.js" nonce="<%= cspNonce %>"></script>
 <script src="/js/nav.js" nonce="<%= cspNonce %>"></script>
 <script src="/js/theme.js" nonce="<%= cspNonce %>"></script>
+<script src="/js/updateBanner.js" nonce="<%= cspNonce %>"></script>
 <% if (locals.pageScripts) { locals.pageScripts.forEach(function (src) { %>
 <script src="<%= src %>" nonce="<%= cspNonce %>"></script>
 <% }); } %>

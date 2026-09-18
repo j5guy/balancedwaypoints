@@ -27,6 +27,13 @@ const occurrenceOverrideSchema = new mongoose.Schema({
     // true = these occurrences are permanently deleted — never posted,
     // never shown as upcoming again. The fields below are unused when true.
     skip: { type: Boolean, default: false },
+    // The actual date the anchor occurrence (occurrenceDate above) should
+    // fall on, when it's been moved off its natural calendar slot — null
+    // means "no move, use occurrenceDate as-is". For a range spanning more
+    // than one occurrence, every occurrence in the range shifts by the same
+    // delta (date - occurrenceDate) rather than all landing on this one
+    // date — see services/schedules/occurrenceOverrides.js's resolvedDate.
+    date: { type: Date, default: null },
     amountCents: { type: Number, default: null },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     payee: { type: mongoose.Schema.Types.ObjectId, ref: 'Payee', default: null },

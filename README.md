@@ -130,21 +130,6 @@ from Admin → Settings once it's running, or put your own reverse proxy (Traefi
 whatever you already run) in front of it instead. Either way, set `WEB_PROTOCOL: https` in the
 compose file afterward so links this app generates itself (e.g. in emails) use the right scheme.
 
-### Building from source instead of pulling
-
-```bash
-git clone https://github.com/j5guy/balancedwaypoints.git
-cd balancedwaypoints
-docker compose up -d --build
-```
-
-`docker-compose.pull.yml` is an overlay for a checkout like this one that pulls the published image
-instead of building locally:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.pull.yml up -d
-```
-
 ### Local development (no Docker)
 
 ```bash
@@ -169,8 +154,8 @@ node scripts/createUser.js <email> --password <password> [--admin]
 docker compose up -d
 ```
 
-Relies on `pull_policy: always` in the published-image compose files — re-run the same command any
-time a new release comes out. Building from source instead: `git pull && docker compose up -d --build`.
+Relies on `pull_policy: always` in the compose file — re-run the same command any time a new release
+comes out.
 
 ## Uninstalling
 

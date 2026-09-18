@@ -52,23 +52,43 @@ services:
       mongo:
         condition: service_healthy
     volumes:
-      - uploads-data:/app/public/uploads
-      - logs-data:/app/logs
-      - backups-data:/app/backups
-      - secrets-data:/app/.secrets
+      # Each of these defaults to a Docker-managed named volume, but can be
+      # pointed at a host path instead by setting the matching *_HOST_DIR
+      # variable before `docker compose up -d` (e.g.
+      # UPLOADS_HOST_DIR=/opt/balancedwaypoints/data/uploads) — recommended
+      # so your data lives somewhere you can find, back up, and move to a
+      # new Docker host by just copying it. See the Installation Guide's
+      # Persistent storage section.
+      - ${UPLOADS_HOST_DIR:-uploads-data}:/app/public/uploads
+      - ${LOGS_HOST_DIR:-logs-data}:/app/logs
+      # Point this at a NAS/network location instead by setting
+      # BACKUP_HOST_DIR — see Admin > Backups' destination field, which is
+      # relative to this mount.
+      - ${BACKUP_HOST_DIR:-backups-data}:/app/backups
+      # Holds the image-baked session secret (the encryption key every
+      # encrypted-at-rest field — see Data Model: Encryption at rest — is
+      # derived from), plus the TLS cert/key if you enable self-service
+      # HTTPS. Losing this is NOT recoverable — see the Installation Guide's
+      # Persistent storage section before relying on the default named
+      # volume long-term.
+      - ${SECRETS_HOST_DIR:-secrets-data}:/app/.secrets
     networks:
       - default
 
   mongo:
-    # Override with MONGO_IMAGE=mongo:4.4 if you're on a Raspberry Pi 4 or
-    # earlier — mongo:5+ requires ARMv8.2-A CPU extensions those boards don't
-    # have and crashes with "Illegal instruction" (a Pi 5 has them and is
-    # fine on the default). See the Installation Guide's Raspberry Pi section.
+    # Override with MONGO_IMAGE=mongo:4.4.18 if you're on a Raspberry Pi 4 or
+    # earlier — mongo:5+ (and mongo:4.4.19+ — a floating mongo:4.4 tag isn't
+    # safe here) requires ARMv8.2-A CPU extensions those boards don't have
+    # and crashes with "Illegal instruction" (a Pi 5 has them and is fine on
+    # the default). See the Installation Guide's Raspberry Pi section.
     image: ${MONGO_IMAGE:-mongo:7}
     container_name: balancedwaypoints-mongo
     restart: unless-stopped
     volumes:
-      - mongo-data:/data/db
+      # Your actual budget data lives here — see the Installation Guide's
+      # Persistent storage section for why a host path (MONGO_HOST_DIR) is
+      # recommended over the default named volume.
+      - ${MONGO_HOST_DIR:-mongo-data}:/data/db
     healthcheck:
       test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping')\" || mongo --quiet --eval \"db.adminCommand('ping')\""]
       interval: 5s

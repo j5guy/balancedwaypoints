@@ -4,7 +4,7 @@ const accountShares = require('../services/database/accountShares');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { FREQUENCY_UNITS } = require('../models/schedule');
 const { projectSchedule, advanceNextDatePastPosted } = require('../services/schedules/occurrenceProjection');
-const { resolve: resolveOverride } = require('../services/schedules/occurrenceOverrides');
+const { resolve: resolveOverride, resolvedDate } = require('../services/schedules/occurrenceOverrides');
 const { firstOccurrenceOnOrAfter } = require('../services/schedules/nextOccurrence');
 
 // The only ordinals accepted for an 'ordinalWeekday' schedule (see
@@ -355,7 +355,13 @@ function serializeOccurrence(o, viewingIncomingSide) {
             : { id: schedule.transferAccount._id || schedule.transferAccount, name: schedule.transferAccount.name, direction: 'out' };
     }
     return {
-        date: o.occurrenceDate,
+        date: o.displayDate,
+        // The occurrence's natural calendar slot — distinct from `date`
+        // once it's been moved off that slot — kept so the client can
+        // still identify which slot a follow-up edit targets (see
+        // setOccurrenceOverride below) without the previous edit's move
+        // getting mistaken for the slot key itself.
+        occurrenceDate: o.occurrenceDate,
         isDue: o.isDue,
         scheduleId: schedule._id,
         schedule: {
@@ -412,12 +418,18 @@ async function setOccurrenceOverride(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
 
-    const { occurrenceDate, scope, count, skip, amountCents, category, payee, tags, notes, splits } = req.body || {};
+    const { occurrenceDate, date, scope, count, skip, amountCents, category, payee, tags, notes, splits } = req.body || {};
     if (!occurrenceDate) return res.status(400).json({ error: 'occurrenceDate is required' });
     if (!['single', 'count', 'forever'].includes(scope)) return res.status(400).json({ error: 'scope must be "single", "count", or "forever"' });
     if (scope === 'count' && !(Number(count) > 0)) return res.status(400).json({ error: 'count must be a positive number' });
 
     const occurrenceCount = scope === 'single' ? 1 : scope === 'count' ? Number(count) : null;
+    // `date` moves the occurrence off its natural calendar slot — omitted
+    // (or equal to occurrenceDate) means "leave it where it is", so this
+    // only ever stores an actual delta, matching every existing override
+    // created before this field existed (see models/schedule.js's own
+    // comment on it).
+    const movedDate = date && new Date(date).getTime() !== new Date(occurrenceDate).getTime() ? new Date(date) : null;
     let entry;
     if (skip) {
         entry = { occurrenceDate: new Date(occurrenceDate), occurrenceCount, skip: true };
@@ -429,6 +441,7 @@ async function setOccurrenceOverride(req, res) {
             occurrenceDate: new Date(occurrenceDate),
             occurrenceCount,
             skip: false,
+            date: movedDate,
             amountCents: Number(amountCents),
             category: splits && splits.length ? null : (category || null),
             payee: payee || null,
@@ -474,7 +487,7 @@ async function postOccurrence(req, res) {
     const occDate = new Date(occurrenceDate);
     const override = resolveOverride(schedule.occurrenceOverrides, occDate, schedule.frequency);
     const fields = override || schedule;
-    const postDate = postTo === 'today' ? new Date() : postTo === 'scheduled' ? occDate : new Date(customDate);
+    const postDate = postTo === 'today' ? new Date() : postTo === 'scheduled' ? resolvedDate(override, occDate) : new Date(customDate);
 
     let txn;
     if (schedule.transferAccount) {

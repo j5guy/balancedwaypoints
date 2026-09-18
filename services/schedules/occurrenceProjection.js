@@ -7,7 +7,7 @@
 // "skip" ones, which delete an occurrence outright — see models/schedule.js).
 const Transaction = require('../../models/transaction');
 const nextOccurrence = require('./nextOccurrence');
-const { resolve: resolveOverride } = require('./occurrenceOverrides');
+const { resolve: resolveOverride, resolvedDate } = require('./occurrenceOverrides');
 
 const MAX_STEPS = 1000;
 
@@ -83,16 +83,18 @@ async function projectSchedule(schedule, cutoff, asOf = new Date(), viewingAccou
             if (!override || !override.skip) {
                 let amountCents = override ? override.amountCents : schedule.amountCents;
                 if (isTransfer) amountCents = viewingIncomingSide ? Math.abs(amountCents) : -Math.abs(amountCents);
+                const displayDate = resolvedDate(override, date);
                 occurrences.push({
                     schedule,
                     occurrenceDate: new Date(date),
+                    displayDate,
                     amountCents,
                     category: override ? override.category : schedule.category,
                     payee: override ? override.payee : schedule.payee,
                     tags: override ? override.tags : schedule.tags,
                     notes: override ? override.notes : schedule.notes,
                     splits: override ? override.splits : schedule.splits,
-                    isDue: date <= asOf
+                    isDue: displayDate <= asOf
                 });
             }
         }

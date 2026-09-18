@@ -984,7 +984,7 @@
             const { occurrences: raw } = await window.BWApi.apiFetch(
                 `/api/schedules/upcoming?account=${accountId}&cutoff=${cutoff.toISOString()}`
             );
-            let occurrences = raw.map(o => ({ ...o, date: new Date(o.date) }));
+            let occurrences = raw.map(o => ({ ...o, date: new Date(o.date), occurrenceDate: new Date(o.occurrenceDate) }));
 
             // Nearest-first to accumulate a projected balance outward from
             // the account's real current balance...
@@ -1033,6 +1033,7 @@
         // above — see models/schedule.js's own tags field comment.
         document.getElementById('occ-tags-group').hidden = isTransfer;
 
+        document.getElementById('occ-date').value = window.BWDate.toDateInputValue(occurrence.date);
         document.getElementById('occ-amount').value = (s.amountCents / 100).toFixed(2);
         document.getElementById('occ-payee').value = s.payee ? s.payee.name : '';
         document.getElementById('occ-category').value = s.category ? s.category.name : '';
@@ -1090,7 +1091,8 @@
             await window.BWApi.apiFetch(`/api/schedules/${occurrenceContext.schedule.id}/occurrence`, {
                 method: 'PUT',
                 body: {
-                    occurrenceDate: occurrenceContext.date.toISOString(),
+                    occurrenceDate: occurrenceContext.occurrenceDate.toISOString(),
+                    date: document.getElementById('occ-date').value,
                     scope,
                     count: Number(document.getElementById('occ-scope-count-input').value) || 1,
                     amountCents,
@@ -1122,7 +1124,7 @@
             await window.BWApi.apiFetch(`/api/schedules/${occurrenceContext.schedule.id}/occurrence`, {
                 method: 'PUT',
                 body: {
-                    occurrenceDate: occurrenceContext.date.toISOString(),
+                    occurrenceDate: occurrenceContext.occurrenceDate.toISOString(),
                     scope,
                     count: Number(document.getElementById('occ-scope-count-input').value) || 1,
                     skip: true
@@ -1154,7 +1156,7 @@
             await window.BWApi.apiFetch(`/api/schedules/${occurrenceContext.schedule.id}/post`, {
                 method: 'POST',
                 body: {
-                    occurrenceDate: occurrenceContext.date.toISOString(),
+                    occurrenceDate: occurrenceContext.occurrenceDate.toISOString(),
                     postTo,
                     customDate: postTo === 'custom' ? document.getElementById('occ-post-custom-date').value : undefined
                 }

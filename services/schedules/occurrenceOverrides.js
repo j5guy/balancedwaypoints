@@ -89,4 +89,16 @@ function resolve(overrides, occurrenceDate, frequency) {
     }) || null;
 }
 
-module.exports = { reconcile, resolve };
+// The date a given occurrence should actually land on, accounting for a
+// moved-date override — `occurrenceDate` here is the occurrence's own
+// natural calendar slot (not necessarily the override's anchor slot, when
+// the override spans more than one occurrence), and the override's
+// `date`/`occurrenceDate` pair is only ever used to derive the shift applied
+// uniformly across its whole range.
+function resolvedDate(override, occurrenceDate) {
+    if (!override || !override.date) return new Date(occurrenceDate);
+    const deltaMs = new Date(override.date).getTime() - new Date(override.occurrenceDate).getTime();
+    return new Date(new Date(occurrenceDate).getTime() + deltaMs);
+}
+
+module.exports = { reconcile, resolve, resolvedDate };

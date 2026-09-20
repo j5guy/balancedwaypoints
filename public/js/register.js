@@ -1121,8 +1121,11 @@
             // same way the register does, landing right above today's real
             // transactions), soonest-first for 'oldest' (continues on from
             // the newest real transaction, which sits at the bottom there).
-            if (sort === 'oldest') occurrences.sort((a, b) => a.date - b.date);
-            else occurrences.sort((a, b) => b.date - a.date);
+            // Reversed rather than re-sorted by date: several occurrences
+            // usually share a day, and a date-only comparator leaves those
+            // in accumulation order, so their running balances would read
+            // backwards within the day while reading forwards across days.
+            if (sort !== 'oldest') occurrences.reverse();
             return occurrences.map(upcomingRow);
         } catch (err) {
             showError(err);

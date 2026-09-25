@@ -225,7 +225,7 @@ async function update(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
 
-    const { name, account, payee, amountCents, category, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, reminderDaysBefore, active, notes, notifyByEmail } = req.body || {};
+    const { name, account, payee, amountCents, category, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, oneOff, reminderDaysBefore, active, notes, notifyByEmail } = req.body || {};
     let resolvedFrequency = null;
     if (frequency !== undefined) {
         resolvedFrequency = resolveFrequency(frequency);
@@ -252,6 +252,7 @@ async function update(req, res) {
     if (nextDate !== undefined) data.nextDate = nextDate;
     if (endDate !== undefined) data.endDate = endDate || null;
     if (autoEnter !== undefined) data.autoEnter = !!autoEnter;
+    if (oneOff !== undefined) data.oneOff = !!oneOff;
     if (reminderDaysBefore !== undefined) data.reminderDaysBefore = Number(reminderDaysBefore);
     if (active !== undefined) data.active = !!active;
     if (notes !== undefined) data.notes = notes;

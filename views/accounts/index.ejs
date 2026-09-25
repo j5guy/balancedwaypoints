@@ -125,6 +125,11 @@
                 <input type="color" id="acct-forecast-color" value="#B5433A">
             </div>
         </div>
+        <div class="form-group">
+            <label for="acct-forecast-max">Forecast chart maximum (optional)</label>
+            <input type="number" id="acct-forecast-max" step="0.01" placeholder="Fit to the largest balance" style="max-width:240px;">
+            <p class="form-hint">Caps the top of the Forecast chart. If one month has an unusually large balance it can squash everything else flat — set a maximum and anything above it is drawn at the top edge (hover still shows the real balance). Leave blank to fit the whole range.</p>
+        </div>
         <div class="checkbox-row form-group">
             <input type="checkbox" id="acct-forecast-expanded" checked>
             <label for="acct-forecast-expanded">Show the Forecast chart expanded by default on this account's register</label>

@@ -42,6 +42,10 @@ async function advanceNextDatePastPosted(schedule, posted) {
     }
     if (steps > 0) {
         schedule.nextDate = date;
+        // A one-time schedule has nothing left once its single occurrence is
+        // posted or deleted (nextDate steps past its endDate) — mark it
+        // completed so the Schedules page moves it to its archive.
+        if (schedule.oneOff && schedule.endDate && date > new Date(schedule.endDate)) schedule.active = false;
         await schedule.save();
     }
     return date;

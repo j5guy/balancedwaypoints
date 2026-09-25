@@ -367,6 +367,7 @@
         document.getElementById('acct-closed-group').hidden = false;
         document.getElementById('acct-closed').checked = account.closed;
         document.getElementById('acct-forecast-threshold').value = account.forecastThresholdCents != null ? (account.forecastThresholdCents / 100).toFixed(2) : '';
+        document.getElementById('acct-forecast-max').value = account.forecastMaxCents != null ? (account.forecastMaxCents / 100).toFixed(2) : '';
         document.getElementById('acct-forecast-color').value = account.forecastThresholdColor || '#B5433A';
         document.getElementById('acct-forecast-expanded').checked = account.forecastExpandedByDefault !== false;
         document.getElementById('acct-group').value = account.group || '';
@@ -396,6 +397,7 @@
         document.getElementById('acct-closed-group').hidden = true;
         document.getElementById('acct-closed').checked = false;
         document.getElementById('acct-forecast-threshold').value = '';
+        document.getElementById('acct-forecast-max').value = '';
         document.getElementById('acct-forecast-color').value = '#B5433A';
         document.getElementById('acct-forecast-expanded').checked = true;
         document.getElementById('acct-group').value = '';
@@ -435,6 +437,7 @@
             type: document.getElementById('acct-type').value,
             startingBalanceCents: window.BWMoney.toCents(document.getElementById('acct-balance').value || 0),
             forecastThresholdCents: optionalCents('acct-forecast-threshold'),
+            forecastMaxCents: optionalCents('acct-forecast-max'),
             forecastThresholdColor: document.getElementById('acct-forecast-color').value,
             forecastExpandedByDefault: document.getElementById('acct-forecast-expanded').checked,
             onBudget: document.getElementById('acct-on-budget').checked,

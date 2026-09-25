@@ -66,6 +66,7 @@
     // line, no danger zone/crossing warnings.
     let forecastThresholdCents = null;
     let forecastThresholdColor = '#B5433A';
+    let forecastMaxCents = null;
     // Credit/loan/other accounts routinely sit negative (that's debt, not
     // trouble) — a low-balance warning doesn't mean anything there, so it's
     // suppressed regardless of whether a threshold is configured, same as
@@ -192,6 +193,7 @@
         accountVehicleVin = account.vehicleVin || '';
         forecastThresholdCents = account.forecastThresholdCents != null ? account.forecastThresholdCents : null;
         forecastThresholdColor = account.forecastThresholdColor || '#B5433A';
+        forecastMaxCents = account.forecastMaxCents != null ? account.forecastMaxCents : null;
         // Only applied on the very first load — loadReferenceData() re-runs
         // after every write (add/edit/delete a transaction, etc.), and this
         // account-level default shouldn't keep overriding a manual Hide/Show
@@ -1404,7 +1406,7 @@
     // negative balance is normal (see loadForecastChart's
     // SUPPRESS_WARNING_TYPES check) — either way, the chart just shows the
     // balance line with no danger zone/line/crossing warnings.
-    function buildRegisterForecastSvg(rows, thresholdCents, thresholdColor) {
+    function buildRegisterForecastSvg(rows, thresholdCents, thresholdColor, maxCents = null) {
         if (rows.length < 2) return { html: '<div class="empty-state">Not enough data yet.</div>', columns: [] };
         const width = 1400, height = 280;
         const padLeft = 72, padRight = 12, padTop = 16, padBottom = 28;
@@ -1412,11 +1414,17 @@
         const chartH = height - padTop - padBottom;
         const values = rows.map(r => r.balanceCents);
         const min = thresholdCents != null ? Math.min(0, thresholdCents, ...values) : Math.min(0, ...values);
-        const max = thresholdCents != null ? Math.max(0, thresholdCents, ...values) : Math.max(0, ...values);
+        const fitMax = thresholdCents != null ? Math.max(0, thresholdCents, ...values) : Math.max(0, ...values);
+        // A configured maximum replaces the fit-to-data ceiling (never below
+        // the threshold/zero baseline, or the chart would have no height) —
+        // anything above it is clamped to the top edge by yAt below.
+        const floorForMax = thresholdCents != null ? Math.max(0, thresholdCents) : 0;
+        const max = maxCents != null && maxCents > Math.max(min, floorForMax) ? maxCents : fitMax;
         const range = Math.max(1, max - min);
         const stepX = chartW / (rows.length - 1);
         const xAt = (i) => padLeft + i * stepX;
-        const yAt = (v) => padTop + chartH - ((v - min) / range) * chartH;
+        const yAt = (v) => padTop + chartH - ((Math.min(Math.max(v, min), max) - min) / range) * chartH;
+        const clippedCount = rows.filter(r => r.balanceCents > max).length;
 
         const firstProjected = rows.findIndex(r => r.projected);
         const pastEnd = firstProjected === -1 ? rows.length - 1 : firstProjected;
@@ -1477,6 +1485,7 @@
                 ${markers}
                 ${xLabels}
             </svg>
+            ${clippedCount ? `<div class="form-hint">Chart capped at ${window.BWMoney.formatCents(max)} — ${clippedCount} point${clippedCount === 1 ? '' : 's'} above it drawn at the top edge (hover for the real balance). Change it in Account settings.</div>` : ''}
             ${callouts}
         `;
         const columns = rows.map((r, i) => ({
@@ -1525,7 +1534,7 @@
                 ({ rows } = await window.BWApi.apiFetch(`/api/reports/forecast?${params.toString()}`));
             }
             const effectiveThresholdCents = SUPPRESS_WARNING_TYPES.includes(accountType) ? null : forecastThresholdCents;
-            const { html, columns, bounds } = buildRegisterForecastSvg(rows, effectiveThresholdCents, forecastThresholdColor);
+            const { html, columns, bounds } = buildRegisterForecastSvg(rows, effectiveThresholdCents, forecastThresholdColor, forecastMaxCents);
             chartEl.innerHTML = html;
             // #register-forecast-chart is a static element from the EJS
             // (always in the DOM), unlike the Dashboard's widgets — no need
@@ -2545,6 +2554,10 @@
     // Rules only run at import/sync time, so this previews what they'd change
     // on what's already in this register and writes only the checked rows —
     // see GET /api/transactions/apply-rules/preview and POST .../commit.
+    // null = every active rule; an id = just that one rule (set by
+    // openApplyRules, from the Rules page's per-rule "Run" button).
+    let applyRulesRuleId = null;
+
     function escapeHtml(str) {
         return String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
@@ -2565,13 +2578,14 @@
         document.getElementById('apply-rules-all').checked = true;
         try {
             const includeCategorized = document.getElementById('apply-rules-include-categorized').checked;
-            const data = await window.BWApi.apiFetch(`/api/transactions/apply-rules/preview?account=${accountId}&includeCategorized=${includeCategorized}`);
+            const data = await window.BWApi.apiFetch(`/api/transactions/apply-rules/preview?account=${accountId}&includeCategorized=${includeCategorized}` + (applyRulesRuleId ? `&rule=${applyRulesRuleId}` : ''));
+            const scope = data.ruleName ? `Rule “${data.ruleName}”` : `${data.ruleCount} active rule${data.ruleCount === 1 ? '' : 's'}`;
             if (data.ruleCount === 0) {
-                info.textContent = 'You have no active rules — create some on the Rules page first.';
+                info.textContent = applyRulesRuleId ? 'That rule no longer exists.' : 'You have no active rules — create some on the Rules page first.';
             } else if (data.changes.length === 0) {
-                info.textContent = `${data.ruleCount} active rule${data.ruleCount === 1 ? '' : 's'} checked — nothing in this account would change.`;
+                info.textContent = `${scope} checked — nothing in this account would change.`;
             } else {
-                info.textContent = `${data.changes.length} transaction${data.changes.length === 1 ? '' : 's'} would change. Uncheck any you don’t want touched.`;
+                info.textContent = `${scope}: ${data.changes.length} transaction${data.changes.length === 1 ? '' : 's'} would change. Uncheck any you don’t want touched.`;
             }
             const cell = (from, to) => to ? `${from ? `<span class="muted">${escapeHtml(from)}</span> → ` : ''}<strong>${escapeHtml(to)}</strong>` : escapeHtml(from || '');
             data.changes.forEach((c) => {
@@ -2595,12 +2609,14 @@
         }
     }
 
-    document.getElementById('apply-rules-btn').addEventListener('click', () => {
+    function openApplyRules(ruleId) {
+        applyRulesRuleId = ruleId || null;
         document.getElementById('apply-rules-include-categorized').checked = false;
         document.getElementById('apply-rules-info').textContent = 'Checking your rules against this account…';
         document.getElementById('apply-rules-overlay').hidden = false;
         loadApplyRulesPreview();
-    });
+    }
+    document.getElementById('apply-rules-btn').addEventListener('click', () => openApplyRules(null));
     document.getElementById('apply-rules-include-categorized').addEventListener('change', loadApplyRulesPreview);
     document.getElementById('apply-rules-all').addEventListener('change', (e) => {
         document.querySelectorAll('#apply-rules-tbody input[type="checkbox"]').forEach((cb) => { cb.checked = e.target.checked; });
@@ -2616,7 +2632,7 @@
         try {
             await window.BWApi.apiFetch('/api/transactions/apply-rules/commit', {
                 method: 'POST',
-                body: { account: accountId, ids, includeCategorized: document.getElementById('apply-rules-include-categorized').checked }
+                body: { account: accountId, ids, ruleId: applyRulesRuleId, includeCategorized: document.getElementById('apply-rules-include-categorized').checked }
             });
             document.getElementById('apply-rules-overlay').hidden = true;
             await loadReferenceData();
@@ -2722,6 +2738,15 @@
         await loadPreferences();
         await loadReferenceData();
         await loadTransactions();
+
+        // Arrived from the Rules page's "Run rules now" — open the preview
+        // straight away, then drop the flag so a refresh doesn't reopen it.
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('applyRules') === '1') {
+            const applyBtn = document.getElementById('apply-rules-btn');
+            if (!applyBtn.hidden) openApplyRules(params.get('rule'));
+            window.history.replaceState(null, '', window.location.pathname);
+        }
 
         // Registered once against the tbody element itself (its identity
         // never changes across reloads — only its innerHTML is replaced),

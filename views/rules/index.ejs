@@ -7,7 +7,21 @@
         <button type="button" class="btn btn-primary" id="new-rule-btn">Add rule</button>
     </div>
     <div id="rules-error" class="form-error" hidden></div>
-    <p class="muted">Rules run in priority order (lowest first) against new transactions during CSV/OFX import, and can be re-run on a single transaction from the register with "Suggest from rules".</p>
+    <p class="muted">Rules run in priority order (lowest first) against new transactions during CSV/OFX import and bank sync, and can be re-run on a single transaction from the register with "Suggest from rules". To apply them to what's already in an account, use "Run rules now" below (or "Apply rules" on the account's register).</p>
+
+    <div class="card" id="run-rules-card">
+        <h3>Run rules now</h3>
+        <p class="form-hint">Rules don't change existing transactions on their own. Pick an account, then run every active rule with the button below, or just one rule with the Run button on its row. You'll see a preview and confirm before anything is saved.</p>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="run-rules-account">Account</label>
+                <select id="run-rules-account"></select>
+            </div>
+            <div class="form-group" style="align-self:flex-end;">
+                <button type="button" class="btn btn-primary" id="run-rules-btn" disabled>Run all active rules</button>
+            </div>
+        </div>
+    </div>
 
     <div class="card" id="new-rule-form" hidden>
         <h3 id="rule-form-title">New rule</h3>

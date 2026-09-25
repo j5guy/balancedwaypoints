@@ -418,9 +418,17 @@ async function previewRules(req, res) {
 // and split transactions are skipped (their category/payee aren't editable
 // the normal way). By default only uncategorized transactions get a
 // category suggestion; includeCategorized lets rules overwrite existing ones.
-async function computeRuleChanges(ownerId, accountId, includeCategorized) {
-    const rules = await rulesDb.findActive(ownerId);
-    if (rules.length === 0) return { ruleCount: 0, changes: [] };
+// `ruleId` runs just that one rule (even if it's currently inactive — asking
+// for it by name is explicit); omitted runs every active rule in priority order.
+async function computeRuleChanges(ownerId, accountId, includeCategorized, ruleId = null) {
+    let rules;
+    if (ruleId) {
+        const one = await rulesDb.findById(ruleId, ownerId).catch(() => null);
+        rules = one ? [one] : [];
+    } else {
+        rules = await rulesDb.findActive(ownerId);
+    }
+    if (rules.length === 0) return { ruleCount: 0, ruleName: null, changes: [] };
     const categories = await categoriesDb.list(ownerId, { includeArchived: true });
     const categoryById = new Map(categories.map((c) => [String(c._id), c]));
     const all = await transactions.list(ownerId, { account: accountId, sort: 'oldest' });
@@ -451,23 +459,23 @@ async function computeRuleChanges(ownerId, accountId, includeCategorized) {
             });
         }
     }
-    return { ruleCount: rules.length, changes };
+    return { ruleCount: rules.length, ruleName: ruleId ? rules[0].name : null, changes };
 }
 
 async function applyRulesPreview(req, res) {
     const access = await requireAccountAccess(req, res, req.query.account, { write: true });
     if (!access) return;
-    const out = await computeRuleChanges(access.ownerId, req.query.account, req.query.includeCategorized === 'true');
+    const out = await computeRuleChanges(access.ownerId, req.query.account, req.query.includeCategorized === 'true', req.query.rule || null);
     res.json(out);
 }
 
 async function applyRulesCommit(req, res) {
-    const { account: accountId, ids, includeCategorized } = req.body || {};
+    const { account: accountId, ids, includeCategorized, ruleId } = req.body || {};
     const access = await requireAccountAccess(req, res, accountId, { write: true });
     if (!access) return;
     if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: 'Select at least one transaction' });
 
-    const { changes } = await computeRuleChanges(access.ownerId, accountId, !!includeCategorized);
+    const { changes } = await computeRuleChanges(access.ownerId, accountId, !!includeCategorized, ruleId || null);
     const wanted = new Set(ids.map(String));
     const approved = changes.filter((c) => wanted.has(c.id));
     const existing = await transactions.list(access.ownerId, { account: accountId });

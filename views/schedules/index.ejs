@@ -73,7 +73,7 @@
                 <input type="date" id="sched-next-date">
                 <p class="form-hint" id="sched-next-date-hint" hidden>Used as a starting point — automatically snapped forward to the next date matching the rule below.</p>
             </div>
-            <div class="form-group">
+            <div class="form-group" id="sched-end-date-group">
                 <label for="sched-end-date">End date (optional)</label>
                 <input type="date" id="sched-end-date">
             </div>
@@ -85,6 +85,7 @@
         <div class="form-group">
             <label for="sched-freq-kind">Repeats</label>
             <select id="sched-freq-kind" style="max-width:280px;">
+                <option value="once">Doesn't repeat (one-time)</option>
                 <option value="interval">Every fixed interval</option>
                 <option value="ordinalWeekday">A specific weekday of the month</option>
                 <option value="dayOfMonth">A specific day of the month</option>
@@ -158,6 +159,11 @@
             <button type="button" class="btn btn-primary" id="save-schedule-btn">Save</button>
             <button type="button" class="btn btn-secondary" id="cancel-schedule-btn">Cancel</button>
         </div>
+    </div>
+
+    <div class="checkbox-row form-group">
+        <input type="checkbox" id="show-completed-once">
+        <label for="show-completed-once">Show completed one-time schedules (archive)</label>
     </div>
 
     <div class="table-wrap">

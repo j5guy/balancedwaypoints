@@ -1,6 +1,6 @@
 {
   "name": "balancedwaypoints",
-  "version": "0.23.0b",
+  "version": "0.24.0b",
   "description": "Balanced Waypoints — envelope budgeting, schedules, rules, and payees for your household finances",
   "main": "server.js",
   "dependencies": {

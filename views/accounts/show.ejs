@@ -14,6 +14,7 @@
             <button type="button" class="btn btn-secondary btn-sm" id="refresh-register-btn" title="Reload this account's transactions">↻ Refresh</button>
             <button type="button" class="btn btn-secondary btn-sm" id="sync-now-btn" title="Pull new transactions from the bank now" hidden>🔄 Sync Now</button>
             <button type="button" class="btn btn-secondary btn-sm" id="reconcile-btn" title="Match this register against a bank/statement balance">✓ Reconcile</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="apply-rules-btn" title="Run your rules against this account's existing transactions">⚙ Apply rules</button>
             <a href="/imports?account=<%= accountId %>" class="btn btn-secondary btn-sm" id="import-link" title="Import transactions into this account">⇩ Import</a>
             <a href="/accounts?edit=<%= accountId %>" class="btn btn-secondary btn-sm" id="account-settings-link" title="Edit this account's settings">✎ Account settings</a>
             <button type="button" class="btn btn-secondary btn-sm" id="toggle-mask-btn" title="Hide amounts/balances">🙈 Mask</button>
@@ -560,6 +561,27 @@
         <div class="btn-row">
             <button type="button" class="btn btn-primary" id="quick-rule-save-btn">Create rule</button>
             <button type="button" class="btn btn-secondary" id="quick-rule-cancel-btn">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="apply-rules-overlay" hidden>
+    <div class="modal-card" style="max-width:760px;">
+        <h3>Apply rules</h3>
+        <p class="muted" id="apply-rules-info">Checking your rules against this account…</p>
+        <div id="apply-rules-error" class="form-error" hidden></div>
+        <label style="display:block;margin-bottom:8px;">
+            <input type="checkbox" id="apply-rules-include-categorized"> Also overwrite categories on already-categorized transactions
+        </label>
+        <div class="table-wrap" style="max-height:340px;overflow-y:auto;">
+            <table class="data-table">
+                <thead><tr><th><input type="checkbox" id="apply-rules-all" checked></th><th>Date</th><th>Amount</th><th>Payee</th><th>Category</th><th>Tags</th></tr></thead>
+                <tbody id="apply-rules-tbody"></tbody>
+            </table>
+        </div>
+        <div class="btn-row" style="margin-top:16px;">
+            <button type="button" class="btn btn-primary" id="apply-rules-confirm-btn" disabled>Apply selected</button>
+            <button type="button" class="btn btn-secondary" id="apply-rules-cancel-btn">Cancel</button>
         </div>
     </div>
 </div>

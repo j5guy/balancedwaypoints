@@ -1,3 +1,24 @@
+v0.23.0b
+------
+New: Apply rules. The account register has an "Apply rules" button that runs your active rules over
+the transactions already in that account and opens a confirmation popup (like Reconcile) listing every
+proposed payee/category/tag change, old → new, each checkable. Only the checked rows are written
+(POST /api/transactions/apply-rules/commit, which re-derives the proposals server-side). Rules still
+never run on their own at save time — before this they only ran during CSV/OFX import, SimpleFIN sync
+and the transaction form's suggest button, which is why creating a rule appeared to do nothing. By
+default only uncategorized transactions get a category; a checkbox lets rules overwrite existing
+categories. Transfers and split transactions are skipped, and amounts/dates/cleared status are never
+touched, so balances are unaffected.
+
+New: one-off scheduled transactions. A NEW register entry (quick-add row or full form, including
+transfers) dated after today is now saved as a non-repeating schedule instead of a real transaction.
+It appears in the register's upcoming rows alongside recurring scheduled items, with the running
+balance projected through it, and auto-posts on its date (or can be edited/posted early from the row's
+"⋯" menu). models/schedule.js gained a `oneOff` flag; one-offs are always shown in the register even
+past the "upcoming" horizon or with upcoming display turned off, and /api/schedules/upcoming projects
+far enough to reach them so their projected balance stays correct. Asset (Home/Vehicle) accounts and
+edits to existing transactions are unchanged.
+
 v0.22.1b
 ------
 A fresh install can now start a free trial from the /license page. Previously the only options there

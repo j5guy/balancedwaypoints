@@ -73,6 +73,7 @@ function serialize(schedule) {
         nextDate: schedule.nextDate,
         endDate: schedule.endDate,
         autoEnter: schedule.autoEnter,
+        oneOff: !!schedule.oneOff,
         reminderDaysBefore: schedule.reminderDaysBefore,
         active: schedule.active,
         notes: schedule.notes,
@@ -133,7 +134,7 @@ async function list(req, res) {
 }
 
 async function create(req, res) {
-    const { name, account, payee, amountCents, category, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, reminderDaysBefore, notes, notifyByEmail } = req.body || {};
+    const { name, account, payee, amountCents, category, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, oneOff, reminderDaysBefore, notes, notifyByEmail } = req.body || {};
     const access = await requireAccountAccess(req, res, account, { write: true });
     if (!access) return;
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
@@ -209,6 +210,7 @@ async function create(req, res) {
         frequency: resolvedFrequency.frequency,
         nextDate: effectiveNextDate, endDate: endDate || null,
         autoEnter: !!autoEnter,
+        oneOff: !!oneOff,
         reminderDaysBefore: reminderDaysBefore !== undefined ? Number(reminderDaysBefore) : 3,
         notes: notes || '',
         notifyByEmail: !!notifyByEmail
@@ -363,6 +365,7 @@ function serializeOccurrence(o, viewingIncomingSide) {
         // getting mistaken for the slot key itself.
         occurrenceDate: o.occurrenceDate,
         isDue: o.isDue,
+        oneOff: !!schedule.oneOff,
         scheduleId: schedule._id,
         schedule: {
             id: schedule._id,
@@ -389,10 +392,18 @@ async function upcoming(req, res) {
     const { account, cutoff } = req.query;
     const access = await requireAccountAccess(req, res, account);
     if (!access) return;
-    const cutoffDate = cutoff ? new Date(cutoff) : new Date();
+    let cutoffDate = cutoff ? new Date(cutoff) : new Date();
     const asOf = new Date();
 
     const scheduleDocs = await schedules.listActiveForAccount(account, access.ownerId);
+    // One-off (future-dated register entry) schedules always show, even past
+    // the caller's horizon — so the projection has to run out far enough to
+    // reach them, or their projected balance would skip every recurring
+    // occurrence in between. The client only DISPLAYS recurring ones inside
+    // its own horizon (it still needs them here to keep balances right).
+    for (const schedule of scheduleDocs) {
+        if (schedule.oneOff && new Date(schedule.nextDate) > cutoffDate) cutoffDate = new Date(schedule.nextDate);
+    }
     const occurrences = [];
     for (const schedule of scheduleDocs) {
         // projectSchedule normalizes a transfer schedule's amount sign for

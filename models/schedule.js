@@ -116,6 +116,11 @@ const scheduleSchema = new mongoose.Schema({
     // (services/schedules/scheduler.js). Non-auto-entered ones only ever
     // surface as an "upcoming" reminder computed on the fly.
     autoEnter: { type: Boolean, default: false },
+    // A single future-dated entry made from the register (see register.js's
+    // saveOneOffSchedule) rather than a real recurring schedule — its one
+    // occurrence is always shown in that register's upcoming rows, even
+    // beyond the "upcoming" horizon or with upcoming display turned off.
+    oneOff: { type: Boolean, default: false },
     reminderDaysBefore: { type: Number, default: 3, min: 0 },
     active: { type: Boolean, default: true },
     // Encrypted at rest — see splitSchema's own notesIv/notesCiphertext comment above.

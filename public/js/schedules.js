@@ -93,7 +93,14 @@
         if (day === 3 || day === 23) return `${day}rd`;
         return `${day}th`;
     }
-    function frequencyText(frequency) {
+    // A one-time schedule is completed once its single occurrence has been
+    // posted or deleted (server marks it inactive — see
+    // services/schedules/occurrenceProjection.js's advanceNextDatePastPosted).
+    function isCompletedOnce(schedule) {
+        return !!schedule.oneOff && (!schedule.active || (schedule.endDate && new Date(schedule.nextDate) > new Date(schedule.endDate)));
+    }
+    function frequencyText(frequency, schedule) {
+        if (schedule && schedule.oneOff) return isCompletedOnce(schedule) ? 'one time — completed' : 'one time';
         if (frequency.kind === 'ordinalWeekday') {
             const ordinals = frequency.ordinals.map((o) => ORDINAL_LABELS[o] || o).join(' & ');
             return `${ordinals} ${WEEKDAY_NAMES[frequency.weekday]} of the month`;
@@ -125,10 +132,10 @@
             <td class="money ${amountClass}">${window.BWMoney.formatCents(schedule.amountCents)}</td>
             <td>${categoryCell}</td>
             <td>${window.BWDate.formatDate(schedule.nextDate)}</td>
-            <td>${frequencyText(schedule.frequency)}</td>
-            <td><input type="checkbox" data-auto-toggle ${schedule.autoEnter ? 'checked' : ''}></td>
+            <td>${frequencyText(schedule.frequency, schedule)}</td>
+            <td><input type="checkbox" data-auto-toggle ${schedule.autoEnter ? 'checked' : ''} ${isCompletedOnce(schedule) ? 'disabled' : ''}></td>
             <td class="row-actions">
-                <button type="button" class="btn btn-secondary btn-sm" data-edit>Edit</button>
+                ${isCompletedOnce(schedule) ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-edit>Edit</button>'}
                 <button type="button" class="btn btn-danger btn-sm icon-btn" data-delete title="Delete">🗑</button>
             </td>
         `;
@@ -140,7 +147,8 @@
                 showError(err);
             }
         });
-        tr.querySelector('[data-edit]').addEventListener('click', () => startEdit(schedule));
+        const editBtn = tr.querySelector('[data-edit]');
+        if (editBtn) editBtn.addEventListener('click', () => startEdit(schedule));
         tr.querySelector('[data-delete]').addEventListener('click', async () => {
             if (!confirm(`Delete schedule "${schedule.name}"?`)) return;
             try {
@@ -166,18 +174,23 @@
         const categoryText = schedule.transferAccount ? 'transfer' : (schedule.category ? schedule.category.name : '');
         if (f.category && !categoryText.toLowerCase().includes(f.category)) return false;
         if (f.nextdate && !window.BWDate.formatDate(schedule.nextDate).toLowerCase().includes(f.nextdate)) return false;
-        const repeatsText = frequencyText(schedule.frequency);
+        const repeatsText = frequencyText(schedule.frequency, schedule);
         if (f.repeats && !repeatsText.toLowerCase().includes(f.repeats)) return false;
         return true;
     }
 
     function renderSchedulesTable() {
         tbody.innerHTML = '';
-        if (currentSchedules.length === 0) {
+        // Completed one-time schedules stay out of the way unless the
+        // archive checkbox is on (they're kept, not deleted, so you can look
+        // back at what was posted — delete them from there to clear them out).
+        const showCompleted = document.getElementById('show-completed-once').checked;
+        const visible = currentSchedules.filter(s => showCompleted || !isCompletedOnce(s));
+        if (visible.length === 0) {
             tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No schedules yet.</td></tr>';
             return;
         }
-        const filtered = currentSchedules.filter(matchesFilters);
+        const filtered = visible.filter(matchesFilters);
         if (filtered.length === 0) {
             tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No schedules match your filters.</td></tr>';
             return;
@@ -232,6 +245,8 @@
         });
         renderSchedulesTable();
     });
+
+    document.getElementById('show-completed-once').addEventListener('change', renderSchedulesTable);
 
     // Same create-if-missing pattern as the register's resolvePayee.
     async function resolvePayee(name) {
@@ -303,16 +318,24 @@
     // checkboxes, or day-of-month applies) and toggles the three
     // mode-specific groups + the next-date hint, so the two callers can't
     // drift out of sync with each other.
-    function applyFrequencyToForm(frequency) {
-        const kind = ['ordinalWeekday', 'dayOfMonth'].includes(frequency.kind) ? frequency.kind : 'interval';
-        document.getElementById('sched-freq-kind').value = kind;
+    // Shows/hides the recurrence fields for the chosen "Repeats" kind —
+    // 'once' (a one-time schedule) needs none of them, nor an end date.
+    function showFrequencyGroups(kind) {
         document.getElementById('sched-interval-group').hidden = kind !== 'interval';
         document.getElementById('sched-ordinal-weekday-group').hidden = kind !== 'ordinalWeekday';
         document.getElementById('sched-day-of-month-group').hidden = kind !== 'dayOfMonth';
-        document.getElementById('sched-next-date-hint').hidden = kind === 'interval';
+        document.getElementById('sched-next-date-hint').hidden = kind === 'interval' || kind === 'once';
+        document.getElementById('sched-end-date-group').hidden = kind === 'once';
+    }
 
-        document.getElementById('sched-interval').value = kind === 'interval' ? frequency.interval : 1;
-        document.getElementById('sched-unit').value = kind === 'interval' ? frequency.unit : 'months';
+    function applyFrequencyToForm(frequency, oneOff = false) {
+        const kind = oneOff ? 'once' : (['ordinalWeekday', 'dayOfMonth'].includes(frequency.kind) ? frequency.kind : 'interval');
+        document.getElementById('sched-freq-kind').value = kind;
+        showFrequencyGroups(kind);
+
+        const isInterval = frequency.kind === 'interval' || !frequency.kind;
+        document.getElementById('sched-interval').value = isInterval && !oneOff ? frequency.interval : 1;
+        document.getElementById('sched-unit').value = isInterval && !oneOff ? frequency.unit : 'months';
 
         document.getElementById('sched-weekday').value = kind === 'ordinalWeekday' ? frequency.weekday : 3;
         const ordinals = kind === 'ordinalWeekday' ? frequency.ordinals.map(String) : [];
@@ -344,7 +367,7 @@
         document.getElementById('sched-tags').value = (schedule.tags || []).map(tag => tag.name).join(', ');
         document.getElementById('sched-next-date').value = window.BWDate.toDateInputValue(schedule.nextDate);
         document.getElementById('sched-end-date').value = schedule.endDate ? window.BWDate.toDateInputValue(schedule.endDate) : '';
-        applyFrequencyToForm(schedule.frequency);
+        applyFrequencyToForm(schedule.frequency, !!schedule.oneOff);
         document.getElementById('sched-reminder').value = schedule.reminderDaysBefore;
         document.getElementById('sched-notes').value = schedule.notes || '';
         document.getElementById('sched-auto-enter').checked = schedule.autoEnter;
@@ -406,13 +429,7 @@
     document.getElementById('sched-autopay').addEventListener('change', (e) => {
         document.getElementById('sched-autopay-from-group').hidden = !e.target.checked || document.getElementById('sched-is-transfer').checked;
     });
-    document.getElementById('sched-freq-kind').addEventListener('change', (e) => {
-        const kind = e.target.value;
-        document.getElementById('sched-interval-group').hidden = kind !== 'interval';
-        document.getElementById('sched-ordinal-weekday-group').hidden = kind !== 'ordinalWeekday';
-        document.getElementById('sched-day-of-month-group').hidden = kind !== 'dayOfMonth';
-        document.getElementById('sched-next-date-hint').hidden = kind === 'interval';
-    });
+    document.getElementById('sched-freq-kind').addEventListener('change', (e) => showFrequencyGroups(e.target.value));
 
     document.getElementById('save-schedule-btn').addEventListener('click', async () => {
         const name = document.getElementById('sched-name').value.trim();
@@ -429,8 +446,14 @@
             return showError(new Error('Pick at least one occurrence (1st, 2nd, 3rd, 4th, or last)'));
         }
 
+        // A one-time schedule is stored as a 1-day interval capped at its own
+        // date (endDate = nextDate), so it yields exactly one occurrence and
+        // the existing projection/posting code handles it unchanged.
+        const isOneOff = freqKind === 'once';
         let frequency;
-        if (freqKind === 'ordinalWeekday') {
+        if (isOneOff) {
+            frequency = { kind: 'interval', interval: 1, unit: 'days' };
+        } else if (freqKind === 'ordinalWeekday') {
             frequency = { kind: 'ordinalWeekday', weekday: Number(document.getElementById('sched-weekday').value), ordinals };
         } else if (freqKind === 'dayOfMonth') {
             frequency = { kind: 'dayOfMonth', day: Number(document.getElementById('sched-day-of-month').value) };
@@ -448,7 +471,8 @@
                 account: document.getElementById('sched-account').value,
                 amountCents,
                 nextDate,
-                endDate: document.getElementById('sched-end-date').value || null,
+                endDate: isOneOff ? nextDate : (document.getElementById('sched-end-date').value || null),
+                oneOff: isOneOff,
                 frequency,
                 reminderDaysBefore: Number(document.getElementById('sched-reminder').value) || 0,
                 notes: document.getElementById('sched-notes').value,

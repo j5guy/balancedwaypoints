@@ -1,3 +1,40 @@
+v0.24.0b
+------
+New: forecast chart maximum. Accounts have a new optional "Forecast chart maximum" (Account settings,
+models/account.js's forecastMaxCents) that caps the top of the register's Forecast chart, so one
+unusually large balance no longer squashes everything else flat. Points above it are drawn at the top
+edge, a note under the chart says how many were clipped, and hover tooltips still show the real
+balance. Blank keeps the old fit-to-data behavior.
+
+New: one-time schedules can be created from the Schedules page. The "Repeats" dropdown gained
+"Doesn't repeat (one-time)", which hides the recurrence/end-date fields. Once its single occurrence is
+posted (by hand or auto-entered) or deleted, the schedule is marked completed (inactive) and drops off
+the Schedules list; a "Show completed one-time schedules (archive)" checkbox brings them back, read-only
+apart from delete, so they can be cleared out for good.
+
+v0.23.0b
+------
+New: Apply rules. The account register has an "Apply rules" button that runs your active rules over
+the transactions already in that account and opens a confirmation popup (like Reconcile) listing every
+proposed payee/category/tag change, old → new, each checkable. Only the checked rows are written
+(POST /api/transactions/apply-rules/commit, which re-derives the proposals server-side). Rules still
+never run on their own at save time — before this they only ran during CSV/OFX import, SimpleFIN sync
+and the transaction form's suggest button, which is why creating a rule appeared to do nothing. By
+default only uncategorized transactions get a category; a checkbox lets rules overwrite existing
+categories. Transfers and split transactions are skipped, and amounts/dates/cleared status are never
+touched, so balances are unaffected. The Rules page also has a "Run rules now" card (pick an account,
+run all active rules) and a per-rule "Run" button that previews just that one rule — even an inactive
+one — on the chosen account (`rule` param on the preview, `ruleId` on the commit).
+
+New: one-off scheduled transactions. A NEW register entry (quick-add row or full form, including
+transfers) dated after today is now saved as a non-repeating schedule instead of a real transaction.
+It appears in the register's upcoming rows alongside recurring scheduled items, with the running
+balance projected through it, and auto-posts on its date (or can be edited/posted early from the row's
+"⋯" menu). models/schedule.js gained a `oneOff` flag; one-offs are always shown in the register even
+past the "upcoming" horizon or with upcoming display turned off, and /api/schedules/upcoming projects
+far enough to reach them so their projected balance stays correct. Asset (Home/Vehicle) accounts and
+edits to existing transactions are unchanged.
+
 v0.22.2b
 ------
 The register's column widths are now adjustable: drag the right edge of any column header (Notes

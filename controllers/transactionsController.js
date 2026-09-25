@@ -2,6 +2,9 @@ const transactions = require('../services/database/transactions');
 const accounts = require('../services/database/accounts');
 const rulesDb = require('../services/database/rules');
 const accountShares = require('../services/database/accountShares');
+const categoriesDb = require('../services/database/categories');
+const payeesDb = require('../services/database/payees');
+const tagsDb = require('../services/database/tags');
 const { applyRules } = require('../services/rules/applyRules');
 
 function serialize(t) {
@@ -405,4 +408,94 @@ async function previewRules(req, res) {
     res.json(result);
 }
 
-module.exports = { list, get, create, createTransfer, convertToTransfer, update, unreconcile, remove, reorder, previewRules, reconcileCandidates, finishReconcile };
+// ── Apply rules to an existing account (manual, confirm-before-write) ───
+// Rules never run automatically on save (see services/rules/applyRules.js),
+// so this is the way to run them over transactions already in a register.
+// Two steps like Reconcile: applyRulesPreview lists what WOULD change,
+// applyRulesCommit re-derives the same proposals server-side and writes only
+// the ones the caller checked. Category/payee/tags only — never touches
+// amounts, dates or cleared status, so balances are unaffected. Transfers
+// and split transactions are skipped (their category/payee aren't editable
+// the normal way). By default only uncategorized transactions get a
+// category suggestion; includeCategorized lets rules overwrite existing ones.
+// `ruleId` runs just that one rule (even if it's currently inactive — asking
+// for it by name is explicit); omitted runs every active rule in priority order.
+async function computeRuleChanges(ownerId, accountId, includeCategorized, ruleId = null) {
+    let rules;
+    if (ruleId) {
+        const one = await rulesDb.findById(ruleId, ownerId).catch(() => null);
+        rules = one ? [one] : [];
+    } else {
+        rules = await rulesDb.findActive(ownerId);
+    }
+    if (rules.length === 0) return { ruleCount: 0, ruleName: null, changes: [] };
+    const categories = await categoriesDb.list(ownerId, { includeArchived: true });
+    const categoryById = new Map(categories.map((c) => [String(c._id), c]));
+    const all = await transactions.list(ownerId, { account: accountId, sort: 'oldest' });
+
+    const changes = [];
+    for (const t of all) {
+        if (t.transferId || (t.splits && t.splits.length)) continue;
+        const currentPayee = t.payee ? t.payee.name : '';
+        const result = await applyRules(rules, { payee: currentPayee, notes: t.notes, amountCents: t.amountCents });
+
+        const change = { id: String(t._id) };
+        const newCategory = result.categoryId ? categoryById.get(String(result.categoryId)) : null;
+        if (newCategory && String(t.category && t.category._id) !== String(newCategory._id) && (!t.category || includeCategorized)) {
+            change.category = { id: String(newCategory._id), name: newCategory.name };
+        }
+        if (result.payeeName && result.payeeName !== currentPayee) change.payeeName = result.payeeName;
+        const haveTags = new Set((t.tags || []).map((tag) => String(tag.name).toLowerCase()));
+        const newTags = [...new Set(result.tagNames)].filter((name) => !haveTags.has(name.toLowerCase()));
+        if (newTags.length) change.tagNames = newTags;
+
+        if (change.category || change.payeeName || change.tagNames) {
+            changes.push({
+                ...change,
+                date: t.date,
+                amountCents: t.amountCents,
+                currentPayee,
+                currentCategory: t.category ? t.category.name : ''
+            });
+        }
+    }
+    return { ruleCount: rules.length, ruleName: ruleId ? rules[0].name : null, changes };
+}
+
+async function applyRulesPreview(req, res) {
+    const access = await requireAccountAccess(req, res, req.query.account, { write: true });
+    if (!access) return;
+    const out = await computeRuleChanges(access.ownerId, req.query.account, req.query.includeCategorized === 'true', req.query.rule || null);
+    res.json(out);
+}
+
+async function applyRulesCommit(req, res) {
+    const { account: accountId, ids, includeCategorized, ruleId } = req.body || {};
+    const access = await requireAccountAccess(req, res, accountId, { write: true });
+    if (!access) return;
+    if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: 'Select at least one transaction' });
+
+    const { changes } = await computeRuleChanges(access.ownerId, accountId, !!includeCategorized, ruleId || null);
+    const wanted = new Set(ids.map(String));
+    const approved = changes.filter((c) => wanted.has(c.id));
+    const existing = await transactions.list(access.ownerId, { account: accountId });
+    const byId = new Map(existing.map((t) => [String(t._id), t]));
+
+    for (const c of approved) {
+        const data = {};
+        if (c.category) data.category = c.category.id;
+        if (c.payeeName) {
+            const payee = await payeesDb.findOrCreateByName(c.payeeName, access.ownerId);
+            if (payee) data.payee = payee._id;
+        }
+        if (c.tagNames) {
+            const newTags = (await Promise.all(c.tagNames.map((n) => tagsDb.findOrCreateByName(n, access.ownerId)))).filter(Boolean);
+            const kept = (byId.get(c.id).tags || []).map((tag) => tag._id);
+            data.tags = [...kept, ...newTags.map((tag) => tag._id)];
+        }
+        await transactions.update(c.id, data, access.ownerId);
+    }
+    res.json({ ok: true, updated: approved.length });
+}
+
+module.exports = { list, get, create, createTransfer, convertToTransfer, update, unreconcile, remove, reorder, previewRules, applyRulesPreview, applyRulesCommit, reconcileCandidates, finishReconcile };

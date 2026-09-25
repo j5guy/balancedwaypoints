@@ -21,6 +21,10 @@ const accountSchema = new mongoose.Schema({
     // normal (it's debt), not a low-balance warning — see
     // buildRegisterForecastSvg's SUPPRESS_WARNING_TYPES.
     forecastThresholdCents: { type: Number, default: null },
+    // Optional ceiling for the register's Forecast chart — balances above it
+    // are drawn clipped at the top edge (tooltips still show the real value),
+    // so one unusually large month doesn't flatten the low end of the graph.
+    forecastMaxCents: { type: Number, default: null },
     forecastThresholdColor: { type: String, trim: true, default: '#B5433A' },
     // Whether the register's Forecast chart starts expanded or collapsed on
     // page load (see public/js/register.js's forecastExpanded) — purely a

@@ -164,6 +164,7 @@
             <td class="wrap">${describeActions(rule.actions)}</td>
             <td><input type="checkbox" data-active-toggle ${rule.active ? 'checked' : ''}></td>
             <td class="row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-run title="Preview what this rule alone would change on the account chosen under Run rules now">Run</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-edit>Edit</button>
                 <button type="button" class="btn btn-danger btn-sm" data-delete>Delete</button>
             </td>
@@ -176,6 +177,7 @@
                 showError(err);
             }
         });
+        tr.querySelector('[data-run]').addEventListener('click', () => runRules(rule.id));
         tr.querySelector('[data-edit]').addEventListener('click', () => startEdit(rule));
         tr.querySelector('[data-delete]').addEventListener('click', async () => {
             if (!confirm(`Delete rule "${rule.name}"?`)) return;
@@ -214,6 +216,33 @@
         }
         filtered.forEach(r => tbody.appendChild(row(r)));
     }
+
+    // ── Run rules now — hands off to the account's register, which owns the
+    // preview/confirm popup (register.js's Apply rules), via ?applyRules=1.
+    // Only your own accounts: shared ones need write access checked per
+    // account, which the register's button already handles.
+    const runAccountSelect = document.getElementById('run-rules-account');
+    const runRulesBtn = document.getElementById('run-rules-btn');
+    async function loadRunRulesAccounts() {
+        try {
+            const { accounts } = await window.BWApi.apiFetch('/api/accounts');
+            const eligible = accounts.filter(a => !a.closed && !['home', 'vehicle'].includes(a.type) && (!a.role || a.role === 'owner' || a.role === 'readwrite'));
+            runAccountSelect.innerHTML = eligible.map(a => `<option value="${a.id}">${a.name.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]))}</option>`).join('');
+            runRulesBtn.disabled = eligible.length === 0;
+        } catch (err) {
+            showError(err);
+        }
+    }
+    // ruleId omitted = every active rule; given = just that rule.
+    function runRules(ruleId) {
+        if (!runAccountSelect.value) {
+            showError(new Error('Pick an account under "Run rules now" first'));
+            return;
+        }
+        window.location.href = `/accounts/${runAccountSelect.value}?applyRules=1` + (ruleId ? `&rule=${ruleId}` : '');
+    }
+    runRulesBtn.addEventListener('click', () => runRules(null));
+    loadRunRulesAccounts();
 
     async function load() {
         try {

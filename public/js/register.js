@@ -66,6 +66,7 @@
     // line, no danger zone/crossing warnings.
     let forecastThresholdCents = null;
     let forecastThresholdColor = '#B5433A';
+    let forecastMaxCents = null;
     // Credit/loan/other accounts routinely sit negative (that's debt, not
     // trouble) — a low-balance warning doesn't mean anything there, so it's
     // suppressed regardless of whether a threshold is configured, same as
@@ -192,6 +193,7 @@
         accountVehicleVin = account.vehicleVin || '';
         forecastThresholdCents = account.forecastThresholdCents != null ? account.forecastThresholdCents : null;
         forecastThresholdColor = account.forecastThresholdColor || '#B5433A';
+        forecastMaxCents = account.forecastMaxCents != null ? account.forecastMaxCents : null;
         // Only applied on the very first load — loadReferenceData() re-runs
         // after every write (add/edit/delete a transaction, etc.), and this
         // account-level default shouldn't keep overriding a manual Hide/Show
@@ -280,6 +282,7 @@
         // Same "no single account balance to match a statement against"
         // reasoning as the asset-type checks above.
         document.getElementById('reconcile-btn').hidden = readonly || isAsset;
+        document.getElementById('apply-rules-btn').hidden = readonly || isAsset;
 
         // ── Simplified view for Home/Vehicle accounts — Import (CSV/OFX
         // bank exports don't apply to a house) is hidden; "Balance" is
@@ -1089,13 +1092,16 @@
     // has no inherent chronological direction (nothing here participates
     // in drag-and-drop) so it's treated the same as 'newest'.
     async function loadUpcomingRows(sort) {
-        if (!preferences.upcomingSchedules.enabled) return [];
         try {
-            const { amount, unit } = preferences.upcomingSchedules;
+            // With upcoming display off, the horizon collapses to "now" — only
+            // one-off scheduled entries (always shown, see below) come back.
+            const { enabled, amount, unit } = preferences.upcomingSchedules;
             const cutoff = new Date();
-            if (unit === 'years') cutoff.setFullYear(cutoff.getFullYear() + amount);
-            else if (unit === 'months') cutoff.setMonth(cutoff.getMonth() + amount);
-            else cutoff.setDate(cutoff.getDate() + amount);
+            if (enabled) {
+                if (unit === 'years') cutoff.setFullYear(cutoff.getFullYear() + amount);
+                else if (unit === 'months') cutoff.setMonth(cutoff.getMonth() + amount);
+                else cutoff.setDate(cutoff.getDate() + amount);
+            }
 
             // Projection now lives server-side (services/schedules/occurrenceProjection.js)
             // since it has to cross-reference which occurrences are already
@@ -1115,6 +1121,12 @@
                 running += o.schedule.amountCents;
                 o.projectedBalanceCents = running;
             });
+            // One-off scheduled entries can sit past the horizon (the server
+            // projects out far enough to reach them, so the running balance
+            // above already counts everything before them) — hide everything
+            // else outside the horizon, and everything recurring when
+            // upcoming display is off, but keep every one-off.
+            occurrences = occurrences.filter(o => o.oneOff || (enabled && o.date <= cutoff));
 
             // ...then re-sorted for display to match the chosen direction —
             // furthest-first for 'newest'/'manual' (reads top-to-bottom the
@@ -1394,7 +1406,7 @@
     // negative balance is normal (see loadForecastChart's
     // SUPPRESS_WARNING_TYPES check) — either way, the chart just shows the
     // balance line with no danger zone/line/crossing warnings.
-    function buildRegisterForecastSvg(rows, thresholdCents, thresholdColor) {
+    function buildRegisterForecastSvg(rows, thresholdCents, thresholdColor, maxCents = null) {
         if (rows.length < 2) return { html: '<div class="empty-state">Not enough data yet.</div>', columns: [] };
         const width = 1400, height = 280;
         const padLeft = 72, padRight = 12, padTop = 16, padBottom = 28;
@@ -1402,11 +1414,17 @@
         const chartH = height - padTop - padBottom;
         const values = rows.map(r => r.balanceCents);
         const min = thresholdCents != null ? Math.min(0, thresholdCents, ...values) : Math.min(0, ...values);
-        const max = thresholdCents != null ? Math.max(0, thresholdCents, ...values) : Math.max(0, ...values);
+        const fitMax = thresholdCents != null ? Math.max(0, thresholdCents, ...values) : Math.max(0, ...values);
+        // A configured maximum replaces the fit-to-data ceiling (never below
+        // the threshold/zero baseline, or the chart would have no height) —
+        // anything above it is clamped to the top edge by yAt below.
+        const floorForMax = thresholdCents != null ? Math.max(0, thresholdCents) : 0;
+        const max = maxCents != null && maxCents > Math.max(min, floorForMax) ? maxCents : fitMax;
         const range = Math.max(1, max - min);
         const stepX = chartW / (rows.length - 1);
         const xAt = (i) => padLeft + i * stepX;
-        const yAt = (v) => padTop + chartH - ((v - min) / range) * chartH;
+        const yAt = (v) => padTop + chartH - ((Math.min(Math.max(v, min), max) - min) / range) * chartH;
+        const clippedCount = rows.filter(r => r.balanceCents > max).length;
 
         const firstProjected = rows.findIndex(r => r.projected);
         const pastEnd = firstProjected === -1 ? rows.length - 1 : firstProjected;
@@ -1467,6 +1485,7 @@
                 ${markers}
                 ${xLabels}
             </svg>
+            ${clippedCount ? `<div class="form-hint">Chart capped at ${window.BWMoney.formatCents(max)} — ${clippedCount} point${clippedCount === 1 ? '' : 's'} above it drawn at the top edge (hover for the real balance). Change it in Account settings.</div>` : ''}
             ${callouts}
         `;
         const columns = rows.map((r, i) => ({
@@ -1515,7 +1534,7 @@
                 ({ rows } = await window.BWApi.apiFetch(`/api/reports/forecast?${params.toString()}`));
             }
             const effectiveThresholdCents = SUPPRESS_WARNING_TYPES.includes(accountType) ? null : forecastThresholdCents;
-            const { html, columns, bounds } = buildRegisterForecastSvg(rows, effectiveThresholdCents, forecastThresholdColor);
+            const { html, columns, bounds } = buildRegisterForecastSvg(rows, effectiveThresholdCents, forecastThresholdColor, forecastMaxCents);
             chartEl.innerHTML = html;
             // #register-forecast-chart is a static element from the EJS
             // (always in the DOM), unlike the Dashboard's widgets — no need
@@ -2003,6 +2022,41 @@
     });
     document.getElementById('qa-full-form-btn').addEventListener('click', openFullForm);
 
+    // ── One-off scheduled transactions ──────────────────────────────
+    // A NEW entry dated after today isn't a real transaction yet — it's saved
+    // as a non-repeating schedule (endDate = its own date, so it only ever
+    // produces the one occurrence) and shows in the register's upcoming rows
+    // like any other scheduled item, auto-posting on its date. Everything
+    // else about it (edit/post early/delete) then works through the existing
+    // upcoming-occurrence tools. `entry` is a transaction-shaped body.
+    function isFutureDate(date) {
+        return date > window.BWDate.todayDateInputValue();
+    }
+
+    function oneOffScheduleBody(entry, label) {
+        return {
+            name: label || 'One-time transaction',
+            account: accountId,
+            amountCents: entry.amountCents,
+            nextDate: entry.date,
+            endDate: entry.date,
+            oneOff: true,
+            frequency: { kind: 'interval', interval: 1, unit: 'days' },
+            autoEnter: true,
+            reminderDaysBefore: 0,
+            notes: entry.notes || '',
+            ...(entry.transferAccount
+                ? { transferAccount: entry.transferAccount }
+                : { payee: entry.payee || null, category: entry.category || null, splits: entry.splits || [], tags: entry.tags || [] })
+        };
+    }
+
+    async function saveOneOffSchedule(entry, label) {
+        // One-off schedules are always shown in the upcoming rows (see
+        // loadUpcomingRows), regardless of the table-settings horizon.
+        await window.BWApi.apiFetch('/api/schedules', { method: 'POST', body: oneOffScheduleBody(entry, label) });
+    }
+
     document.getElementById('save-txn-btn').addEventListener('click', async () => {
         clearError();
         const date = document.getElementById('txn-date').value;
@@ -2014,7 +2068,13 @@
         }
 
         try {
-            if (document.getElementById('txn-is-transfer').checked && !editingId) {
+            if (document.getElementById('txn-is-transfer').checked && !editingId && isFutureDate(date) && !ASSET_TYPES.includes(accountType)) {
+                await saveOneOffSchedule({
+                    date, amountCents: Math.abs(amountCents),
+                    transferAccount: document.getElementById('txn-transfer-account').value,
+                    notes: document.getElementById('txn-notes').value
+                }, 'One-time transfer');
+            } else if (document.getElementById('txn-is-transfer').checked && !editingId) {
                 await window.BWApi.apiFetch('/api/transactions/transfer', {
                     method: 'POST',
                     body: {
@@ -2064,6 +2124,9 @@
                 };
                 if (editingId) {
                     await window.BWApi.apiFetch(`/api/transactions/${editingId}`, { method: 'PUT', body });
+                } else if (isFutureDate(date) && !ASSET_TYPES.includes(accountType)) {
+                    const payeeName = document.getElementById('txn-payee').value.trim();
+                    await saveOneOffSchedule(body, payeeName || 'One-time transaction');
                 } else {
                     await window.BWApi.apiFetch('/api/transactions', { method: 'POST', body });
                 }
@@ -2487,6 +2550,99 @@
         }
     });
 
+    // ── Apply rules to existing transactions (manual, confirm first) ────
+    // Rules only run at import/sync time, so this previews what they'd change
+    // on what's already in this register and writes only the checked rows —
+    // see GET /api/transactions/apply-rules/preview and POST .../commit.
+    // null = every active rule; an id = just that one rule (set by
+    // openApplyRules, from the Rules page's per-rule "Run" button).
+    let applyRulesRuleId = null;
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function updateApplyRulesConfirm() {
+        const checked = document.querySelectorAll('#apply-rules-tbody input[type="checkbox"]:checked').length;
+        const btn = document.getElementById('apply-rules-confirm-btn');
+        btn.disabled = checked === 0;
+        btn.textContent = checked ? `Apply to ${checked} transaction${checked === 1 ? '' : 's'}` : 'Apply selected';
+    }
+
+    async function loadApplyRulesPreview() {
+        const errorBox = document.getElementById('apply-rules-error');
+        const info = document.getElementById('apply-rules-info');
+        const tbody = document.getElementById('apply-rules-tbody');
+        errorBox.hidden = true;
+        tbody.innerHTML = '';
+        document.getElementById('apply-rules-all').checked = true;
+        try {
+            const includeCategorized = document.getElementById('apply-rules-include-categorized').checked;
+            const data = await window.BWApi.apiFetch(`/api/transactions/apply-rules/preview?account=${accountId}&includeCategorized=${includeCategorized}` + (applyRulesRuleId ? `&rule=${applyRulesRuleId}` : ''));
+            const scope = data.ruleName ? `Rule “${data.ruleName}”` : `${data.ruleCount} active rule${data.ruleCount === 1 ? '' : 's'}`;
+            if (data.ruleCount === 0) {
+                info.textContent = applyRulesRuleId ? 'That rule no longer exists.' : 'You have no active rules — create some on the Rules page first.';
+            } else if (data.changes.length === 0) {
+                info.textContent = `${scope} checked — nothing in this account would change.`;
+            } else {
+                info.textContent = `${scope}: ${data.changes.length} transaction${data.changes.length === 1 ? '' : 's'} would change. Uncheck any you don’t want touched.`;
+            }
+            const cell = (from, to) => to ? `${from ? `<span class="muted">${escapeHtml(from)}</span> → ` : ''}<strong>${escapeHtml(to)}</strong>` : escapeHtml(from || '');
+            data.changes.forEach((c) => {
+                const tr = document.createElement('tr');
+                const amountClass = c.amountCents < 0 ? 'money-negative' : 'money-positive';
+                tr.innerHTML = `
+                    <td style="text-align:center;"><input type="checkbox" data-id="${c.id}" checked></td>
+                    <td>${window.BWDate.formatDate(c.date)}</td>
+                    <td class="money ${amountClass}">${window.BWMoney.formatCents(c.amountCents)}</td>
+                    <td>${cell(c.currentPayee, c.payeeName)}</td>
+                    <td>${cell(c.currentCategory, c.category && c.category.name)}</td>
+                    <td>${c.tagNames ? `<strong>+ ${escapeHtml(c.tagNames.join(', '))}</strong>` : ''}</td>
+                `;
+                tr.querySelector('input').addEventListener('change', updateApplyRulesConfirm);
+                tbody.appendChild(tr);
+            });
+            updateApplyRulesConfirm();
+        } catch (err) {
+            errorBox.textContent = err.message || 'Something went wrong';
+            errorBox.hidden = false;
+        }
+    }
+
+    function openApplyRules(ruleId) {
+        applyRulesRuleId = ruleId || null;
+        document.getElementById('apply-rules-include-categorized').checked = false;
+        document.getElementById('apply-rules-info').textContent = 'Checking your rules against this account…';
+        document.getElementById('apply-rules-overlay').hidden = false;
+        loadApplyRulesPreview();
+    }
+    document.getElementById('apply-rules-btn').addEventListener('click', () => openApplyRules(null));
+    document.getElementById('apply-rules-include-categorized').addEventListener('change', loadApplyRulesPreview);
+    document.getElementById('apply-rules-all').addEventListener('change', (e) => {
+        document.querySelectorAll('#apply-rules-tbody input[type="checkbox"]').forEach((cb) => { cb.checked = e.target.checked; });
+        updateApplyRulesConfirm();
+    });
+    document.getElementById('apply-rules-cancel-btn').addEventListener('click', () => {
+        document.getElementById('apply-rules-overlay').hidden = true;
+    });
+    document.getElementById('apply-rules-confirm-btn').addEventListener('click', async () => {
+        const errorBox = document.getElementById('apply-rules-error');
+        errorBox.hidden = true;
+        const ids = [...document.querySelectorAll('#apply-rules-tbody input[type="checkbox"]:checked')].map(cb => cb.dataset.id);
+        try {
+            await window.BWApi.apiFetch('/api/transactions/apply-rules/commit', {
+                method: 'POST',
+                body: { account: accountId, ids, ruleId: applyRulesRuleId, includeCategorized: document.getElementById('apply-rules-include-categorized').checked }
+            });
+            document.getElementById('apply-rules-overlay').hidden = true;
+            await loadReferenceData();
+            await loadTransactions();
+        } catch (err) {
+            errorBox.textContent = err.message || 'Something went wrong';
+            errorBox.hidden = false;
+        }
+    });
+
     // ── Live filter row — narrows #register-tbody as you type, no re-fetch
     // (see matchesFilters/renderRegisterRows above). Stays in its own tbody
     // (see accounts/show.ejs), same as the quick-add row, so it survives
@@ -2545,17 +2701,19 @@
                 categoryGroups.length ? categoryGroups[0].id : null
             );
 
-            await window.BWApi.apiFetch('/api/transactions', {
-                method: 'POST',
-                body: {
-                    account: accountId, date, amountCents,
-                    payee: payeeId,
-                    category: categoryId,
-                    cleared: document.getElementById('qa-cleared').checked ? 'cleared' : 'pending',
-                    tags: tagIds,
-                    notes: document.getElementById('qa-notes').value
-                }
-            });
+            const qaBody = {
+                account: accountId, date, amountCents,
+                payee: payeeId,
+                category: categoryId,
+                cleared: document.getElementById('qa-cleared').checked ? 'cleared' : 'pending',
+                tags: tagIds,
+                notes: document.getElementById('qa-notes').value
+            };
+            if (!isAsset && isFutureDate(date)) {
+                await saveOneOffSchedule(qaBody, document.getElementById('qa-payee').value.trim() || 'One-time transaction');
+            } else {
+                await window.BWApi.apiFetch('/api/transactions', { method: 'POST', body: qaBody });
+            }
 
             // Left in place (not removed) — clear it out and leave the date
             // as-is so entering several same-day transactions stays fast.
@@ -2580,6 +2738,15 @@
         await loadPreferences();
         await loadReferenceData();
         await loadTransactions();
+
+        // Arrived from the Rules page's "Run rules now" — open the preview
+        // straight away, then drop the flag so a refresh doesn't reopen it.
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('applyRules') === '1') {
+            const applyBtn = document.getElementById('apply-rules-btn');
+            if (!applyBtn.hidden) openApplyRules(params.get('rule'));
+            window.history.replaceState(null, '', window.location.pathname);
+        }
 
         // Registered once against the tbody element itself (its identity
         // never changes across reloads — only its innerHTML is replaced),

@@ -45,6 +45,7 @@ function serialize({ account, balanceCents, role, ownerName, ownerId, shareId })
         onBudget: account.onBudget,
         startingBalanceCents: account.startingBalanceCents,
         forecastThresholdCents: account.forecastThresholdCents != null ? account.forecastThresholdCents : null,
+        forecastMaxCents: account.forecastMaxCents != null ? account.forecastMaxCents : null,
         forecastThresholdColor: account.forecastThresholdColor || '#B5433A',
         forecastExpandedByDefault: account.forecastExpandedByDefault !== false,
         lastReconciledDate: account.lastReconciledDate || null,
@@ -125,7 +126,7 @@ async function get(req, res) {
 
 async function create(req, res) {
     const {
-        name, type, onBudget, startingBalanceCents, forecastThresholdCents, forecastThresholdColor, forecastExpandedByDefault, notes, group, linkedAccounts,
+        name, type, onBudget, startingBalanceCents, forecastThresholdCents, forecastMaxCents, forecastThresholdColor, forecastExpandedByDefault, notes, group, linkedAccounts,
         address, city, state, zip, vehicleYear, vehicleMake, vehicleModel, vehicleTrim, vehicleVin
     } = req.body || {};
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
@@ -146,6 +147,7 @@ async function create(req, res) {
         onBudget: onBudget !== false,
         startingBalanceCents: Number(startingBalanceCents) || 0,
         forecastThresholdCents: forecastThresholdCents != null && forecastThresholdCents !== '' ? Number(forecastThresholdCents) : null,
+        forecastMaxCents: forecastMaxCents != null && forecastMaxCents !== '' ? Number(forecastMaxCents) : null,
         forecastThresholdColor: forecastThresholdColor || '#B5433A',
         forecastExpandedByDefault: forecastExpandedByDefault !== false,
         notes: notes || '',
@@ -170,7 +172,7 @@ async function create(req, res) {
 // check rather than resolveAccountAccess.
 async function update(req, res) {
     const {
-        name, type, onBudget, startingBalanceCents, forecastThresholdCents, forecastThresholdColor, forecastExpandedByDefault, closed, notes, sortOrder, group, linkedAccounts,
+        name, type, onBudget, startingBalanceCents, forecastThresholdCents, forecastMaxCents, forecastThresholdColor, forecastExpandedByDefault, closed, notes, sortOrder, group, linkedAccounts,
         address, city, state, zip, vehicleYear, vehicleMake, vehicleModel, vehicleTrim, vehicleVin
     } = req.body || {};
     if (type && !ACCOUNT_TYPES.includes(type)) return res.status(400).json({ error: 'Invalid account type' });
@@ -189,6 +191,7 @@ async function update(req, res) {
     if (onBudget !== undefined) data.onBudget = !!onBudget;
     if (startingBalanceCents !== undefined) data.startingBalanceCents = Number(startingBalanceCents) || 0;
     if (forecastThresholdCents !== undefined) data.forecastThresholdCents = forecastThresholdCents != null && forecastThresholdCents !== '' ? Number(forecastThresholdCents) : null;
+    if (forecastMaxCents !== undefined) data.forecastMaxCents = forecastMaxCents != null && forecastMaxCents !== '' ? Number(forecastMaxCents) : null;
     if (forecastThresholdColor !== undefined) data.forecastThresholdColor = forecastThresholdColor || '#B5433A';
     if (forecastExpandedByDefault !== undefined) data.forecastExpandedByDefault = !!forecastExpandedByDefault;
     if (closed !== undefined) data.closed = !!closed;

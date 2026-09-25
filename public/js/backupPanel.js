@@ -69,7 +69,7 @@
             }
         }
 
-        document.getElementById('save-backup-settings-btn').addEventListener('click', async () => {
+        async function saveSettings() {
             try {
                 const cfg = await window.BWApi.apiFetch(`${apiPrefix}/settings/backup`, { method: 'PUT', body: readSettingsForm() });
                 applySettings(cfg);
@@ -77,7 +77,10 @@
             } catch (err) {
                 showError(err);
             }
-        });
+        }
+        document.getElementById('save-backup-settings-btn').addEventListener('click', saveSettings);
+        const saveDestinationBtn = document.getElementById('save-destination-btn');
+        if (saveDestinationBtn) saveDestinationBtn.addEventListener('click', saveSettings);
 
         document.getElementById('check-destination-btn').addEventListener('click', async () => {
             const statusEl = document.getElementById('destination-check-status');

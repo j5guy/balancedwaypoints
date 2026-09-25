@@ -155,13 +155,33 @@ table.register-table {
     // has to be set directly on each sticky td (pulled from the row via
     // `inherit`) — a sticky cell's own background doesn't automatically
     // follow it off the row the way a non-sticky cell's does.
+    //
+    // Pinned just BELOW the sticky header row (the rule below) rather than
+    // at 0, or the two would overlap. --register-head-height is the header's
+    // measured height, set by public/js/register.js's updateStickyOffset —
+    // the 33px fallback only covers the moment before that first runs.
     td {
         position: sticky;
-        top: 0;
+        top: var(--register-head-height, 33px);
         z-index: 5;
         background-color: inherit;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
     }
+}
+
+// Sticky register header, pinned to the top of .register-table-wrap's own
+// scroll pane (the same bounded-height scroller the quick-add row relies
+// on). Each th needs its own background (already set by table.data-table th)
+// so rows don't show through, and a box-shadow stands in for the bottom
+// border, since borders don't travel with a sticky cell under
+// border-collapse. z-index above the quick-add row's 5 so the header always
+// wins if they ever touch. position:sticky also serves as the containing
+// block for each header's absolutely-positioned .col-resize-handle below.
+table.register-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    box-shadow: inset 0 -1px 0 $border;
 }
 
 .filter-row {
@@ -230,6 +250,90 @@ table.register-table {
     // asset-register's larger version of this same failure mode below.
     &.hide-col-notes {
         table-layout: auto;
+    }
+}
+
+// Drag handle on the right edge of each resizable register header (see
+// public/js/register.js's "Resizable column widths"). A wide-enough hit area
+// (8px) to grab without pixel-hunting, with only a thin line visible on
+// hover/drag. touch-action:none so a touch drag resizes instead of scrolling
+// the table. Not shown on an asset register, which uses auto layout where
+// <col> widths don't drive sizing (see .asset-register above).
+table.register-table {
+    .col-resize-handle {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 8px;
+        cursor: col-resize;
+        touch-action: none;
+        user-select: none;
+
+        &:hover,
+        &.col-resize-active {
+            background: linear-gradient(to right, transparent 3px, $accent 3px, $accent 5px, transparent 5px);
+        }
+    }
+
+    &.asset-register .col-resize-handle {
+        display: none;
+    }
+}
+
+// The two leading utility columns (bulk-select checkbox, drag handle) only
+// ever hold a checkbox / a single ⠿ glyph, so they shouldn't take the
+// register's normal 8px-per-side cell padding — with it a 22px column left
+// almost no room for the content and the columns read as oversized. Every
+// register row (header, filter, quick-add, transactions, upcoming) has these
+// as its first two cells, so positional selectors cover them all. Width is
+// set here on the cells too (border-box, so it includes the padding) rather
+// than relying only on the <colgroup>'s inline widths, which a strict CSP
+// (server.js's styleSrc) may ignore. text-align/margin here replace inline
+// styles for the same reason.
+table.register-table {
+    // :not([colspan]) — the upcoming divider and the empty-state message
+    // rows are one full-width cell (colspan=11) that's ALSO a first child,
+    // and must keep spanning the whole table.
+    th:nth-child(-n + 2),
+    td:nth-child(-n + 2):not([colspan]) {
+        box-sizing: border-box;
+        width: 24px;
+        min-width: 24px;
+        max-width: 24px;
+        padding-left: 2px;
+        padding-right: 2px;
+        text-align: center;
+    }
+
+    th:nth-child(-n + 2) input[type='checkbox'],
+    td:nth-child(-n + 2):not([colspan]) input[type='checkbox'] {
+        margin: 0;
+        vertical-align: middle;
+    }
+
+    // Drag handle's own 0 6px padding (base.scss) is beaten by the cell
+    // rule above anyway, but make the glyph itself not add width back.
+    td.drag-handle {
+        padding-left: 2px;
+        padding-right: 2px;
+    }
+
+    // Cleared column: another icon-only column (a ✓/✕/🔒 button), so it gets
+    // the same tight side padding. Unlike the two leading columns its width
+    // is NOT pinned here — it's user-resizable, so the stock width lives in
+    // the <colgroup> (accounts/show.ejs) and gets overridden by a dragged
+    // width from the user's preferences.
+    th[data-col='cleared'],
+    td[data-col='cleared'] {
+        padding-left: 2px;
+        padding-right: 2px;
+        text-align: center;
+    }
+
+    .cleared-toggle {
+        padding: 2px;
+        font-size: 0.9rem;
     }
 }
 

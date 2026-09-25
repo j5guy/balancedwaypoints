@@ -136,6 +136,7 @@
         registerMask: { amount: false, balance: false },
         registerColumns: { date: true, payee: true, category: true, notes: true, tags: true, amount: true, balance: true, cleared: true },
         registerColumnOrder: DEFAULT_COLUMN_ORDER.slice(),
+        registerColumnWidths: {},
         upcomingSchedules: { enabled: false, amount: 14, unit: 'days' },
         registerHistory: { enabled: false, amount: 3, unit: 'months' },
         badgeColors: { scheduled: null, due: null, autopay: null },
@@ -300,7 +301,11 @@
         // header for the same reason (Balance is hidden entirely on an
         // asset register — see ASSET_HIDDEN_COLUMNS — since it'd just
         // duplicate this column on every row).
-        document.querySelector('th[data-col="amount"]').textContent = isAsset ? 'Value' : 'Amount';
+        // Only the header's leading text node is replaced — assigning
+        // .textContent would also delete its child .col-resize-handle (see
+        // "Resizable column widths" below), and this runs on every load.
+        const amountLabelNode = document.querySelector('th[data-col="amount"]').firstChild;
+        amountLabelNode.nodeValue = isAsset ? 'Value' : 'Amount';
         const qaAmount = document.getElementById('qa-amount');
         qaAmount.placeholder = isAsset ? '17,882.00' : '-45.00';
         qaAmount.title = isAsset ? 'The new estimated value — not a change amount' : '';
@@ -701,7 +706,123 @@
         applyColumnOrder(table.querySelector('thead tr'), order);
         applyColumnOrder(document.querySelector('.filter-row'), order);
         applyColumnOrder(document.querySelector('.quick-add-row'), order);
+        applyColumnWidths();
+        updateStickyOffset();
     }
+
+    // The quick-add row is sticky too (see _tables.scss) and has to sit just
+    // below the sticky header instead of overlapping it, but the header's
+    // height depends on font/zoom so it's measured rather than hardcoded.
+    // Set via CSSOM (a custom property on the table), which the CSP allows.
+    function updateStickyOffset() {
+        const table = document.querySelector('.register-table');
+        const head = table && table.querySelector('thead');
+        if (head) table.style.setProperty('--register-head-height', `${head.offsetHeight}px`);
+    }
+    window.addEventListener('resize', updateStickyOffset);
+
+    // ── Resizable column widths ──────────────────────────────────────
+    // The stock widths are whatever accounts/show.ejs's <colgroup> declares
+    // inline, captured once up front so "reset" can put them back without
+    // this file duplicating (and drifting from) those numbers. Notes has no
+    // width there — it's the flexible column — so it's neither resizable nor
+    // captured. A user's dragged widths live in preferences.registerColumnWidths
+    // ({ colKey: px }, only for columns they've actually resized).
+    // Parsed from the attribute's TEXT rather than read via col.style.width:
+    // the CSP (server.js's styleSrc — nonce, no 'unsafe-inline') makes the
+    // browser ignore inline style="" attributes, so col.style.width comes
+    // back empty even though the attribute is right there in the DOM.
+    // Setting .style.width from script (applyColumnWidths below) is CSSOM,
+    // which the CSP allows.
+    const DEFAULT_COLUMN_WIDTHS = {};
+    document.querySelectorAll('.register-table colgroup col[data-col]').forEach((col) => {
+        const match = /width\s*:\s*(\d+(?:\.\d+)?px)/i.exec(col.getAttribute('style') || '');
+        if (match) DEFAULT_COLUMN_WIDTHS[col.dataset.col] = match[1];
+    });
+    const MIN_COLUMN_WIDTH_PX = 20;
+    const MAX_COLUMN_WIDTH_PX = 500;
+
+    function clampColumnWidth(px) {
+        return Math.min(MAX_COLUMN_WIDTH_PX, Math.max(MIN_COLUMN_WIDTH_PX, Math.round(px)));
+    }
+
+    function savedColumnWidths() {
+        return (preferences && preferences.registerColumnWidths) || {};
+    }
+
+    // Sets each resizable <col>'s inline width to the saved value, or back to
+    // its stock one. Skipped for a Home/Vehicle account: its register uses
+    // auto layout with its own CSS widths (see _tables.scss's .asset-register
+    // and applyColumnPreferences), where a <col> width is only a hint and
+    // dragging would appear to do nothing — the handles are hidden there too.
+    function applyColumnWidths() {
+        const isAsset = ASSET_TYPES.includes(accountType);
+        const widths = savedColumnWidths();
+        Object.keys(DEFAULT_COLUMN_WIDTHS).forEach((key) => {
+            const col = document.querySelector(`.register-table colgroup col[data-col="${key}"]`);
+            if (!col) return;
+            col.style.width = (!isAsset && widths[key]) ? `${widths[key]}px` : DEFAULT_COLUMN_WIDTHS[key];
+        });
+    }
+
+    async function saveColumnWidths(registerColumnWidths) {
+        try {
+            preferences = await window.BWApi.apiFetch('/api/auth/preferences', { method: 'PUT', body: { registerColumnWidths } });
+            applyColumnWidths();
+        } catch (err) {
+            showError(err);
+        }
+    }
+
+    // One grab-handle per resizable header cell, appended once — the handle
+    // is a child of its <th>, so applyColumnOrder's moving of the <th>s
+    // carries it along for free. Pointer events + capture (rather than
+    // mouse events) so a drag keeps tracking after the pointer leaves the
+    // thin handle, and works for touch too. The new width is applied live
+    // to the <col> while dragging and only saved on release, so a drag is
+    // one PUT rather than one per pixel. A double-click resets just that
+    // column to its stock width.
+    document.querySelectorAll('.register-table thead th[data-col]').forEach((th) => {
+        const key = th.dataset.col;
+        if (!DEFAULT_COLUMN_WIDTHS[key]) return;
+        const col = document.querySelector(`.register-table colgroup col[data-col="${key}"]`);
+        const handle = document.createElement('span');
+        handle.className = 'col-resize-handle';
+        handle.title = 'Drag to resize — double-click to reset this column';
+        th.appendChild(handle);
+
+        handle.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handle.setPointerCapture(e.pointerId);
+            const startX = e.clientX;
+            const startWidth = th.getBoundingClientRect().width;
+            let width = startWidth;
+            handle.classList.add('col-resize-active');
+            const onMove = (ev) => {
+                width = clampColumnWidth(startWidth + (ev.clientX - startX));
+                col.style.width = `${width}px`;
+            };
+            const onUp = () => {
+                handle.removeEventListener('pointermove', onMove);
+                handle.removeEventListener('pointerup', onUp);
+                handle.removeEventListener('pointercancel', onUp);
+                handle.classList.remove('col-resize-active');
+                if (width !== startWidth) saveColumnWidths({ ...savedColumnWidths(), [key]: width });
+            };
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onUp);
+        });
+        handle.addEventListener('dblclick', () => {
+            const next = { ...savedColumnWidths() };
+            delete next[key];
+            saveColumnWidths(next);
+        });
+        // A click on the handle must never bubble into anything header-level.
+        handle.addEventListener('click', (e) => e.stopPropagation());
+    });
+
+    document.getElementById('reset-widths-btn').addEventListener('click', () => saveColumnWidths({}));
 
     // `order`/`columns` are passed explicitly (rather than always reading
     // `preferences`) so the "Reset to default" button can render the
@@ -1010,8 +1131,11 @@
             // same way the register does, landing right above today's real
             // transactions), soonest-first for 'oldest' (continues on from
             // the newest real transaction, which sits at the bottom there).
-            if (sort === 'oldest') occurrences.sort((a, b) => a.date - b.date);
-            else occurrences.sort((a, b) => b.date - a.date);
+            // Reversed rather than re-sorted by date: several occurrences
+            // usually share a day, and a date-only comparator leaves those
+            // in accumulation order, so their running balances would read
+            // backwards within the day while reading forwards across days.
+            if (sort !== 'oldest') occurrences.reverse();
             return occurrences.map(upcomingRow);
         } catch (err) {
             showError(err);

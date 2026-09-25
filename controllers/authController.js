@@ -200,6 +200,7 @@ async function getPreferences(req, res) {
         registerMask: user.preferences.registerMask,
         registerColumns: user.preferences.registerColumns,
         registerColumnOrder: user.preferences.registerColumnOrder,
+        registerColumnWidths: user.preferences.registerColumnWidths || {},
         upcomingSchedules: user.preferences.upcomingSchedules,
         registerHistory: user.preferences.registerHistory,
         weeklyReportEmail: user.preferences.weeklyReportEmail,
@@ -254,6 +255,28 @@ function sanitizeColumnOrder(input, existing) {
         if (!REGISTER_COLUMN_KEYS.includes(key)) return existing;
     }
     return input;
+}
+
+// Notes is excluded from resizing (it's the flexible column — see
+// models/user.js's registerColumnWidths). The bounds keep a stray drag (or a
+// malicious request) from producing a column that's invisible or wider than
+// any screen; anything outside the known keys or not a finite number is
+// dropped rather than rejecting the whole payload, same best-effort stance as
+// sanitizeQuickAccountLinks. Unlike registerColumnOrder this REPLACES the
+// stored map wholesale — the client always sends the full set, which is what
+// lets "reset to defaults" be just an empty object.
+const RESIZABLE_COLUMN_KEYS = REGISTER_COLUMN_KEYS.filter((key) => key !== 'notes');
+const MIN_COLUMN_WIDTH_PX = 20;
+const MAX_COLUMN_WIDTH_PX = 500;
+function sanitizeColumnWidths(input) {
+    const result = {};
+    if (!input || typeof input !== 'object') return result;
+    for (const key of RESIZABLE_COLUMN_KEYS) {
+        const n = Number(input[key]);
+        if (input[key] === null || input[key] === undefined || !Number.isFinite(n)) continue;
+        result[key] = Math.min(MAX_COLUMN_WIDTH_PX, Math.max(MIN_COLUMN_WIDTH_PX, Math.round(n)));
+    }
+    return result;
 }
 
 // Same validation as sanitizeThemeColorGroup above, just over the flat
@@ -371,12 +394,13 @@ async function updatePreferences(req, res) {
     const user = await usersDb.findById(req.session.userId);
     if (!user) return res.status(404).json({ error: 'Not found' });
 
-    const { homeDashboard, registerSort, registerMask, registerColumns, registerColumnOrder, upcomingSchedules, registerHistory, weeklyReportEmail, dashboard, badgeColors, notifyEmail, themeColors, quickAccountLinks } = req.body || {};
+    const { homeDashboard, registerSort, registerMask, registerColumns, registerColumnOrder, registerColumnWidths, upcomingSchedules, registerHistory, weeklyReportEmail, dashboard, badgeColors, notifyEmail, themeColors, quickAccountLinks } = req.body || {};
     if (['budget', 'accounts', 'dashboard'].includes(homeDashboard)) user.preferences.homeDashboard = homeDashboard;
     if (['newest', 'oldest', 'manual'].includes(registerSort)) user.preferences.registerSort = registerSort;
     if (registerMask) Object.assign(user.preferences.registerMask, registerMask);
     if (registerColumns) Object.assign(user.preferences.registerColumns, registerColumns);
     if (registerColumnOrder !== undefined) user.preferences.registerColumnOrder = sanitizeColumnOrder(registerColumnOrder, user.preferences.registerColumnOrder);
+    if (registerColumnWidths !== undefined) user.preferences.registerColumnWidths = sanitizeColumnWidths(registerColumnWidths);
     if (upcomingSchedules) Object.assign(user.preferences.upcomingSchedules, upcomingSchedules);
     if (registerHistory) Object.assign(user.preferences.registerHistory, registerHistory);
     if (weeklyReportEmail !== undefined) user.preferences.weeklyReportEmail = !!weeklyReportEmail;
@@ -417,6 +441,7 @@ async function updatePreferences(req, res) {
             registerMask: user.preferences.registerMask,
             registerColumns: user.preferences.registerColumns,
             registerColumnOrder: user.preferences.registerColumnOrder,
+            registerColumnWidths: user.preferences.registerColumnWidths || {},
             upcomingSchedules: user.preferences.upcomingSchedules,
             registerHistory: user.preferences.registerHistory,
             weeklyReportEmail: user.preferences.weeklyReportEmail,

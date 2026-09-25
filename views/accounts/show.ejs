@@ -92,6 +92,11 @@
             <div class="form-row" id="column-toggle-list"></div>
             <button type="button" class="btn btn-secondary btn-sm" id="reset-columns-btn" style="margin-top:8px;">Reset columns to default</button>
         </div>
+        <div class="form-group">
+            <label>Column widths</label>
+            <p class="form-hint">Drag the right edge of a column header to resize it (double-click the edge to reset just that column). Widths save automatically. Notes fills whatever space is left, so it isn't resizable.</p>
+            <button type="button" class="btn btn-secondary btn-sm" id="reset-widths-btn" title="Takes effect immediately — no need to click Save settings">Reset column widths to default</button>
+        </div>
         <div id="upcoming-schedule-fields">
             <div class="checkbox-row form-group">
                 <input type="checkbox" id="pref-show-upcoming">
@@ -257,8 +262,8 @@
     <div class="table-wrap register-table-wrap">
         <table class="data-table register-table">
             <colgroup>
-                <col style="width:22px">
-                <col style="width:22px">
+                <col style="width:24px">
+                <col style="width:24px">
                 <col style="width:92px" data-col="date">
                 <col style="width:130px" data-col="payee">
                 <col style="width:120px" data-col="category">
@@ -266,7 +271,7 @@
                 <col style="width:100px" data-col="tags">
                 <col style="width:88px" data-col="amount">
                 <col style="width:88px" data-col="balance">
-                <col style="width:34px" data-col="cleared">
+                <col style="width:26px" data-col="cleared">
                 <col style="width:130px">
             </colgroup>
             <thead>

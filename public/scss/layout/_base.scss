@@ -183,6 +183,11 @@ h1, h2, h3 {
     font-size: 0.85rem;
     color: $text-muted;
 
+    // `display: flex` above would otherwise override the `hidden` attribute.
+    &[hidden] {
+        display: none;
+    }
+
     select {
         font-size: 0.85rem;
         padding: 4px 8px;

@@ -33,6 +33,13 @@ scope ever touching the other's files.
   container being recreated). To point it at a NAS/network location instead, bind-mount that host
   path into the container (see `BACKUP_HOST_DIR` in `.env.example`, same pattern as
   `SSL_CERT_FILE`/`SSL_KEY_FILE`) and set the destination to the container-side path.
+  - **CIFS/SMB mounts ("isn't writable (EACCES)")** — the app runs as an unprivileged `app` user
+    inside the container, and `chown` has no effect on a CIFS mount (ownership is fixed at mount
+    time), so a mount that defaults to `root` with mode `0755` is read-only to the app. Fix it in the
+    host's mount options (`/etc/fstab`), not in the container: add `uid=<app uid>,gid=<app gid>`
+    (find them with `docker compose exec <service> id app`) or, more simply,
+    `file_mode=0666,dir_mode=0777`, then remount and re-run **Check location**. Also remember the
+    destination field takes the *container-side* path (e.g. `/backups`), not `/mnt/...`.
 - **Frequency** — disabled, daily, or weekly.
 - **Time** — HH:MM, 24-hour, server-local time.
 - **Day of week** — only used when frequency is weekly.

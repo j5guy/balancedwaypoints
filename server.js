@@ -223,6 +223,7 @@ app.use('/license', licensePagesRoutes);
 app.use('/', pagesRoutes);
 app.use('/auth', authPagesRoutes);
 app.use('/admin', adminPagesRoutes);
+app.use('/help', require('./routes/help'));
 if (demoMode) app.use('/demo', require('./routes/demo'));
 app.use('/api', apiRouter);
 

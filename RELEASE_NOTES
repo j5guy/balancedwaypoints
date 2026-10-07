@@ -1,3 +1,18 @@
+v0.25.0b
+------
+New: timezone setting. My Account > General has a new Timezone dropdown (models/user.js's
+preferences.timezone) that sets what counts as "today" for new transactions in the register and the
+dates in your weekly summary email. It defaults to an instance-wide timezone, which an admin can set
+under Admin > Settings > Default timezone, or which falls back to the new DEFAULT_TIMEZONE environment
+variable (America/New_York if unset). Resolution order: your own pick, then the admin setting, then the
+environment variable. The server's own job timing (schedule auto-entry, backups, the weekly email send
+time) still runs on server time and is not affected.
+
+Fixed: Reconcile left out transactions dated on the statement date. The statement date was treated as
+midnight at the start of that day, so a transaction on that same day with a time of day attached (e.g.
+bank-synced ones) was excluded from the candidate list and showed up as a leftover difference. The
+statement date is now inclusive of the whole day.
+
 v0.24.0b
 ------
 New: forecast chart maximum. Accounts have a new optional "Forecast chart maximum" (Account settings,

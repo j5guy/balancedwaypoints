@@ -18,6 +18,24 @@
         try {
             const account = await window.BWApi.apiFetch('/api/account');
             document.getElementById('home-dashboard').value = account.homeDashboard || 'budget';
+
+            const tzSelect = document.getElementById('timezone');
+            tzSelect.innerHTML = '';
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = `Default (${account.defaultTimezone})`;
+            tzSelect.appendChild(defaultOption);
+            const zones = account.timezones || [];
+            // A saved zone this server's ICU data doesn't list still has to
+            // show up, or saving would silently reset it.
+            if (account.timezone && !zones.includes(account.timezone)) zones.unshift(account.timezone);
+            zones.forEach((zone) => {
+                const option = document.createElement('option');
+                option.value = zone;
+                option.textContent = zone.replace(/_/g, ' ');
+                tzSelect.appendChild(option);
+            });
+            tzSelect.value = account.timezone || '';
         } catch (err) {
             showError(err);
         }
@@ -27,7 +45,10 @@
         try {
             await window.BWApi.apiFetch('/api/auth/preferences', {
                 method: 'PUT',
-                body: { homeDashboard: document.getElementById('home-dashboard').value }
+                body: {
+                    homeDashboard: document.getElementById('home-dashboard').value,
+                    timezone: document.getElementById('timezone').value
+                }
             });
             showSuccess('General settings saved.');
         } catch (err) {

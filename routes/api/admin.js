@@ -38,6 +38,9 @@ router.post('/backup/files/:name/restore', adminController.restoreFromFile);
 
 router.get('/updates', adminController.getUpdatesStatus);
 router.post('/updates/check', adminController.runUpdateCheck);
+router.get('/settings/timezone', adminController.getTimezoneSettings);
+router.put('/settings/timezone', adminController.updateTimezoneSettings);
+
 router.get('/settings/updates', adminController.getUpdateCheckSettings);
 router.put('/settings/updates', adminController.updateUpdateCheckSettings);
 

@@ -39,6 +39,9 @@ const settingsSchema = new mongoose.Schema({
     backupUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     // See services/updates/checkForUpdates.js/updateCheckScheduler.js —
     // purely how often it polls GitHub, not whether checking is on/off.
+    // Instance-wide default timezone (IANA name) — null falls back to the
+    // DEFAULT_TIMEZONE env var, see services/settings/timezone.js.
+    timezone: { type: String, trim: true, default: null },
     updateCheck: {
         intervalHours: { type: Number, min: 1, max: 168, default: 12 }
     }

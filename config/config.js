@@ -35,6 +35,12 @@ module.exports = {
     // symbol/format applied on top for display.
     currencySymbol: process.env.CURRENCY_SYMBOL || '$',
 
+    // IANA timezone (e.g. "America/Chicago") used for every user who hasn't
+    // picked their own under My Account > General, unless an admin has set
+    // an instance-wide one under Admin > Settings (that wins over this —
+    // see services/settings/timezone.js). Invalid values are ignored there.
+    defaultTimezone: process.env.DEFAULT_TIMEZONE || 'America/New_York',
+
     // Identifies both the source repo and — since they share the same
     // owner/name — the ghcr.io image the update checker polls
     // (services/updates/checkForUpdates.js queries the GHCR registry API

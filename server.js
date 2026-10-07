@@ -24,6 +24,7 @@ const themeColorFields = require('./utils/themeColorFields');
 const startScheduler = require('./services/schedules/scheduler');
 const backupScheduler = require('./services/backup/backupScheduler');
 const updateCheckScheduler = require('./services/updates/updateCheckScheduler');
+const timezoneSettings = require('./services/settings/timezone');
 const { getUpdateStatus } = require('./services/updates/checkForUpdates');
 const startSimplefinScheduler = require('./services/simplefin/simplefinScheduler');
 const startLicenseScheduler = require('./services/licensing/scheduler');
@@ -49,6 +50,10 @@ startScheduler();
 // Backups) — reloaded again whenever settings are saved, see
 // controllers/adminController.js/accountController.js.
 backupScheduler.reloadAll().catch((err) => logger.error('Initial backup scheduler load failed: ' + err.message));
+
+// Admin-set default timezone (Admin > Settings) — cached in memory since
+// every page render reads it.
+timezoneSettings.reload().catch((err) => logger.error('Initial timezone settings load failed: ' + err.message));
 
 // Update check (Admin > Updates, footer banner) — admin-configurable
 // interval, reloaded again whenever the schedule is saved, see
@@ -142,6 +147,9 @@ app.use((req, res, next) => {
     res.locals.isAuthenticated = !!req.session.userId;
     res.locals.isAdmin = !!req.session.isAdmin;
     res.locals.themeColors = req.session.themeColors || null;
+    // Effective timezone for this request: the user's own pick, else the
+    // admin/env instance default. Surfaced to the client via head.ejs.
+    res.locals.timezone = timezoneSettings.resolveTimezone(req.session.timezone);
     res.locals.themeColorFields = themeColorFields;
     res.locals.demoMode = demoMode;
     // One-shot — set by controllers/demoController.js right after a demo

@@ -8,6 +8,8 @@ const backupRunsDb = require('../services/database/backupRuns');
 const backupService = require('../services/backup/backupService');
 const backupScheduler = require('../services/backup/backupScheduler');
 const { encrypt } = require('../utils/secretCrypto');
+const { listTimezones } = require('../utils/timezone');
+const timezoneSettings = require('../services/settings/timezone');
 const { generateApiKey } = require('../utils/apiKeyCrypto');
 const { resolveUserSmtp, testUserSmtp } = require('../services/mail/userMailer');
 
@@ -48,6 +50,11 @@ function serializeAccount(user) {
         },
         weeklyReportEmail: !!(user.preferences && user.preferences.weeklyReportEmail),
         homeDashboard: (user.preferences && user.preferences.homeDashboard) || 'budget',
+        // null = follow the instance default, which is what the UI shows as
+        // the "Default (…)" option.
+        timezone: (user.preferences && user.preferences.timezone) || null,
+        defaultTimezone: timezoneSettings.getDefaultTimezone(),
+        timezones: listTimezones(),
         themeColors: user.themeColors,
         apiKey: {
             configured: !!(user.apiKey && user.apiKey.prefix),

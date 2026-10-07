@@ -173,6 +173,9 @@ const userSchema = new mongoose.Schema({
     preferences: {
         // Which page '/' redirects to after login (routes/pages.js).
         homeDashboard: { type: String, enum: ['budget', 'accounts', 'dashboard'], default: 'budget' },
+        // IANA timezone name; null = follow the instance default (admin
+        // setting / DEFAULT_TIMEZONE — services/settings/timezone.js).
+        timezone: { type: String, default: null },
         // How the register orders its rows — see services/database/transactions.js's
         // SORTS. 'manual' follows the drag-and-drop sortOrder instead of date.
         registerSort: { type: String, enum: ['newest', 'oldest', 'manual'], default: 'newest' },

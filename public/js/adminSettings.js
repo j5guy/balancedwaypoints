@@ -102,7 +102,48 @@
         }
     });
 
+    // ── Default timezone ──
+    const timezoneErrorBox = document.getElementById('timezone-error');
+    const timezoneSuccessBox = document.getElementById('timezone-success');
+    const timezoneSelect = document.getElementById('default-timezone');
+
+    function applyTimezoneSettings(tz) {
+        document.getElementById('timezone-env-value').textContent = tz.envTimezone;
+        timezoneSelect.innerHTML = '';
+        const envOption = document.createElement('option');
+        envOption.value = '';
+        envOption.textContent = `Environment default (${tz.envTimezone})`;
+        timezoneSelect.appendChild(envOption);
+        const zones = tz.timezones || [];
+        if (tz.timezone && !zones.includes(tz.timezone)) zones.unshift(tz.timezone);
+        zones.forEach((zone) => {
+            const option = document.createElement('option');
+            option.value = zone;
+            option.textContent = zone.replace(/_/g, ' ');
+            timezoneSelect.appendChild(option);
+        });
+        timezoneSelect.value = tz.timezone || '';
+    }
+
+    document.getElementById('save-timezone-btn').addEventListener('click', async () => {
+        try {
+            const tz = await window.BWApi.apiFetch('/api/admin/settings/timezone', {
+                method: 'PUT',
+                body: { timezone: timezoneSelect.value }
+            });
+            applyTimezoneSettings(tz);
+            showSuccess(timezoneErrorBox, timezoneSuccessBox, 'Default timezone updated.');
+        } catch (err) {
+            showError(timezoneErrorBox, timezoneSuccessBox, err);
+        }
+    });
+
     async function load() {
+        try {
+            applyTimezoneSettings(await window.BWApi.apiFetch('/api/admin/settings/timezone'));
+        } catch (err) {
+            showError(timezoneErrorBox, timezoneSuccessBox, err);
+        }
         try {
             const [logging, metrics] = await Promise.all([
                 window.BWApi.apiFetch('/api/admin/settings/logging'),

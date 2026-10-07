@@ -19,6 +19,17 @@
     // toISOString(), which reads the UTC day and would already show
     // tomorrow's date for anyone west of UTC during their evening hours.
     function todayDateInputValue() {
+        // The user's chosen timezone (My Account > General, or the instance
+        // default) — see views/components/head.ejs. Falls back to the
+        // browser's own zone if it's missing or the browser rejects it.
+        const meta = document.querySelector('meta[name="bw-timezone"]');
+        const timeZone = meta && meta.content;
+        if (timeZone) {
+            try {
+                // en-CA formats as YYYY-MM-DD.
+                return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+            } catch (err) { /* fall through to browser-local */ }
+        }
         const d = new Date();
         const pad = (n) => String(n).padStart(2, '0');
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

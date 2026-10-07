@@ -334,7 +334,15 @@ async function reconcileCandidates(req, res) {
     const account = await accounts.findById(accountId, access.ownerId);
     if (!account) return res.status(404).json({ error: 'Not found' });
 
-    const through = req.query.through ? new Date(req.query.through) : new Date();
+    // `through` is a bare statement date (YYYY-MM-DD) from the date picker,
+    // which parses as UTC midnight at the START of that day — a transaction
+    // dated that same day with any time component (e.g. a bank-synced one)
+    // sorts after it and was silently left out of "through this date".
+    // Extend to the end of that day so the statement date is inclusive.
+    let through = req.query.through ? new Date(req.query.through) : new Date();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.through || ''))) {
+        through = new Date(through.getTime() + 24 * 60 * 60 * 1000 - 1);
+    }
     const all = await transactions.list(access.ownerId, { account: accountId, to: through, sort: 'oldest' });
     // Never reconciled before -> starts from the account's own starting
     // balance; otherwise picks up from the last completed session's ending

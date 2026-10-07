@@ -6,7 +6,7 @@ const accountsDb = require('../database/accounts');
 
 const ROW_STYLE = 'padding:4px 8px;border-bottom:1px solid #EAE7DE;';
 
-async function weeklyReportEmail(ownerId) {
+async function weeklyReportEmail(ownerId, timeZone) {
     const to = new Date();
     const from = new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
 
@@ -30,7 +30,7 @@ async function weeklyReportEmail(ownerId) {
         </tr>`).join('');
 
     const bodyHtml = `
-        <p>Here's your week — ${from.toLocaleDateString()} to ${to.toLocaleDateString()}.</p>
+        <p>Here's your week — ${from.toLocaleDateString(undefined, { timeZone })} to ${to.toLocaleDateString(undefined, { timeZone })}.</p>
         <h3 style="font-size:1rem;margin-bottom:6px;">Spending by category</h3>
         <table style="width:100%;border-collapse:collapse;">
             ${spendingRows || `<tr><td style="${ROW_STYLE}">No spending this week.</td></tr>`}

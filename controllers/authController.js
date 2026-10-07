@@ -4,6 +4,7 @@ const { adminEmail } = require('../config/config');
 const { resolveLdapConfig, authenticateLdap } = require('../config/ldapAuth');
 const THEME_COLOR_FIELDS = require('../utils/themeColorFields');
 const logger = require('../utils/logger');
+const { isValidTimezone } = require('../utils/timezone');
 
 const BCRYPT_ROUNDS = 12;
 
@@ -28,6 +29,8 @@ function establishSession(req, user) {
     // Denormalized so routes/pages.js's '/' redirect doesn't need a DB
     // round-trip either — kept in sync in updatePreferences below.
     req.session.homeDashboard = user.preferences.homeDashboard;
+    // null = follow the instance default; resolved per-request in server.js.
+    req.session.timezone = user.preferences.timezone || null;
 }
 
 async function signup(req, res) {
@@ -394,8 +397,12 @@ async function updatePreferences(req, res) {
     const user = await usersDb.findById(req.session.userId);
     if (!user) return res.status(404).json({ error: 'Not found' });
 
-    const { homeDashboard, registerSort, registerMask, registerColumns, registerColumnOrder, registerColumnWidths, upcomingSchedules, registerHistory, weeklyReportEmail, dashboard, badgeColors, notifyEmail, themeColors, quickAccountLinks } = req.body || {};
+    const { homeDashboard, timezone, registerSort, registerMask, registerColumns, registerColumnOrder, registerColumnWidths, upcomingSchedules, registerHistory, weeklyReportEmail, dashboard, badgeColors, notifyEmail, themeColors, quickAccountLinks } = req.body || {};
     if (['budget', 'accounts', 'dashboard'].includes(homeDashboard)) user.preferences.homeDashboard = homeDashboard;
+    if (timezone !== undefined) {
+        if (timezone && !isValidTimezone(timezone)) return res.status(400).json({ error: 'Unknown timezone' });
+        user.preferences.timezone = timezone || null;
+    }
     if (['newest', 'oldest', 'manual'].includes(registerSort)) user.preferences.registerSort = registerSort;
     if (registerMask) Object.assign(user.preferences.registerMask, registerMask);
     if (registerColumns) Object.assign(user.preferences.registerColumns, registerColumns);
@@ -433,6 +440,7 @@ async function updatePreferences(req, res) {
     // until the next login.
     req.session.themeColors = user.themeColors;
     req.session.homeDashboard = user.preferences.homeDashboard;
+    req.session.timezone = user.preferences.timezone || null;
     req.session.save((err) => {
         if (err) logger.error('Session save error: ' + err.message);
         res.json({

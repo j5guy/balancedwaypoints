@@ -15,6 +15,8 @@ const exportTransports = require('../services/logging/exportTransports');
 const pushgatewayService = require('../services/metrics/pushgateway');
 const { webFQDN, webPort } = require('../config/config');
 const logger = require('../utils/logger');
+const { isValidTimezone, listTimezones } = require('../utils/timezone');
+const timezoneSettings = require('../services/settings/timezone');
 
 // Lazily required (not at module load) to dodge a require cycle — server.js
 // self-executes and starts listening as soon as it's required, and it's the
@@ -328,6 +330,26 @@ async function updateUpdateCheckSettings(req, res) {
     res.json(settings);
 }
 
+// Instance-default timezone (Admin > Settings). Users can still override it
+// under My Account > General; see services/settings/timezone.js.
+function getTimezoneSettings(req, res) {
+    res.json({
+        timezone: timezoneSettings.getAdminTimezone(),
+        envTimezone: timezoneSettings.getEnvTimezone(),
+        effective: timezoneSettings.getDefaultTimezone(),
+        timezones: listTimezones()
+    });
+}
+
+async function updateTimezoneSettings(req, res) {
+    const timezone = String((req.body || {}).timezone || '').trim();
+    if (timezone && !isValidTimezone(timezone)) return res.status(400).json({ error: 'Unknown timezone' });
+    await settingsDb.setTimezoneSetting(timezone || null);
+    await timezoneSettings.reload();
+    logger.info(`Default timezone set to ${timezone || '(environment default)'} by ${req.session.email}`);
+    getTimezoneSettings(req, res);
+}
+
 // ── Log export & metrics (Admin > Log Export & Metrics) — see
 // services/settings/store.js/services/logging/exportTransports.js/
 // services/metrics/pushgateway.js. Unlike LDAP/backup settings above,
@@ -448,5 +470,6 @@ module.exports = {
     getLoggingSettings, updateLoggingSettings,
     getMetricsSettings, updateMetricsSettings, updatePushgatewaySettings,
     enableTls, disableTls,
-    getUpdatesStatus, runUpdateCheck, getUpdateCheckSettings, updateUpdateCheckSettings
+    getUpdatesStatus, runUpdateCheck, getUpdateCheckSettings, updateUpdateCheckSettings,
+    getTimezoneSettings, updateTimezoneSettings
 };

@@ -28,6 +28,11 @@ services:
 
       CURRENCY_SYMBOL: "$$"
 
+      # Default timezone (IANA name) for users who haven't picked their own
+      # under My Account > General. An admin can override this instance-wide
+      # from Admin > Settings. Defaults to America/New_York.
+      # DEFAULT_TIMEZONE: "America/New_York"
+
       LDAP_ENABLED: "false"
       LDAP_URL: ""
       LDAP_BIND_DN: ""

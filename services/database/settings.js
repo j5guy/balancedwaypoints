@@ -90,7 +90,17 @@ async function setUpdateCheckSettings({ intervalHours }) {
     return getUpdateCheckSettings();
 }
 
+async function getTimezoneSetting() {
+    const doc = await Settings.findById(SINGLETON_ID).lean();
+    return (doc && doc.timezone) || null;
+}
+
+async function setTimezoneSetting(timezone) {
+    await Settings.findByIdAndUpdate(SINGLETON_ID, { $set: { timezone: timezone || null } }, { upsert: true }).exec();
+}
+
 module.exports = {
+    getTimezoneSetting, setTimezoneSetting,
     getLdapSettings, setLdapSettings, clearLdapSettings,
     getBackupSettings, setBackupSettings,
     getUpdateCheckSettings, setUpdateCheckSettings

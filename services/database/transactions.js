@@ -32,8 +32,8 @@ const SORTS = {
 // nameIv/nameCiphertext, it doesn't run it through payees.js's own decorate().
 function decorate(doc) {
     if (!doc) return doc;
-    doc.notes = decryptNotes(doc);
-    decryptSplitsInPlace(doc.splits);
+    doc.notes = decryptNotes(doc, doc.owner);
+    decryptSplitsInPlace(doc.splits, doc.owner);
     if (doc.payee && doc.payee.nameIv !== undefined) decoratePayee(doc.payee);
     return doc;
 }
@@ -41,10 +41,10 @@ function decorateAll(docs) { docs.forEach(decorate); return docs; }
 
 // Builds the fields to write from a payload that may carry notes/splits
 // (create sends both, update only whichever were actually submitted).
-function prepareWrite({ notes, splits, ...rest }) {
+function prepareWrite({ notes, splits, ...rest }, ownerId = rest.owner) {
     const out = { ...rest };
-    if (notes !== undefined) Object.assign(out, encryptNotes(notes));
-    if (splits !== undefined) out.splits = encryptSplitsForWrite(splits);
+    if (notes !== undefined) Object.assign(out, encryptNotes(notes, ownerId));
+    if (splits !== undefined) out.splits = encryptSplitsForWrite(splits, ownerId);
     return out;
 }
 
@@ -128,7 +128,7 @@ const update = async (id, data, ownerId) => {
             data = { ...data, sortOrder: await manualSortOrderFor(account, ownerId, data.date, id) };
         }
     }
-    return decorate(await Transaction.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data), { new: true, runValidators: true }).populate(populateOpts).exec());
+    return decorate(await Transaction.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).populate(populateOpts).exec());
 };
 const remove = (id, ownerId) => Transaction.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 
@@ -179,7 +179,7 @@ const unreconcile = async (id, ownerId) => {
 // external institution whose posting you're waiting to reconcile against.
 const createTransfer = async ({ owner, fromAccount, toAccount, date, amountCents, notes, schedule = null, scheduleOccurrenceDate = null }) => {
     const transferId = new mongoose.Types.ObjectId();
-    const encryptedNotes = encryptNotes(notes);
+    const encryptedNotes = encryptNotes(notes, owner);
     const [outSortOrder, inSortOrder] = await Promise.all([
         manualSortOrderFor(fromAccount, owner, date),
         manualSortOrderFor(toAccount, owner, date)
@@ -209,7 +209,7 @@ const updateTransferPair = async (transferId, ownerId, { date, amountCents, note
 
     // Both legs share the same notes, so this only needs to encrypt once —
     // see prepareWrite()'s own notes handling above for the general case.
-    const encryptedNotes = notes !== undefined ? encryptNotes(notes) : null;
+    const encryptedNotes = notes !== undefined ? encryptNotes(notes, ownerId) : null;
 
     await Promise.all(legs.map(async (leg) => {
         const data = {};
@@ -240,8 +240,8 @@ const updateTransferPair = async (transferId, ownerId, { date, amountCents, note
 // distinguish a transfer pair from an autopay pair).
 const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, date, amountCents, payee, category, splits, tags, notes, schedule = null, scheduleOccurrenceDate = null }) => {
     const transferId = new mongoose.Types.ObjectId();
-    const encryptedNotes = encryptNotes(notes);
-    const encryptedSplits = encryptSplitsForWrite(splits);
+    const encryptedNotes = encryptNotes(notes, owner);
+    const encryptedSplits = encryptSplitsForWrite(splits, owner);
     const [draftSortOrder, billSortOrder] = await Promise.all([
         manualSortOrderFor(autopayFromAccount, owner, date),
         manualSortOrderFor(account, owner, date)

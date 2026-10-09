@@ -75,6 +75,22 @@ const userSchema = new mongoose.Schema({
         type: String,
         select: false
     },
+    // This person's own encryption salt (see utils/ownerKeys.js): their data is
+    // encrypted under a key derived from it plus sessionSecret. Never sent to a
+    // browser; deleting the user deletes it, which makes anything of theirs that
+    // lingers in an old database backup permanently unreadable. Do not edit.
+    keySalt: {
+        type: String,
+        select: false,
+        default: () => require('../utils/ownerKeys').newSalt()
+    },
+    // Set whenever the password is reset. Sessions record when they began
+    // (req.session.authAt); a hosted build ends any older than this, so a reset
+    // signs out every browser that was using the old password.
+    passwordChangedAt: {
+        type: Date,
+        default: null
+    },
     lastLoginAt: {
         type: Date
     },
@@ -315,5 +331,11 @@ const userSchema = new mongoose.Schema({
 // actually have one, and is what makes requireApiKeyOrAuth's per-request
 // lookup (find the user by this exact hash) an indexed O(1) query.
 userSchema.index({ 'apiKey.hash': 1 }, { sparse: true });
+
+// A newly created user's key is usable straight away on this instance (other
+// instances pick it up within a minute — see utils/ownerKeys.js).
+userSchema.post('save', function (doc) {
+    if (doc.keySalt) require('../utils/ownerKeys').register(doc._id, doc.keySalt);
+});
 
 module.exports = mongoose.model('User', userSchema);

@@ -136,7 +136,7 @@ async function run() {
     if (unmatched.length) {
         console.log(`\n${unmatched.length} transaction(s) had NO matching counterpart within ${DATE_TOLERANCE_DAYS} day(s) — left untouched, review these by hand:`);
         unmatched.forEach((u) => {
-            const notes = decrypt({ iv: u.notesIv, ciphertext: u.notesCiphertext }) || '';
+            const notes = decrypt({ iv: u.notesIv, ciphertext: u.notesCiphertext }, u.owner) || '';
             console.log(`  id=${u._id}  ${dateKey(u.date)}  ${money(u.amountCents)}  notes="${notes}"`);
         });
     }

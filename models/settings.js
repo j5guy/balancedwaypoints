@@ -21,6 +21,20 @@ const settingsSchema = new mongoose.Schema({
         // replaces with the entered username, e.g. "(sAMAccountName={{username}})".
         searchFilter: { type: String, trim: true, default: null }
     },
+    // The site's own outgoing mail server (Admin > Mail Server), used only for
+    // messages that aren't tied to one person's server, such as password-reset
+    // links — see services/mail/systemMailer.js. Environment variables, when
+    // set, take precedence over this.
+    mail: {
+        host: { type: String, trim: true, default: null },
+        port: { type: Number, default: null },
+        secure: { type: Boolean, default: null },
+        user: { type: String, trim: true, default: null },
+        from: { type: String, trim: true, default: null },
+        // AES-256-GCM ciphertext — see utils/secretCrypto.js.
+        passIv: { type: String, default: null },
+        passCiphertext: { type: String, default: null }
+    },
     ldapUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     // See services/backup/backupService.js/backupScheduler.js. `destination`
     // is a path inside the app container — defaults to ./backups (baked into

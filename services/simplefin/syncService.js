@@ -117,7 +117,7 @@ async function syncConnection(connection) {
     let created = 0;
 
     try {
-        const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext });
+        const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext }, connection.owner);
         // connection.lastSyncAt tracks the connection as a whole, not each
         // linked account individually — a newly-linked account under a
         // connection that's already synced before would otherwise only get
@@ -169,7 +169,7 @@ async function syncConnection(connection) {
 async function syncAccount(connection, localAccount) {
     const ownerId = connection.owner;
     try {
-        const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext });
+        const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext }, connection.owner);
         const startDate = localAccount.simplefinBalanceDate ? daysAgo(SYNC_OVERLAP_DAYS) : daysAgo(INITIAL_BACKFILL_DAYS);
         const { accounts: remoteAccounts, errors: topErrors } = await fetchAccounts(accessUrl, { startDate, accountIds: [localAccount.simplefinAccountId] });
 

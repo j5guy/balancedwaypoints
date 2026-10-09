@@ -10,7 +10,13 @@ router.get('/users', adminController.listUsers);
 router.put('/users/:id', adminController.updateUser);
 router.put('/users/:id/admin', adminController.setAdmin);
 router.put('/users/:id/password', adminController.resetUserPassword);
+router.post('/users/:id/reset-link', adminController.createResetLink);
 router.delete('/users/:id', adminController.removeUser);
+
+router.get('/settings/mail', adminController.getMailSettings);
+router.put('/settings/mail', adminController.updateMailSettings);
+router.delete('/settings/mail', adminController.clearMailSettings);
+router.post('/settings/mail/test', adminController.testMailSettings);
 
 router.get('/settings/ldap', adminController.getLdapSettings);
 router.put('/settings/ldap', adminController.updateLdapSettings);

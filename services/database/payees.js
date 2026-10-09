@@ -1,6 +1,6 @@
 const Payee = require('../../models/payee');
 const Transaction = require('../../models/transaction');
-const { encrypt, decrypt, hashLookup } = require('../../utils/secretCrypto');
+const { encrypt, decrypt, hashLookup, hashLookupLegacy } = require('../../utils/secretCrypto');
 
 // Payee name/address/phone/accountNumber are encrypted at rest (AES-256-GCM,
 // see utils/secretCrypto.js) — decorate() attaches plaintext back onto the
@@ -9,16 +9,16 @@ const { encrypt, decrypt, hashLookup } = require('../../utils/secretCrypto');
 // since random-IV ciphertext can't be matched/deduped on directly.
 function decorate(doc) {
     if (!doc) return doc;
-    doc.name = decrypt({ iv: doc.nameIv, ciphertext: doc.nameCiphertext }) || '';
-    doc.address = decrypt({ iv: doc.addressIv, ciphertext: doc.addressCiphertext }) || '';
-    doc.phone = decrypt({ iv: doc.phoneIv, ciphertext: doc.phoneCiphertext }) || '';
-    doc.accountNumber = decrypt({ iv: doc.accountNumberIv, ciphertext: doc.accountNumberCiphertext }) || '';
+    doc.name = decrypt({ iv: doc.nameIv, ciphertext: doc.nameCiphertext }, doc.owner) || '';
+    doc.address = decrypt({ iv: doc.addressIv, ciphertext: doc.addressCiphertext }, doc.owner) || '';
+    doc.phone = decrypt({ iv: doc.phoneIv, ciphertext: doc.phoneCiphertext }, doc.owner) || '';
+    doc.accountNumber = decrypt({ iv: doc.accountNumberIv, ciphertext: doc.accountNumberCiphertext }, doc.owner) || '';
     return doc;
 }
 function decorateAll(docs) { docs.forEach(decorate); return docs; }
 
-function encryptField(fields, name, value) {
-    const { iv, ciphertext } = encrypt(value);
+function encryptField(fields, name, value, ownerId) {
+    const { iv, ciphertext } = encrypt(value, ownerId);
     fields[`${name}Iv`] = iv;
     fields[`${name}Ciphertext`] = ciphertext;
 }
@@ -27,12 +27,12 @@ function encryptField(fields, name, value) {
 // mix of name/address/phone/accountNumber (create sends all four; update
 // only whichever were actually submitted — same convention prepareWrite()
 // followed in services/database/transactions.js).
-function prepareWrite({ name, address, phone, accountNumber, ...rest }) {
+function prepareWrite({ name, address, phone, accountNumber, ...rest }, ownerId = rest.owner) {
     const out = { ...rest };
-    if (name !== undefined) { encryptField(out, 'name', name); out.nameHash = hashLookup(name); }
-    if (address !== undefined) encryptField(out, 'address', address);
-    if (phone !== undefined) encryptField(out, 'phone', phone);
-    if (accountNumber !== undefined) encryptField(out, 'accountNumber', accountNumber);
+    if (name !== undefined) { encryptField(out, 'name', name, ownerId); out.nameHash = hashLookup(name, ownerId); }
+    if (address !== undefined) encryptField(out, 'address', address, ownerId);
+    if (phone !== undefined) encryptField(out, 'phone', phone, ownerId);
+    if (accountNumber !== undefined) encryptField(out, 'accountNumber', accountNumber, ownerId);
     return out;
 }
 
@@ -44,9 +44,9 @@ const list = async (ownerId) => {
     return items;
 };
 const findById = async (id, ownerId) => decorate(await Payee.findOne({ _id: id, owner: ownerId }).exec());
-const findByName = async (name, ownerId) => decorate(await Payee.findOne({ owner: ownerId, nameHash: hashLookup(name.trim()) }).exec());
+const findByName = async (name, ownerId) => decorate(await Payee.findOne({ owner: ownerId, nameHash: { $in: [hashLookup(name.trim(), ownerId), hashLookupLegacy(name.trim())] } }).exec());
 const create = async (data) => decorate(await Payee.create(prepareWrite(data)));
-const update = async (id, data, ownerId) => decorate(await Payee.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data), { new: true, runValidators: true }).exec());
+const update = async (id, data, ownerId) => decorate(await Payee.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec());
 
 const findOrCreateByName = async (name, ownerId) => {
     const trimmed = name.trim();

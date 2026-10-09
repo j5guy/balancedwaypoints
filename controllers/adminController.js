@@ -13,7 +13,10 @@ const logExportSettingsStore = require('../services/settings/store');
 const tlsCerts = require('../services/settings/tlsCerts');
 const exportTransports = require('../services/logging/exportTransports');
 const pushgatewayService = require('../services/metrics/pushgateway');
-const { webFQDN, webPort } = require('../config/config');
+const userData = require('../services/database/userData');
+const systemMailer = require('../services/mail/systemMailer');
+const passwordResetsDb = require('../services/database/passwordResets');
+const { webFQDN, webPort, appBaseUrl } = require('../config/config');
 const logger = require('../utils/logger');
 const { isValidTimezone, listTimezones } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
@@ -91,6 +94,7 @@ async function resetUserPassword(req, res) {
     }
 
     target.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    target.passwordChangedAt = new Date();
     await target.save();
     logger.info(`Password reset for ${target.email} by ${req.session.email}`);
     res.json(serializeUser(target));
@@ -100,12 +104,101 @@ async function removeUser(req, res) {
     if (String(req.params.id) === String(req.session.userId)) {
         return res.status(400).json({ error: "You can't delete your own account" });
     }
-    const user = await usersDb.remove(req.params.id);
+    // Removes their accounts, transactions, budgets, payees, rules, schedules,
+    // bank connections and shares along with the login — see
+    // services/database/userData.js.
+    const user = await userData.deleteUserAndData(req.params.id);
     if (!user) return res.status(404).json({ error: 'Not found' });
     // Their personal backup files on disk are left alone — deleting the
     // account shouldn't silently destroy data an admin might still want.
     backupScheduler.stopUser(req.params.id);
     res.status(204).end();
+}
+
+// For someone who can't use the emailed link (no mail server is available, or
+// the message never arrived): hands the admin a one-time link to pass on. The
+// person then sets their own password, so the admin never learns it.
+async function createResetLink(req, res) {
+    const target = await usersDb.findById(req.params.id);
+    if (!target) return res.status(404).json({ error: 'Not found' });
+    if (target.authSource === 'ldap') {
+        return res.status(400).json({ error: 'This is an LDAP account — its password is managed by your directory, not here' });
+    }
+    const token = await passwordResetsDb.issue(target._id, 'admin');
+    logger.info(`Password reset link generated for ${target.email} by ${req.session.email}`);
+    res.json({ url: `${appBaseUrl}/auth/reset-password?token=${token}`, expiresInMinutes: passwordResetsDb.TOKEN_TTL_MS / 60000 });
+}
+
+
+// ── Site mail server (Admin > Mail Server) — see services/mail/systemMailer.js ──
+function parseMailInput(body) {
+    const host = String((body || {}).host || '').trim();
+    const from = String((body || {}).from || '').trim();
+    const user = String((body || {}).user || '').trim();
+    const pass = typeof (body || {}).pass === 'string' ? body.pass : '';
+    const portRaw = (body || {}).port;
+    const port = portRaw === '' || portRaw === undefined || portRaw === null ? 587 : Number(portRaw);
+    const secure = (body || {}).secure === undefined || (body || {}).secure === null ? port === 465 : !!body.secure;
+    if (!host) return { error: 'host is required' };
+    if (!from) return { error: 'A From address is required' };
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return { error: 'port must be between 1 and 65535' };
+    return { host, port, secure, user, from, pass };
+}
+
+// Never echoes the stored password back — only whether one exists. `managedBy`
+// is 'env' when environment variables are in charge and the page is read-only.
+async function serializeMail() {
+    const cfg = await systemMailer.resolve();
+    if (!cfg) return { configured: false, managedBy: null, host: null, port: 587, secure: false, user: null, from: null, hasPassword: false };
+    return {
+        configured: true,
+        managedBy: cfg.source === 'env' ? 'env' : null,
+        host: cfg.host, port: cfg.port, secure: !!cfg.secure, user: cfg.user || null, from: cfg.from,
+        hasPassword: !!cfg.pass
+    };
+}
+
+async function getMailSettings(req, res) {
+    res.json(await serializeMail());
+}
+
+async function updateMailSettings(req, res) {
+    const current = await systemMailer.resolve();
+    if (current && current.source === 'env') return res.status(400).json({ error: 'The mail server is set by environment variables on this install and can\'t be changed here' });
+    const parsed = parseMailInput(req.body);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    await settingsDb.setMailSettings(parsed);
+    res.json(await serializeMail());
+}
+
+async function clearMailSettings(req, res) {
+    const current = await systemMailer.resolve();
+    if (current && current.source === 'env') return res.status(400).json({ error: 'The mail server is set by environment variables on this install and can\'t be changed here' });
+    await settingsDb.clearMailSettings();
+    res.json(await serializeMail());
+}
+
+// Sends a real message to the admin's own address using either the not-yet-saved
+// form values or, with an empty body, what's currently active.
+async function testMailSettings(req, res) {
+    const admin = await usersDb.findById(req.session.userId);
+    if (!admin) return res.status(404).json({ error: 'Not found' });
+    const hasBody = req.body && Object.keys(req.body).length > 0;
+    let cfg;
+    if (hasBody) {
+        const parsed = parseMailInput(req.body);
+        if (parsed.error) return res.status(400).json({ error: parsed.error });
+        if (!parsed.pass) {
+            const existing = await systemMailer.resolve();
+            if (existing) parsed.pass = existing.pass;
+        }
+        cfg = parsed;
+    } else {
+        cfg = await systemMailer.resolve();
+        if (!cfg) return res.status(400).json({ error: 'No mail server is configured' });
+    }
+    const result = await systemMailer.sendTest(cfg, admin.email);
+    res.json(result.ok ? { ok: true, message: `Test message sent to ${admin.email}.` } : result);
 }
 
 // ── LDAP settings (Admin > LDAP) — see models/settings.js/config/ldapAuth.js ──
@@ -462,8 +555,9 @@ function disableTls(req, res) {
 }
 
 module.exports = {
-    listUsers, updateUser, setAdmin, removeUser, resetUserPassword,
+    listUsers, updateUser, setAdmin, removeUser, resetUserPassword, createResetLink,
     getLdapSettings, updateLdapSettings, resetLdapSettings, testLdapSettings,
+    getMailSettings, updateMailSettings, clearMailSettings, testMailSettings,
     getBackupSettings, updateBackupSettings, checkBackupDestination,
     runBackupNow, listBackupRuns, listBackupFiles, downloadBackupFile, deleteBackupFile,
     restoreFromUpload, restoreFromFile,

@@ -2,6 +2,10 @@ const bcrypt = require('bcrypt');
 const usersDb = require('../services/database/users');
 const { adminEmail } = require('../config/config');
 const { resolveLdapConfig, authenticateLdap } = require('../config/ldapAuth');
+const passwordResetsDb = require('../services/database/passwordResets');
+const systemMailer = require('../services/mail/systemMailer');
+const userMailer = require('../services/mail/userMailer');
+const passwordResetEmail = require('../services/mail/passwordResetEmail');
 const THEME_COLOR_FIELDS = require('../utils/themeColorFields');
 const logger = require('../utils/logger');
 const { isValidTimezone } = require('../utils/timezone');
@@ -21,6 +25,9 @@ function establishSession(req, user) {
     req.session.email = user.email;
     req.session.displayName = user.displayName;
     req.session.isAdmin = user.isAdmin;
+    // When this sign-in began. A hosted build ends any session older than the
+    // account's last password change (passwordChangedAt in models/user.js).
+    req.session.authAt = Date.now();
     // Denormalized into the session so views/components/head.ejs can apply
     // it on every page render without a DB round-trip — see server.js's
     // res.locals.themeColors. Kept in sync on save below whenever it changes,
@@ -174,6 +181,65 @@ async function loginLdap(req, res) {
         if (err) logger.error('Session save error: ' + err.message);
         res.json({ email: user.email, displayName: user.displayName, isAdmin: user.isAdmin });
     });
+}
+
+// ── Password reset ──
+// Always answers the same way, whether or not the address belongs to an
+// account, and does the sending after replying so timing doesn't give it away.
+// Delivery, first that applies: the instance's own mail server (SMTP_* env),
+// then the person's own configured server. With neither, nothing is sent and
+// the page tells them to ask an administrator for a link (Admin > Users).
+async function forgotPassword(req, res) {
+    const email = String((req.body || {}).email || '').toLowerCase().trim();
+    res.json({ ok: true });
+    if (!email) return;
+
+    try {
+        const user = await usersDb.findByEmail(email);
+        // LDAP accounts keep their password in the directory.
+        if (!user || user.authSource !== 'local') return;
+        if (await passwordResetsDb.requestedRecently(user._id)) return;
+
+        const useSystem = await systemMailer.isConfigured();
+        const canSend = useSystem || userMailer.resolveUserSmtp(user);
+        if (!canSend) {
+            logger.info(`Password reset requested for ${user.email}, but no mail server is available (configure Admin > Mail Server, or ask an admin for a link)`);
+            return;
+        }
+
+        const token = await passwordResetsDb.issue(user._id, 'self');
+        const message = passwordResetEmail(token);
+        const sent = useSystem
+            ? await systemMailer.sendSystemMail({ to: user.email, ...message })
+            : await userMailer.sendMailAsUser(user, { ...message, to: user.email });
+        if (!sent) await passwordResetsDb.removeForUser(user._id);
+        else logger.info(`Password reset link sent to ${user.email}`);
+    } catch (err) {
+        logger.error('Forgot password failed: ' + err.message);
+    }
+}
+
+async function checkResetToken(req, res) {
+    res.json({ valid: await passwordResetsDb.isValid(String(req.query.token || '')) });
+}
+
+async function resetPassword(req, res) {
+    const token = String((req.body || {}).token || '');
+    const password = String((req.body || {}).password || '');
+    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+
+    const userId = await passwordResetsDb.consume(token);
+    if (!userId) return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' });
+
+    const user = await usersDb.findById(userId);
+    if (!user || user.authSource !== 'local') return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' });
+
+    user.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    user.passwordChangedAt = new Date();
+    await user.save();
+    await passwordResetsDb.removeForUser(user._id);
+    logger.info(`Password reset completed for ${user.email}`);
+    res.json({ ok: true });
 }
 
 function logout(req, res) {
@@ -464,6 +530,7 @@ async function updatePreferences(req, res) {
 
 module.exports = {
     signup, login, loginLdap, ldapStatus,
+    forgotPassword, checkResetToken, resetPassword,
     logout, me, getPreferences, updatePreferences,
     // Exported for controllers/demoController.js, which needs to log a
     // freshly-created demo user straight in without going through signup's

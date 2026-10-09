@@ -57,6 +57,17 @@ services:
       # only symbol/format applied on top for display.
       CURRENCY_SYMBOL: "$$"
 
+      # Optional: this site's own outgoing mail server, used ONLY for
+      # "Forgot your password?" emails. Reminders and weekly summaries keep
+      # going out through each person's own server (My Account > Mail Server).
+      # Leave these out and a forgotten password is recovered by an admin
+      # generating a one-time link (Admin > Users). Uncomment all that apply.
+      # SMTP_HOST: smtp.example.com
+      # SMTP_PORT: "587"
+      # SMTP_USER: ""
+      # SMTP_PASS: ""
+      # MAIL_FROM: "Balanced Waypoints <noreply@example.com>"
+
       # Default timezone (IANA name) for users who haven't picked their own
       # under My Account > General. An admin can override this instance-wide
       # from Admin > Settings. Defaults to America/New_York.

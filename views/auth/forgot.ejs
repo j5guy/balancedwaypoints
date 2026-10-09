@@ -1,0 +1,21 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-auth">
+    <div class="auth-card">
+        <h1>Forgot password</h1>
+        <div id="forgot-error" class="form-error" hidden></div>
+        <form id="forgot-form">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required autocomplete="email">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="forgot-submit">Send reset link</button>
+        </form>
+        <div id="forgot-done" hidden>
+            <p>If that email belongs to an account and this site can send mail, a link is on its way. It works once and expires in an hour.</p>
+            <p class="form-hint" id="forgot-admin-hint">Nothing arrived? Ask your administrator for a reset link (Admin &gt; Users).</p>
+        </div>
+        <p class="form-hint"><a href="/auth/login">Back to log in</a></p>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/auth.js'] }) %>

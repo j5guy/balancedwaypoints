@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../../controllers/authController');
-const { loginLimiter, signupLimiter } = require('../../middleware/rateLimit');
+const { loginLimiter, signupLimiter, forgotLimiter, resetLimiter } = require('../../middleware/rateLimit');
 const { csrfTokenRoute } = require('../../middleware/csrf');
 const { requireApiAuth } = require('../../middleware/auth');
 
@@ -10,6 +10,9 @@ router.post('/signup', signupLimiter, authController.signup);
 router.post('/login', loginLimiter, authController.login);
 router.post('/login-ldap', loginLimiter, authController.loginLdap);
 router.get('/ldap-status', authController.ldapStatus);
+router.post('/forgot-password', forgotLimiter, authController.forgotPassword);
+router.get('/reset-token', resetLimiter, authController.checkResetToken);
+router.post('/reset-password', resetLimiter, authController.resetPassword);
 router.post('/logout', authController.logout);
 router.get('/me', authController.me);
 router.get('/preferences', requireApiAuth, authController.getPreferences);

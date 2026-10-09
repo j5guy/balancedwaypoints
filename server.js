@@ -82,7 +82,16 @@ if (demoMode) {
 // View engine
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-app.set('trust proxy', true);
+// TRUST_PROXY: how many proxies sit in front (a number), or leave unset to
+// trust the forwarded address as before. A hosted build sets the number so
+// visitors can't fake their address to get around the per-IP limits.
+const trustProxyEnv = process.env.TRUST_PROXY;
+app.set('trust proxy', trustProxyEnv && /^\d+$/.test(trustProxyEnv) ? parseInt(trustProxyEnv, 10) : true);
+
+// Answers anything that must come before the session, body parsing and the
+// routes — see middleware/requestContext.js (empty unless a hosted build
+// replaces it).
+app.use(require('./middleware/requestContext'));
 
 // Security headers. CSP is nonce-based: no inline scripts, no eval.
 app.use((req, res, next) => {

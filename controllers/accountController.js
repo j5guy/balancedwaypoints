@@ -7,6 +7,7 @@ const usersDb = require('../services/database/users');
 const backupRunsDb = require('../services/database/backupRuns');
 const backupService = require('../services/backup/backupService');
 const backupScheduler = require('../services/backup/backupScheduler');
+const personalExport = require('../services/export/personalExport');
 const { encrypt } = require('../utils/secretCrypto');
 const { listTimezones } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
@@ -227,6 +228,17 @@ async function downloadBackupFile(req, res) {
     });
 }
 
+// A readable copy of everything this person owns — see services/export/personalExport.js.
+async function exportData(req, res) {
+    const user = await usersDb.findById(req.session.userId);
+    if (!user) return res.status(404).json({ error: 'Not found' });
+    const data = await personalExport.buildExport(user);
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="balancedwaypoints-my-data-${stamp}.json"`);
+    res.send(JSON.stringify(data, null, 2));
+}
+
 async function deleteBackupFile(req, res) {
     const { name } = req.params;
     try {
@@ -259,6 +271,6 @@ module.exports = {
     getAccount, updateSmtp, clearSmtp, testSmtp,
     generateApiKeyForAccount, revokeApiKeyForAccount,
     getBackupSettings, updateBackupSettings, checkBackupDestination,
-    runBackupNow, listBackupRuns, listBackupFiles, downloadBackupFile, deleteBackupFile,
+    runBackupNow, listBackupRuns, listBackupFiles, downloadBackupFile, deleteBackupFile, exportData,
     restoreFromUpload, restoreFromFile
 };

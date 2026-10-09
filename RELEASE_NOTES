@@ -1,3 +1,21 @@
+v0.26.0
+------
+New: "Forgot your password?" on the login page. The emailed link works once and expires in an hour.
+It is sent through an optional site mail server (new SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS /
+MAIL_FROM settings, used only for these emails) or, failing that, the person's own Mail Server from My
+Account. With neither, an admin can generate a one-time reset link under Admin > Users (Generate Link) to
+hand over; the person chooses their own password. LDAP accounts are not affected.
+
+New: My Account > Backups > Download my data gives a readable JSON copy of everything you own
+(transactions with notes, accounts, categories, budgets, payees, tags, rules, schedules).
+
+Fixed: deleting a user from Admin > Users now also deletes their accounts, transactions, budgets,
+payees, tags, rules, schedules, bank-sync connections and shares. Before, only the login was removed and
+the rest was left behind unreachable in the database.
+
+Internal: new empty middleware/requestContext.js hook that runs first on every request, and an optional
+TRUST_PROXY setting (number of proxies in front). Neither changes behaviour unless set/replaced.
+
 v0.25.0b
 ------
 New: timezone setting. My Account > General has a new Timezone dropdown (models/user.js's

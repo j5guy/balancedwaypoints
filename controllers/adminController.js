@@ -13,7 +13,9 @@ const logExportSettingsStore = require('../services/settings/store');
 const tlsCerts = require('../services/settings/tlsCerts');
 const exportTransports = require('../services/logging/exportTransports');
 const pushgatewayService = require('../services/metrics/pushgateway');
-const { webFQDN, webPort } = require('../config/config');
+const userData = require('../services/database/userData');
+const passwordResetsDb = require('../services/database/passwordResets');
+const { webFQDN, webPort, appBaseUrl } = require('../config/config');
 const logger = require('../utils/logger');
 const { isValidTimezone, listTimezones } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
@@ -100,12 +102,29 @@ async function removeUser(req, res) {
     if (String(req.params.id) === String(req.session.userId)) {
         return res.status(400).json({ error: "You can't delete your own account" });
     }
-    const user = await usersDb.remove(req.params.id);
+    // Removes their accounts, transactions, budgets, payees, rules, schedules,
+    // bank connections and shares along with the login — see
+    // services/database/userData.js.
+    const user = await userData.deleteUserAndData(req.params.id);
     if (!user) return res.status(404).json({ error: 'Not found' });
     // Their personal backup files on disk are left alone — deleting the
     // account shouldn't silently destroy data an admin might still want.
     backupScheduler.stopUser(req.params.id);
     res.status(204).end();
+}
+
+// For someone who can't use the emailed link (no mail server is available, or
+// the message never arrived): hands the admin a one-time link to pass on. The
+// person then sets their own password, so the admin never learns it.
+async function createResetLink(req, res) {
+    const target = await usersDb.findById(req.params.id);
+    if (!target) return res.status(404).json({ error: 'Not found' });
+    if (target.authSource === 'ldap') {
+        return res.status(400).json({ error: 'This is an LDAP account — its password is managed by your directory, not here' });
+    }
+    const token = await passwordResetsDb.issue(target._id, 'admin');
+    logger.info(`Password reset link generated for ${target.email} by ${req.session.email}`);
+    res.json({ url: `${appBaseUrl}/auth/reset-password?token=${token}`, expiresInMinutes: passwordResetsDb.TOKEN_TTL_MS / 60000 });
 }
 
 // ── LDAP settings (Admin > LDAP) — see models/settings.js/config/ldapAuth.js ──
@@ -462,7 +481,7 @@ function disableTls(req, res) {
 }
 
 module.exports = {
-    listUsers, updateUser, setAdmin, removeUser, resetUserPassword,
+    listUsers, updateUser, setAdmin, removeUser, resetUserPassword, createResetLink,
     getLdapSettings, updateLdapSettings, resetLdapSettings, testLdapSettings,
     getBackupSettings, updateBackupSettings, checkBackupDestination,
     runBackupNow, listBackupRuns, listBackupFiles, downloadBackupFile, deleteBackupFile,

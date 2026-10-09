@@ -21,6 +21,10 @@ up, and run scripts/migrateToOwnerKeys.js (dry run by default, --apply to write;
 Guide, "Data at rest"). Deleting a user also deletes their key. sessionSecret is still required and
 still must be backed up.
 
+Internal: sessions now record when they began (req.session.authAt) and a password reset records
+passwordChangedAt on the user. Nothing in this app acts on them yet; a hosted build uses them to sign out
+older sessions after a reset.
+
 Internal: new empty middleware/requestContext.js hook that runs first on every request, and an optional
 TRUST_PROXY setting (number of proxies in front). Neither changes behaviour unless set/replaced.
 

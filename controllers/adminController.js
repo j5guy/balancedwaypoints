@@ -94,6 +94,7 @@ async function resetUserPassword(req, res) {
     }
 
     target.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    target.passwordChangedAt = new Date();
     await target.save();
     logger.info(`Password reset for ${target.email} by ${req.session.email}`);
     res.json(serializeUser(target));

@@ -84,6 +84,13 @@ const userSchema = new mongoose.Schema({
         select: false,
         default: () => require('../utils/ownerKeys').newSalt()
     },
+    // Set whenever the password is reset. Sessions record when they began
+    // (req.session.authAt); a hosted build ends any older than this, so a reset
+    // signs out every browser that was using the old password.
+    passwordChangedAt: {
+        type: Date,
+        default: null
+    },
     lastLoginAt: {
         type: Date
     },

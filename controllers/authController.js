@@ -25,6 +25,9 @@ function establishSession(req, user) {
     req.session.email = user.email;
     req.session.displayName = user.displayName;
     req.session.isAdmin = user.isAdmin;
+    // When this sign-in began. A hosted build ends any session older than the
+    // account's last password change (passwordChangedAt in models/user.js).
+    req.session.authAt = Date.now();
     // Denormalized into the session so views/components/head.ejs can apply
     // it on every page render without a DB round-trip — see server.js's
     // res.locals.themeColors. Kept in sync on save below whenever it changes,
@@ -232,6 +235,7 @@ async function resetPassword(req, res) {
     if (!user || user.authSource !== 'local') return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' });
 
     user.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    user.passwordChangedAt = new Date();
     await user.save();
     await passwordResetsDb.removeForUser(user._id);
     logger.info(`Password reset completed for ${user.email}`);

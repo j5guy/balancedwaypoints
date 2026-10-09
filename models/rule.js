@@ -2,7 +2,9 @@ const mongoose = require('mongoose');
 
 const CONDITION_FIELDS = ['payee', 'notes', 'amountCents'];
 const CONDITION_OPERATORS = ['contains', 'equals', 'startsWith', 'greaterThan', 'lessThan'];
-const ACTION_TYPES = ['setCategory', 'renamePayee', 'addTag'];
+// setProject (business mode) takes a project id, like setCategory takes a
+// category id.
+const ACTION_TYPES = ['setCategory', 'renamePayee', 'addTag', 'setProject'];
 
 const conditionSchema = new mongoose.Schema({
     field: { type: String, enum: CONDITION_FIELDS, required: true },

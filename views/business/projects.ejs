@@ -1,0 +1,32 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-business-projects">
+    <div class="page-header">
+        <h1>Projects</h1>
+        <button type="button" class="btn btn-primary" id="new-project-btn">Add project</button>
+    </div>
+    <p><a href="/business">&larr; Business</a></p>
+    <div id="projects-error" class="form-error" hidden></div>
+    <p class="form-hint">A project is anything you want to attribute income or spending to &mdash; a product, a client, a service. Pick one on a transaction, or on each line of a split to break one bill across several.</p>
+
+    <div class="card" id="project-form" hidden>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="project-name">Name</label>
+                <input type="text" id="project-name" maxlength="60">
+            </div>
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="save-project-btn">Save</button>
+            <button type="button" class="btn btn-secondary" id="cancel-project-btn">Cancel</button>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Name</th><th>Status</th><th></th></tr></thead>
+            <tbody id="projects-tbody"></tbody>
+        </table>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/businessProjects.js'] }) %>

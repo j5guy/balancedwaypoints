@@ -47,4 +47,10 @@ function startCheckout(email) {
     return post('/api/checkout', { app: appName, email });
 }
 
-module.exports = { requestTrial, validateKey, startCheckout };
+// Buying an add-on attaches it to the key this install already has — no new
+// key, nothing to re-enter.
+function startAddonCheckout(key, addon) {
+    return post('/api/checkout-addon', { app: appName, key, addon });
+}
+
+module.exports = { requestTrial, validateKey, startCheckout, startAddonCheckout };

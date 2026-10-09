@@ -48,7 +48,7 @@ async function revalidate() {
             // failure, so it's safe to mark it no longer active.
             await licenseDb.saveValidatedLicense({
                 key: cached.key, type: cached.type, status: 'revoked',
-                email: cached.email, expiresAt: cached.expiresAt
+                email: cached.email, expiresAt: cached.expiresAt, addons: []
             });
         }
     } catch (err) {
@@ -68,7 +68,8 @@ async function activate(key) {
             type: payload.type,
             status: 'active',
             email: payload.email,
-            expiresAt: payload.expiresAt ? new Date(payload.expiresAt) : null
+            expiresAt: payload.expiresAt ? new Date(payload.expiresAt) : null,
+            addons: Array.isArray(payload.addons) ? payload.addons : []
         };
         await licenseDb.saveValidatedLicense(result);
         return result;

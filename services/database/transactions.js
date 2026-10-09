@@ -1,11 +1,12 @@
 const mongoose = require('mongoose');
 const Transaction = require('../../models/transaction');
 const Account = require('../../models/account');
+require('../../models/project'); // registers the model populateOpts' project paths refer to
 const { encryptNotes, decryptNotes, decryptSplitsInPlace, encryptSplitsForWrite } = require('./notesCrypto');
 const { decorate: decoratePayee } = require('./payees');
 const accountsDb = require('./accounts');
 
-const populateOpts = ['payee', 'category', 'tags', 'splits.category'];
+const populateOpts = ['payee', 'category', 'tags', 'splits.category', 'project', 'splits.project'];
 
 // 'newest'/'oldest' sort strictly by date FIRST — a batch import (or any
 // other bulk create) assigns sortOrder by insertion order, not by the date
@@ -48,10 +49,11 @@ function prepareWrite({ notes, splits, ...rest }, ownerId = rest.owner) {
     return out;
 }
 
-const list = async (ownerId, { account, category, tag, payee, from, to, limit, sort } = {}) => {
+const list = async (ownerId, { account, category, project, tag, payee, from, to, limit, sort } = {}) => {
     const query = { owner: ownerId };
     if (account) query.account = account;
     if (category) query.$or = [{ category }, { 'splits.category': category }];
+    if (project) query.$and = [{ $or: [{ project }, { 'splits.project': project }] }];
     if (tag) query.tags = tag;
     if (payee) query.payee = payee;
     if (from || to) {
@@ -238,7 +240,7 @@ const updateTransferPair = async (transferId, ownerId, { date, amountCents, note
 // either leg already cascades to the other via the shared transferId (see
 // controllers/transactionsController.js's remove(), which doesn't
 // distinguish a transfer pair from an autopay pair).
-const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, date, amountCents, payee, category, splits, tags, notes, schedule = null, scheduleOccurrenceDate = null }) => {
+const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, date, amountCents, payee, category, project = null, splits, tags, notes, schedule = null, scheduleOccurrenceDate = null }) => {
     const transferId = new mongoose.Types.ObjectId();
     const encryptedNotes = encryptNotes(notes, owner);
     const encryptedSplits = encryptSplitsForWrite(splits, owner);
@@ -248,7 +250,7 @@ const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, dat
     ]);
     const [draft, bill] = await Transaction.create([
         { owner, account: autopayFromAccount, transferAccount: account, date, amountCents: -Math.abs(amountCents), transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, cleared: 'cleared', autopay: true, sortOrder: draftSortOrder },
-        { owner, account, transferAccount: autopayFromAccount, date, amountCents, payee, category, splits: encryptedSplits, tags: tags || [], transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, autopay: true, sortOrder: billSortOrder }
+        { owner, account, transferAccount: autopayFromAccount, date, amountCents, payee, category, project, splits: encryptedSplits, tags: tags || [], transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, autopay: true, sortOrder: billSortOrder }
     ]);
     return { draft: decorate(draft), bill: decorate(bill) };
 };

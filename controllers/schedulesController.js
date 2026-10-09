@@ -1,5 +1,6 @@
 const schedules = require('../services/database/schedules');
 const transactionsDb = require('../services/database/transactions');
+const projectsDb = require('../services/database/projects');
 const accountShares = require('../services/database/accountShares');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { FREQUENCY_UNITS } = require('../models/schedule');
@@ -64,6 +65,7 @@ function serialize(schedule) {
         payee: schedule.payee ? { id: schedule.payee._id, name: schedule.payee.name } : null,
         amountCents: schedule.amountCents,
         category: schedule.category ? { id: schedule.category._id, name: schedule.category.name } : null,
+        project: schedule.project && schedule.project._id ? { id: schedule.project._id, name: schedule.project.name } : null,
         splits: schedule.splits,
         tags: (schedule.tags || []).map(tag => tag._id ? { id: tag._id, name: tag.name } : tag),
         transferAccount: schedule.transferAccount ? { id: schedule.transferAccount._id || schedule.transferAccount, name: schedule.transferAccount.name } : null,
@@ -84,6 +86,12 @@ function serialize(schedule) {
         // with their own SMTP configured once this occurrence goes dueSoon.
         notifyByEmail: schedule.notifyByEmail
     };
+}
+
+// Every project the request points at (top level + each split line) must be
+// one this owner has — same check as transactionsController.js.
+async function projectsAreValid(ownerId, project, splits) {
+    return projectsDb.allOwnedBy([project, ...(splits || []).map(s => s.project)], ownerId);
 }
 
 function validateSplits(amountCents, splits) {
@@ -134,9 +142,10 @@ async function list(req, res) {
 }
 
 async function create(req, res) {
-    const { name, account, payee, amountCents, category, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, oneOff, reminderDaysBefore, notes, notifyByEmail } = req.body || {};
+    const { name, account, payee, amountCents, category, project, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, oneOff, reminderDaysBefore, notes, notifyByEmail } = req.body || {};
     const access = await requireAccountAccess(req, res, account, { write: true });
     if (!access) return;
+    if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
     if (amountCents === undefined) return res.status(400).json({ error: 'amountCents is required' });
     if (!nextDate) return res.status(400).json({ error: 'nextDate is required' });
@@ -160,7 +169,7 @@ async function create(req, res) {
         if (String(transferAccess.ownerId) !== String(access.ownerId)) {
             return res.status(400).json({ error: "Can't transfer to an account with a different owner" });
         }
-        categorization = { transferAccount, payee: null, category: null, splits: [], tags: [] };
+        categorization = { transferAccount, payee: null, category: null, project: null, splits: [], tags: [] };
         // transferAccount already fully describes both sides of the money
         // movement — autopayFromAccount would be redundant/contradictory,
         // so it's silently cleared here rather than trusted from the
@@ -172,6 +181,7 @@ async function create(req, res) {
             transferAccount: null,
             payee: payee || null,
             category: splits && splits.length ? null : (category || null),
+            project: splits && splits.length ? null : (project || null),
             splits: splits || [],
             tags: tags || []
         };
@@ -225,7 +235,8 @@ async function update(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
 
-    const { name, account, payee, amountCents, category, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, oneOff, reminderDaysBefore, active, notes, notifyByEmail } = req.body || {};
+    const { name, account, payee, amountCents, category, project, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, oneOff, reminderDaysBefore, active, notes, notifyByEmail } = req.body || {};
+    if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
     let resolvedFrequency = null;
     if (frequency !== undefined) {
         resolvedFrequency = resolveFrequency(frequency);
@@ -292,6 +303,7 @@ async function update(req, res) {
         if (transferAccount !== undefined) data.transferAccount = transferAccount;
         data.payee = null;
         data.category = null;
+        data.project = null;
         data.splits = [];
         data.tags = [];
         // Silently cleared for the same reason as create()'s own comment —
@@ -302,6 +314,10 @@ async function update(req, res) {
         if (payee !== undefined) data.payee = payee || null;
         if (splits !== undefined) { data.splits = splits; data.category = splits.length ? null : (category || null); }
         else if (category !== undefined) data.category = category || null;
+        // Absent `project` leaves it alone (the form only sends it in business
+        // mode); splitting clears it, each split line carries its own.
+        if (splits !== undefined && splits.length) data.project = null;
+        else if (project !== undefined) data.project = project || null;
         if (tags !== undefined) data.tags = tags;
 
         // Same resolution as create()'s own autopayFromAccount validation,
@@ -373,6 +389,7 @@ function serializeOccurrence(o, viewingIncomingSide) {
             name: schedule.name,
             payee: o.payee ? { id: o.payee._id, name: o.payee.name } : null,
             category: o.category ? { id: o.category._id, name: o.category.name } : null,
+            project: o.project && o.project._id ? { id: o.project._id, name: o.project.name } : null,
             tags: (o.tags || []).map(tag => tag._id ? { id: tag._id, name: tag.name } : tag),
             transferAccount,
             notes: o.notes,
@@ -430,7 +447,8 @@ async function setOccurrenceOverride(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
 
-    const { occurrenceDate, date, scope, count, skip, amountCents, category, payee, tags, notes, splits } = req.body || {};
+    const { occurrenceDate, date, scope, count, skip, amountCents, category, project, payee, tags, notes, splits } = req.body || {};
+    if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
     if (!occurrenceDate) return res.status(400).json({ error: 'occurrenceDate is required' });
     if (!['single', 'count', 'forever'].includes(scope)) return res.status(400).json({ error: 'scope must be "single", "count", or "forever"' });
     if (scope === 'count' && !(Number(count) > 0)) return res.status(400).json({ error: 'count must be a positive number' });
@@ -456,6 +474,13 @@ async function setOccurrenceOverride(req, res) {
             date: movedDate,
             amountCents: Number(amountCents),
             category: splits && splits.length ? null : (category || null),
+            // The register's occurrence dialog has no project field, so an
+            // absent one keeps whatever this occurrence would have posted with
+            // (its current override, else the schedule's own) instead of
+            // silently dropping it.
+            project: splits && splits.length ? null : (project !== undefined
+                ? (project || null)
+                : ((resolveOverride(existing.occurrenceOverrides, new Date(occurrenceDate), existing.frequency) || existing).project || null)),
             payee: payee || null,
             tags: tags || [],
             notes: notes || '',
@@ -523,6 +548,7 @@ async function postOccurrence(req, res) {
             amountCents: fields.amountCents,
             payee: fields.payee,
             category: fields.category,
+            project: fields.project,
             splits: fields.splits,
             tags: fields.tags,
             notes: fields.notes,
@@ -538,6 +564,7 @@ async function postOccurrence(req, res) {
             payee: fields.payee,
             amountCents: fields.amountCents,
             category: fields.category,
+            project: fields.project,
             splits: fields.splits,
             tags: fields.tags || [],
             notes: fields.notes,

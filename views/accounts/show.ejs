@@ -190,6 +190,10 @@
                 <select id="txn-category-new-group"><option value="">— pick a group —</option></select>
                 <p class="form-hint">Only used if "Category" above doesn't match an existing one — it'll be created in this group.</p>
             </div>
+            <div class="form-group" id="txn-project-group" hidden>
+                <label for="txn-project">Project</label>
+                <select id="txn-project"><option value="">— none —</option></select>
+            </div>
         </div>
 
         <div class="form-group" id="txn-transfer-group" hidden>
@@ -580,7 +584,7 @@
         </label>
         <div class="table-wrap" style="max-height:340px;overflow-y:auto;">
             <table class="data-table">
-                <thead><tr><th><input type="checkbox" id="apply-rules-all" checked></th><th>Date</th><th>Amount</th><th>Payee</th><th>Category</th><th>Tags</th></tr></thead>
+                <thead><tr><th><input type="checkbox" id="apply-rules-all" checked></th><th>Date</th><th>Amount</th><th>Payee</th><th>Category</th><th>Project</th><th>Tags</th></tr></thead>
                 <tbody id="apply-rules-tbody"></tbody>
             </table>
         </div>

@@ -189,6 +189,11 @@ const userSchema = new mongoose.Schema({
     preferences: {
         // Which page '/' redirects to after login (routes/pages.js).
         homeDashboard: { type: String, enum: ['budget', 'accounts', 'dashboard'], default: 'budget' },
+        // Business mode (the paid 'business' add-on — see
+        // services/licensing/addons.js). Only has an effect while the install
+        // is entitled to the add-on; off by default. Denormalized into the
+        // session by controllers/authController.js like homeDashboard.
+        businessMode: { type: Boolean, default: false },
         // IANA timezone name; null = follow the instance default (admin
         // setting / DEFAULT_TIMEZONE — services/settings/timezone.js).
         timezone: { type: String, default: null },

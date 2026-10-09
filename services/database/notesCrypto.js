@@ -31,6 +31,7 @@ function encryptSplitsForWrite(splits, ownerId) {
     return (splits || []).map((s) => ({
         category: s.category,
         amountCents: s.amountCents,
+        project: s.project || null,
         ...encryptNotes(s.notes, ownerId)
     }));
 }

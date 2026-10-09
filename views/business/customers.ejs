@@ -1,0 +1,49 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-business-customers">
+    <div class="page-header">
+        <h1>Customers</h1>
+        <button type="button" class="btn btn-primary" id="new-customer-btn">Add customer</button>
+    </div>
+    <p><a href="/business">&larr; Business</a></p>
+    <div id="customers-error" class="form-error" hidden></div>
+
+    <div class="card" id="customer-form" hidden>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="customer-name">Name</label>
+                <input type="text" id="customer-name" maxlength="80">
+            </div>
+            <div class="form-group">
+                <label for="customer-email">Email</label>
+                <input type="email" id="customer-email" maxlength="500">
+            </div>
+            <div class="form-group">
+                <label for="customer-phone">Phone</label>
+                <input type="text" id="customer-phone" maxlength="500">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="customer-address">Address</label>
+                <input type="text" id="customer-address" maxlength="500">
+            </div>
+            <div class="form-group">
+                <label for="customer-notes">Notes</label>
+                <input type="text" id="customer-notes" maxlength="500">
+            </div>
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="save-customer-btn">Save</button>
+            <button type="button" class="btn btn-secondary" id="cancel-customer-btn">Cancel</button>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th></th></tr></thead>
+            <tbody id="customers-tbody"></tbody>
+        </table>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/businessCustomers.js'] }) %>

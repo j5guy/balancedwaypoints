@@ -21,6 +21,9 @@ const licenseSchema = new mongoose.Schema({
     status: { type: String, enum: ['active', 'expired', 'revoked', 'unknown', null], default: null },
     email: { type: String, default: null },
     expiresAt: { type: Date, default: null },
+    // Paid add-ons the licensing service reports for this key (e.g.
+    // 'business') — see services/licensing/addons.js.
+    addons: { type: [String], default: [] },
 
     lastValidatedAt: { type: Date, default: null },
     // False when the last check-in call itself failed (network/licensing

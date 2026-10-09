@@ -30,6 +30,12 @@
                     <dd><%= new Date(license.expiresAt).toLocaleDateString() %></dd>
                 <% } %>
 
+                <dt>Add-ons</dt>
+                <dd>
+                    Business mode: <%= hasBusiness ? 'included' : 'not included' %>
+                    <% if (license.type === 'admin') { %><span class="muted">(admin licenses include every add-on)</span><% } %>
+                </dd>
+
                 <dt>Last check-in</dt>
                 <dd>
                     <%= license.lastValidatedAt ? new Date(license.lastValidatedAt).toLocaleString() : 'never' %>
@@ -45,6 +51,23 @@
             <p class="muted">This install has no license key on record yet.</p>
         <% } %>
     </div>
+
+    <% if (license && license.key) { %>
+    <div class="card">
+        <h2>Add-ons</h2>
+        <p class="muted">
+            Add-ons are added to the license key you already have &mdash; there is no second key. After you buy one, or are
+            granted one, use <strong>Refresh license</strong> to pick it up now instead of waiting for the daily check.
+        </p>
+        <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="refresh-license-btn">Refresh license</button>
+            <% if (!hasBusiness && canBuyAddons) { %>
+                <a href="/admin/license/addon-checkout?addon=business" class="btn btn-primary">Buy the Business add-on</a>
+            <% } %>
+        </div>
+        <p class="form-hint" id="refresh-license-result" hidden></p>
+    </div>
+    <% } %>
 
     <div class="card">
         <h2>Change key</h2>

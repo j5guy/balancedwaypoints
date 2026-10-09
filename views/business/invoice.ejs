@@ -1,0 +1,112 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-business-invoice" data-invoice-id="<%= invoiceId %>">
+    <div class="page-header">
+        <h1 id="invoice-heading">Invoice</h1>
+        <span id="invoice-status-badge" class="badge"></span>
+    </div>
+    <p><a href="/business/invoices">&larr; Invoices</a></p>
+    <div id="invoice-error" class="form-error" hidden></div>
+    <div id="invoice-success" class="form-success" hidden></div>
+
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="inv-customer">Customer</label>
+                <select id="inv-customer"></select>
+                <p class="form-hint"><a href="/business/customers">Manage customers</a></p>
+            </div>
+            <div class="form-group">
+                <label for="inv-entity">Entity</label>
+                <select id="inv-entity"><option value="">None</option></select>
+                <p class="form-hint">Decides which accounts a payment can be matched to.</p>
+            </div>
+            <div class="form-group">
+                <label for="inv-number">Number</label>
+                <input type="text" id="inv-number" maxlength="30">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="inv-issue">Issue date</label>
+                <input type="date" id="inv-issue">
+            </div>
+            <div class="form-group">
+                <label for="inv-due">Due date</label>
+                <input type="date" id="inv-due">
+            </div>
+        </div>
+    </div>
+
+    <h2>Lines</h2>
+    <p class="form-hint" id="inv-lines-locked" hidden>This invoice has payments, so its lines, customer and entity are locked. Remove the payments to change them.</p>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Category</th><th>Project</th><th class="num">Amount</th><th></th></tr></thead>
+            <tbody id="inv-lines"></tbody>
+        </table>
+    </div>
+    <div class="btn-row">
+        <button type="button" class="btn btn-secondary btn-sm" id="inv-add-line-btn">Add line</button>
+    </div>
+    <p class="num" id="inv-totals"></p>
+
+    <div class="form-group">
+        <label for="inv-notes">Notes (shown on the invoice)</label>
+        <textarea id="inv-notes" rows="3" maxlength="2000"></textarea>
+    </div>
+
+    <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="inv-save-btn">Save</button>
+        <button type="button" class="btn btn-secondary" id="inv-send-btn" hidden>Mark as sent</button>
+        <button type="button" class="btn btn-secondary" id="inv-email-btn" hidden>Email to customer</button>
+        <a class="btn btn-secondary" id="inv-print-link" href="#" target="_blank" rel="noopener" hidden>Print / save as PDF</a>
+        <button type="button" class="btn btn-secondary" id="inv-duplicate-btn" hidden>Duplicate</button>
+        <button type="button" class="btn btn-danger" id="inv-void-btn" hidden>Void</button>
+        <button type="button" class="btn btn-danger" id="inv-delete-btn" hidden>Delete</button>
+    </div>
+
+    <section id="inv-payments-section" hidden>
+        <h2>Payments</h2>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Date</th><th>Method</th><th>Matched deposit</th><th class="num">Amount</th><th></th></tr></thead>
+                <tbody id="inv-payments"></tbody>
+            </table>
+        </div>
+        <p class="num" id="inv-balance"></p>
+
+        <div class="card" id="inv-payment-form">
+            <h3>Record a payment</h3>
+            <p class="form-hint">This only records the payment on the invoice. It never adds or changes anything in a register: pick the deposit it arrived as, or leave it unmatched.</p>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="pay-date">Date</label>
+                    <input type="date" id="pay-date">
+                </div>
+                <div class="form-group">
+                    <label for="pay-amount">Amount</label>
+                    <input type="number" id="pay-amount" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="pay-method">Method</label>
+                    <select id="pay-method">
+                        <option value="check">Check</option>
+                        <option value="ach">ACH / bank transfer</option>
+                        <option value="card">Card</option>
+                        <option value="cash">Cash</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="pay-deposit">Matching deposit in your register</label>
+                <select id="pay-deposit"><option value="">No match (record on this invoice only)</option></select>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="pay-save-btn">Record payment</button>
+            </div>
+        </div>
+    </section>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/businessInvoice.js'] }) %>

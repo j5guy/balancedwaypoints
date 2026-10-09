@@ -59,4 +59,34 @@ async function checkout(req, res) {
     }
 }
 
-module.exports = { show, startTrial, activate, checkout };
+// Admin only (routes/admin.js): starts a Stripe Checkout for an add-on on the
+// key this install already has, then sends the browser to it. The add-on shows
+// up here after payment once the license is refreshed (see refresh below, or
+// the daily check-in).
+async function checkoutAddon(req, res) {
+    const addon = String(req.query.addon || '');
+    try {
+        const cached = await licenseDb.getCachedLicense();
+        if (!cached || !cached.key) throw new Error('This install has no license key yet');
+        const { url, error } = await client.startAddonCheckout(cached.key, addon);
+        if (!url) throw new Error(error || 'Purchase is not available right now');
+        res.redirect(url);
+    } catch (err) {
+        logger.error('Add-on checkout failed: ' + err.message);
+        res.redirect('/admin/license?error=' + encodeURIComponent(err.message));
+    }
+}
+
+// Admin only (routes/api/license.js): re-checks the license with the licensing
+// service now instead of waiting for the daily check-in, so a freshly granted
+// or bought add-on appears straight away.
+async function refresh(req, res) {
+    await gate.revalidate();
+    const cached = await licenseDb.getCachedLicense();
+    if (cached && !cached.lastValidationReachable) {
+        return res.status(502).json({ error: 'Could not reach the licensing service. Try again shortly.' });
+    }
+    res.json({ ok: true, addons: (cached && cached.addons) || [] });
+}
+
+module.exports = { show, startTrial, activate, checkout, checkoutAddon, refresh };

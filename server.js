@@ -233,6 +233,8 @@ const simplefinApiRoutes = require('./routes/api/simplefin');
 const projectsApiRoutes = require('./routes/api/projects');
 const businessApiRoutes = require('./routes/api/business');
 const entitiesApiRoutes = require('./routes/api/entities');
+const customersApiRoutes = require('./routes/api/customers');
+const invoicesApiRoutes = require('./routes/api/invoices');
 
 const apiRouter = express.Router();
 apiRouter.use(apiBaselineLimiter);
@@ -257,6 +259,8 @@ apiRouter.use('/simplefin', simplefinApiRoutes);
 apiRouter.use('/projects', projectsApiRoutes);
 apiRouter.use('/business', businessApiRoutes);
 apiRouter.use('/entities', entitiesApiRoutes);
+apiRouter.use('/customers', customersApiRoutes);
+apiRouter.use('/invoices', invoicesApiRoutes);
 apiRouter.use('/license', licenseApiRoutes);
 
 app.use('/license', licensePagesRoutes);

@@ -1,0 +1,40 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-business-invoices">
+    <div class="page-header">
+        <h1>Invoices</h1>
+        <a href="/business/invoices/new" class="btn btn-primary">New invoice</a>
+    </div>
+    <p><a href="/business">&larr; Business</a></p>
+    <div id="invoices-error" class="form-error" hidden></div>
+
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="invoice-filter-entity">Entity</label>
+                <select id="invoice-filter-entity"><option value="">All entities</option></select>
+            </div>
+            <div class="form-group">
+                <label for="invoice-filter-status">Status</label>
+                <select id="invoice-filter-status">
+                    <option value="">All</option>
+                    <option value="draft">Draft</option>
+                    <option value="sent">Sent</option>
+                    <option value="partial">Partly paid</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="paid">Paid</option>
+                    <option value="void">Void</option>
+                </select>
+            </div>
+        </div>
+        <p id="invoice-summary" class="form-hint"></p>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Number</th><th>Customer</th><th>Issued</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Balance</th></tr></thead>
+            <tbody id="invoices-tbody"></tbody>
+        </table>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/businessInvoices.js'] }) %>

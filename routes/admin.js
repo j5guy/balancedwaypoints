@@ -3,10 +3,13 @@ const router = express.Router();
 const { requireAdmin } = require('../middleware/auth');
 const licenseDb = require('../services/database/license');
 const gate = require('../services/licensing/gate');
+const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
+const { isOfflineToken } = require('../services/licensing/offline');
 const logExportSettingsStore = require('../services/settings/store');
 const tlsCerts = require('../services/settings/tlsCerts');
 const uploadCert = require('../config/uploadCert');
 const adminController = require('../controllers/adminController');
+const licenseController = require('../controllers/licenseController');
 
 router.get('/', requireAdmin, (req, res) => {
     res.render('admin/index', { title: 'Admin' });
@@ -18,9 +21,16 @@ router.get('/license', requireAdmin, async (req, res) => {
         title: 'License',
         license: cached,
         active: gate.isLicenseActive(cached),
+        // Whether the Business add-on is covered (admin keys always are).
+        hasBusiness: await hasAddon(ADDON_BUSINESS),
+        // Offline-signed keys have no record the licensing service could attach
+        // a purchase to.
+        canBuyAddons: !!(cached && cached.key && !isOfflineToken(cached.key) && cached.type !== 'admin'),
         error: req.query.error || null
     });
 });
+
+router.get('/license/addon-checkout', requireAdmin, licenseController.checkoutAddon);
 
 router.get('/users', requireAdmin, (req, res) => {
     res.render('admin/users', { title: 'Users' });

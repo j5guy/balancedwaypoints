@@ -18,6 +18,9 @@ const ADDON_BUSINESS = 'business';
 async function hasAddon(name) {
     const doc = await licenseDb.getCachedLicense();
     if (!isLicenseActive(doc)) return false;
+    // An admin (comp/support) license includes every add-on, including ones
+    // added after it was issued and offline-signed admin tokens.
+    if (doc.type === 'admin') return true;
     return Array.isArray(doc.addons) && doc.addons.includes(name);
 }
 

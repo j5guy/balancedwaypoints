@@ -23,11 +23,31 @@ excluded, cash basis by transaction date). For a rental, projects can stand in f
 month/quarter/year with per-category rows, income/expense/net by project, totals per tax line, and a CSV download with one
 row per split line for your accountant.
 
+New: Admin > License shows whether Business mode is covered, has a "Refresh license" button (re-checks with the licensing
+service now, so a freshly granted add-on appears without waiting for the daily check), and a "Buy the Business add-on"
+button that buys it onto the key you already have. Admin-type licenses include Business mode automatically.
+
 Internal: new Project and Entity models (owner-scoped, so backups, deletion of a user and "Download my data" cover them
 automatically; the export now includes projects, entities, tax lines and each transaction's project). Transaction and split
 lines gain `project`, accounts gain `entity`, categories gain `taxLine` and `taxLineRental`, the license cache gains `addons`.
 
-Not in this release: invoicing/customers, vendor bills, receipt attachments, depreciation or security-deposit tracking for
+New: Business > Customers and Business > Invoices. Keep a customer list; create an invoice with line items (each line can
+carry a category and project), optionally for one of your entities; mark it sent, email it through your own outgoing mail
+server (My Account > Mail Server; sent under your entity or display name, not as Balanced Waypoints) and/or print it or save
+it as a PDF from the browser. Invoices are numbered INV-0001 and up (editable). Status is draft, sent, partly paid, overdue
+(sent, unpaid, past due), paid or void; a sent invoice is voided rather than deleted, and once it has payments its lines,
+customer and entity are locked. "Duplicate" makes a new draft from an existing invoice (a manual stand-in for recurring
+invoices). The invoice list shows what is outstanding and what is overdue.
+
+New: recording a payment on an invoice. Pick the date, amount and method, and optionally the register deposit it arrived
+as (candidates are deposits in the invoice entity's accounts, closest to the balance first; one deposit can cover several
+invoices as long as the total stays within it). Recording or removing a payment NEVER creates, edits or deletes a register
+transaction, so no balance changes: the deposit is already in your register and in the Business reports, and linking it just
+stops it being counted twice. Overpaying is refused. Customer contact details, notes, invoice notes and line descriptions are
+encrypted at rest like payee details.
+
+Not in this release: creating the deposit transaction from an invoice payment, recurring invoices, sales tax, vendor bills,
+receipt attachments, depreciation or security-deposit tracking for
 rentals, and splitting one transaction across entities.
 
 v0.26.0

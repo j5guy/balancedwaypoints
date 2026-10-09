@@ -1,0 +1,54 @@
+<%- include('../components/head', { title: title }) %>
+<style nonce="<%= cspNonce %>">
+    html, body { background: #fff !important; color: #111 !important; }
+    .invoice-sheet { max-width: 760px; margin: 24px auto; padding: 0 24px; font-family: -apple-system, Helvetica, Arial, sans-serif; color: #111; }
+    .invoice-sheet h1 { font-size: 1.8rem; margin: 0; }
+    .invoice-sheet .meta { color: #555; margin: 4px 0 24px; }
+    .invoice-sheet table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .invoice-sheet th { text-align: left; border-bottom: 2px solid #999; padding: 6px 8px; }
+    .invoice-sheet td { border-bottom: 1px solid #ddd; padding: 6px 8px; vertical-align: top; }
+    .invoice-sheet .r { text-align: right; }
+    .invoice-sheet .totals { margin-top: 16px; text-align: right; }
+    .invoice-sheet .notes { margin-top: 24px; white-space: pre-wrap; }
+    .invoice-sheet .actions { margin-bottom: 16px; }
+    @media print { .invoice-sheet .actions { display: none; } .invoice-sheet { margin: 0 auto; } }
+</style>
+<%
+    const fmt = (cents) => (cents < 0 ? '-' : '') + '$' + (Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const day = (d) => (d ? String(d).slice(0, 10) : '');
+%>
+<div class="invoice-sheet">
+    <div class="actions"><a href="#" id="print-now">Print / save as PDF</a> &middot; <a href="/business/invoices/<%= invoice.id %>">Back to invoice</a></div>
+    <h1>Invoice <%= invoice.number %></h1>
+    <p class="meta">
+        From <%= fromName %><br>
+        Issued <%= day(invoice.issueDate) %><% if (invoice.dueDate) { %> &middot; Due <%= day(invoice.dueDate) %><% } %>
+    </p>
+    <p><strong>Bill to</strong><br><%= invoice.customer ? invoice.customer.name : '' %></p>
+
+    <table>
+        <thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead>
+        <tbody>
+            <% invoice.lines.forEach(function (line) { %>
+                <tr>
+                    <td><%= line.description %></td>
+                    <td class="r"><%= line.quantity %></td>
+                    <td class="r"><%= fmt(line.unitPriceCents) %></td>
+                    <td class="r"><%= fmt(line.totalCents) %></td>
+                </tr>
+            <% }) %>
+        </tbody>
+    </table>
+
+    <div class="totals">
+        Total <%= fmt(invoice.totalCents) %><br>
+        <% if (invoice.paidCents) { %>Paid <%= fmt(invoice.paidCents) %><br><% } %>
+        <strong>Balance due <%= fmt(invoice.balanceCents) %></strong>
+    </div>
+    <% if (invoice.notes) { %><div class="notes"><%= invoice.notes %></div><% } %>
+</div>
+<script nonce="<%= cspNonce %>">
+    document.getElementById('print-now').addEventListener('click', function (e) { e.preventDefault(); window.print(); });
+</script>
+</body>
+</html>

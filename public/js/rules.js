@@ -4,6 +4,9 @@
     const errorBox = document.getElementById('rules-error');
     const newForm = document.getElementById('new-rule-form');
     let categories = [];
+    // Business mode (views/components/head.ejs): adds a "Set project to" action.
+    const businessEnabled = !!document.querySelector('meta[name="bw-business"]');
+    let projects = [];
     let ownerSwitcher = { forOwnerId: () => null };
     // Live per-column filter (see the "Filter…" row in views/rules/index.ejs,
     // same pattern as the register's — see public/js/register.js's
@@ -58,24 +61,30 @@
                 <option value="setCategory">Set category to</option>
                 <option value="renamePayee">Rename payee to</option>
                 <option value="addTag">Add tag</option>
+                ${businessEnabled ? '<option value="setProject">Set project to</option>' : ''}
             </select>
             <select class="action-value-category">${categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
+            <select class="action-value-project" hidden>${projects.filter(p => !p.archived || p.id === value).map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
             <input type="text" class="action-value-text" placeholder="value" hidden>
             <button type="button" class="btn btn-danger btn-sm" data-remove>&times;</button>
         `;
         const typeSelect = div.querySelector('.action-type');
         const categorySelect = div.querySelector('.action-value-category');
+        const projectSelect = div.querySelector('.action-value-project');
         const textInput = div.querySelector('.action-value-text');
         function syncVisibility() {
             const isCategory = typeSelect.value === 'setCategory';
+            const isProject = typeSelect.value === 'setProject';
             categorySelect.hidden = !isCategory;
-            textInput.hidden = isCategory;
+            projectSelect.hidden = !isProject;
+            textInput.hidden = isCategory || isProject;
         }
         typeSelect.addEventListener('change', syncVisibility);
         if (type) typeSelect.value = type;
         syncVisibility();
         if (value !== undefined) {
             if (typeSelect.value === 'setCategory') categorySelect.value = value;
+            else if (typeSelect.value === 'setProject') projectSelect.value = value;
             else textInput.value = value;
         }
         div.querySelector('[data-remove]').addEventListener('click', () => div.remove());
@@ -136,7 +145,9 @@
     function readActions() {
         return [...document.querySelectorAll('#actions-list .split-row')].map(row => {
             const type = row.querySelector('.action-type').value;
-            const value = type === 'setCategory' ? row.querySelector('.action-value-category').value : row.querySelector('.action-value-text').value;
+            const value = type === 'setCategory' ? row.querySelector('.action-value-category').value
+                : type === 'setProject' ? row.querySelector('.action-value-project').value
+                : row.querySelector('.action-value-text').value;
             return { type, value };
         }).filter(a => a.value);
     }
@@ -149,6 +160,10 @@
             if (a.type === 'setCategory') {
                 const cat = categories.find(c => c.id === a.value);
                 return `set category → ${cat ? cat.name : a.value}`;
+            }
+            if (a.type === 'setProject') {
+                const project = projects.find(p => p.id === a.value);
+                return `set project → ${project ? project.name : a.value}`;
             }
             if (a.type === 'renamePayee') return `rename payee → "${a.value}"`;
             return `add tag "${a.value}"`;
@@ -251,6 +266,7 @@
                 window.BWApi.apiFetch(`/api/categories${forQuery()}`)
             ]);
             categories = categoriesRes.categories;
+            if (businessEnabled) projects = (await window.BWApi.apiFetch(`/api/projects${forQuery()}${forQuery() ? '&' : '?'}includeArchived=true`)).projects;
             currentRules = rulesRes.rules.sort((a, b) => a.priority - b.priority);
             renderRulesTable();
         } catch (err) {

@@ -465,6 +465,7 @@ async function computeRuleChanges(ownerId, accountId, includeCategorized, ruleId
     if (rules.length === 0) return { ruleCount: 0, ruleName: null, changes: [] };
     const categories = await categoriesDb.list(ownerId, { includeArchived: true });
     const categoryById = new Map(categories.map((c) => [String(c._id), c]));
+    const projectById = new Map((await projectsDb.list(ownerId)).map((p) => [String(p._id), p]));
     const all = await transactions.list(ownerId, { account: accountId, sort: 'oldest' });
 
     const changes = [];
@@ -478,18 +479,25 @@ async function computeRuleChanges(ownerId, accountId, includeCategorized, ruleId
         if (newCategory && String(t.category && t.category._id) !== String(newCategory._id) && (!t.category || includeCategorized)) {
             change.category = { id: String(newCategory._id), name: newCategory.name };
         }
+        // Same rule as category: only fills an empty project unless
+        // includeCategorized says overwrite.
+        const newProject = result.projectId ? projectById.get(String(result.projectId)) : null;
+        if (newProject && String(t.project && t.project._id) !== String(newProject._id) && (!t.project || includeCategorized)) {
+            change.project = { id: String(newProject._id), name: newProject.name };
+        }
         if (result.payeeName && result.payeeName !== currentPayee) change.payeeName = result.payeeName;
         const haveTags = new Set((t.tags || []).map((tag) => String(tag.name).toLowerCase()));
         const newTags = [...new Set(result.tagNames)].filter((name) => !haveTags.has(name.toLowerCase()));
         if (newTags.length) change.tagNames = newTags;
 
-        if (change.category || change.payeeName || change.tagNames) {
+        if (change.category || change.project || change.payeeName || change.tagNames) {
             changes.push({
                 ...change,
                 date: t.date,
                 amountCents: t.amountCents,
                 currentPayee,
-                currentCategory: t.category ? t.category.name : ''
+                currentCategory: t.category ? t.category.name : '',
+                currentProject: t.project ? t.project.name : ''
             });
         }
     }
@@ -518,6 +526,7 @@ async function applyRulesCommit(req, res) {
     for (const c of approved) {
         const data = {};
         if (c.category) data.category = c.category.id;
+        if (c.project) data.project = c.project.id;
         if (c.payeeName) {
             const payee = await payeesDb.findOrCreateByName(c.payeeName, access.ownerId);
             if (payee) data.payee = payee._id;

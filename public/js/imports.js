@@ -199,6 +199,7 @@
                 categoryId: creatingCategory ? null : (categoryValue || null),
                 categoryName: creatingCategory ? tr.dataset.categoryName : undefined,
                 categoryGroupName: creatingCategory ? tr.dataset.categoryGroupName : undefined,
+                projectId: row.suggestedProjectId || null,
                 tagNames: row.suggestedTagNames || []
             });
         });

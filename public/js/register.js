@@ -2636,6 +2636,7 @@
                     <td class="money ${amountClass}">${window.BWMoney.formatCents(c.amountCents)}</td>
                     <td>${cell(c.currentPayee, c.payeeName)}</td>
                     <td>${cell(c.currentCategory, c.category && c.category.name)}</td>
+                    <td>${cell(c.currentProject, c.project && c.project.name)}</td>
                     <td>${c.tagNames ? `<strong>+ ${escapeHtml(c.tagNames.join(', '))}</strong>` : ''}</td>
                 `;
                 tr.querySelector('input').addEventListener('change', updateApplyRulesConfirm);

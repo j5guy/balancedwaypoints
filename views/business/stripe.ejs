@@ -1,0 +1,75 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-business-stripe">
+    <div class="page-header">
+        <h1>Stripe</h1>
+        <button type="button" class="btn btn-primary" id="connect-stripe-btn">Connect Stripe</button>
+    </div>
+    <p><a href="/business">&larr; Business</a></p>
+    <div id="stripe-error" class="form-error" hidden></div>
+    <div id="stripe-success" class="form-success" hidden></div>
+
+    <p class="form-hint">
+        Balanced reads your Stripe activity (read-only) every few hours and adds it to a Balanced account that mirrors your Stripe balance:
+        each charge as income at its full amount, Stripe's fees as an expense, refunds as negative entries, and each payout as a transfer to
+        your bank account, so the bank deposit is never counted as income a second time. Balanced never changes anything in Stripe.
+    </p>
+
+    <div id="stripe-connections"></div>
+
+    <div class="card" id="stripe-form" hidden>
+        <h3 id="stripe-form-title">Connect Stripe</h3>
+        <div class="form-group">
+            <label for="stripe-key">Restricted API key</label>
+            <input type="password" id="stripe-key" autocomplete="off" spellcheck="false" placeholder="rk_live_...">
+            <p class="form-hint" id="stripe-key-hint">
+                In the Stripe dashboard go to Developers &rarr; API keys &rarr; Create restricted key, and give it <strong>Read</strong> access to
+                Balance, Charges and Refunds, and Payouts, and nothing else. It is stored encrypted. A full secret key (sk_...) is refused.
+            </p>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="stripe-label">Name</label>
+                <input type="text" id="stripe-label" maxlength="60" value="Stripe">
+            </div>
+            <div class="form-group">
+                <label for="stripe-account">Account that mirrors your Stripe balance</label>
+                <select id="stripe-account"></select>
+            </div>
+        </div>
+        <div class="form-row" id="stripe-new-account-row" hidden>
+            <div class="form-group">
+                <label for="stripe-new-name">New account name</label>
+                <input type="text" id="stripe-new-name" maxlength="80" value="Stripe balance">
+            </div>
+            <div class="form-group">
+                <label for="stripe-new-entity">Entity</label>
+                <select id="stripe-new-entity"><option value="">None</option></select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="stripe-payout-account">Payouts go to (your bank account)</label>
+                <select id="stripe-payout-account"></select>
+            </div>
+            <div class="form-group">
+                <label for="stripe-income-category">Category for sales</label>
+                <select id="stripe-income-category"></select>
+            </div>
+            <div class="form-group">
+                <label for="stripe-fee-category">Category for Stripe fees</label>
+                <select id="stripe-fee-category"></select>
+            </div>
+        </div>
+        <div class="checkbox-row form-group">
+            <input type="checkbox" id="stripe-bank-imported" checked>
+            <label for="stripe-bank-imported">My bank account's deposits are imported separately (bank sync, CSV or typed in)</label>
+        </div>
+        <p class="form-hint">When ticked, each payout waits for the matching deposit in your bank account and the two are paired as a transfer. When not ticked, Balanced adds the bank-side deposit itself.</p>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="save-stripe-btn">Save</button>
+            <button type="button" class="btn btn-secondary" id="cancel-stripe-btn">Cancel</button>
+        </div>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/businessStripe.js'] }) %>

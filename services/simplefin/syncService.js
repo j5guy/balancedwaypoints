@@ -73,6 +73,7 @@ async function applyAccountSync(ownerId, localAccount, remote, activeRules) {
                 payee: suggestion.payee ? suggestion.payee._id : null,
                 amountCents: row.amountCents,
                 category: suggestion.categoryId || null,
+                project: suggestion.projectId || null,
                 cleared: row.pending ? 'pending' : 'cleared',
                 tags: suggestion.tags.map(t => t._id),
                 notes: row.notes || '',

@@ -94,6 +94,7 @@ async function projectSchedule(schedule, cutoff, asOf = new Date(), viewingAccou
                     displayDate,
                     amountCents,
                     category: override ? override.category : schedule.category,
+                    project: override ? override.project : schedule.project,
                     payee: override ? override.payee : schedule.payee,
                     tags: override ? override.tags : schedule.tags,
                     notes: override ? override.notes : schedule.notes,

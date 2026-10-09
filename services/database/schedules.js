@@ -32,8 +32,8 @@ function prepareWrite({ notes, splits, ...rest }, ownerId = rest.owner) {
     return out;
 }
 
-const list = async (ownerId) => decorateAll(await Schedule.find({ owner: ownerId }).sort({ nextDate: 1 }).populate('account payee category transferAccount autopayFromAccount tags').exec());
-const findById = async (id, ownerId) => decorate(await Schedule.findOne({ _id: id, owner: ownerId }).populate('account payee category transferAccount autopayFromAccount tags').exec());
+const list = async (ownerId) => decorateAll(await Schedule.find({ owner: ownerId }).sort({ nextDate: 1 }).populate('account payee category project transferAccount autopayFromAccount tags').exec());
+const findById = async (id, ownerId) => decorate(await Schedule.findOne({ _id: id, owner: ownerId }).populate('account payee category project transferAccount autopayFromAccount tags').exec());
 
 // Deliberately NOT owner-scoped — used only by services/schedules/scheduler.js's
 // cron job, which runs outside any request context and is supposed to

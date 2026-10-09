@@ -28,6 +28,7 @@ const updateCheckScheduler = require('./services/updates/updateCheckScheduler');
 const timezoneSettings = require('./services/settings/timezone');
 const { getUpdateStatus } = require('./services/updates/checkForUpdates');
 const startSimplefinScheduler = require('./services/simplefin/simplefinScheduler');
+const startStripeScheduler = require('./services/stripe/stripeScheduler');
 const startLicenseScheduler = require('./services/licensing/scheduler');
 const logExportSettingsStore = require('./services/settings/store');
 const metricsMiddleware = require('./middleware/metrics');
@@ -76,6 +77,7 @@ updateCheckScheduler.reload().catch((err) => logger.error('Initial update check 
 // Optional bank sync (My Account > Bank Sync) — no-op for anyone who hasn't
 // connected a SimpleFIN bridge, see services/simplefin/.
 dbReady.then(() => startSimplefinScheduler());
+dbReady.then(() => startStripeScheduler());
 
 // Re-validates the existing key at boot, then re-checks daily — see
 // services/licensing/gate.js. A fresh install with no key stays gated at
@@ -235,6 +237,7 @@ const businessApiRoutes = require('./routes/api/business');
 const entitiesApiRoutes = require('./routes/api/entities');
 const customersApiRoutes = require('./routes/api/customers');
 const invoicesApiRoutes = require('./routes/api/invoices');
+const stripeApiRoutes = require('./routes/api/stripe');
 
 const apiRouter = express.Router();
 apiRouter.use(apiBaselineLimiter);
@@ -261,6 +264,7 @@ apiRouter.use('/business', businessApiRoutes);
 apiRouter.use('/entities', entitiesApiRoutes);
 apiRouter.use('/customers', customersApiRoutes);
 apiRouter.use('/invoices', invoicesApiRoutes);
+apiRouter.use('/stripe', stripeApiRoutes);
 apiRouter.use('/license', licenseApiRoutes);
 
 app.use('/license', licensePagesRoutes);

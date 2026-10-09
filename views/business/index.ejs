@@ -6,10 +6,19 @@
     </div>
     <p class="form-hint">Keep the books for a company or a rental property alongside your personal budget. Assign accounts to an entity, attribute spending to projects, and map categories to tax lines.</p>
 
+    <div id="business-home-error" class="form-error" hidden></div>
+    <h2>Accounts</h2>
+    <div id="business-accounts-list"></div>
+
+    <h2>Tools</h2>
     <div class="admin-tiles">
         <a href="/business/setup" class="admin-tile">
             <h3>Setup</h3>
             <p>Create your companies and rental properties, assign accounts to them, and give categories tax lines.</p>
+        </a>
+        <a href="/business/stripe" class="admin-tile">
+            <h3>Stripe</h3>
+            <p>Import charges, fees, refunds and payouts from Stripe, with payouts paired to your bank deposits.</p>
         </a>
         <a href="/business/invoices" class="admin-tile">
             <h3>Invoices</h3>
@@ -29,4 +38,4 @@
         </a>
     </div>
 </main>
-<%- include('../components/footer') %>
+<%- include('../components/footer', { pageScripts: ['/js/businessHome.js'] }) %>

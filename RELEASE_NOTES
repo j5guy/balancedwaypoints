@@ -27,6 +27,19 @@ New: Admin > License shows whether Business mode is covered, has a "Refresh lice
 service now, so a freshly granted add-on appears without waiting for the daily check), and a "Buy the Business add-on"
 button that buys it onto the key you already have. Admin-type licenses include Business mode automatically.
 
+New: rules can set a project. A rule action "Set project to" (shown when business mode is on) assigns the project to
+matching transactions from bank sync, Stripe sync and CSV/OFX import, and shows up as a Project column in "Run rules now"
+on an existing account (it only fills an empty project, like category, unless you choose to overwrite). Deleting a project
+removes it from any rule actions that used it.
+
+New: schedules can carry a project and be split. The Schedules form now has "Split into categories", with a category,
+project, amount and note per line (the same editor as the register), plus a Project picker for an unsplit schedule. A recurring
+bill that covers several services, such as the monthly hosting bill, can be one schedule split per service/project: each
+month, when the invoice arrives, edit the schedule's line amounts (and the total) to match it before the occurrence posts; the
+register's per-occurrence edit still can't change a split schedule's amounts. Posted
+transactions, autopay and the auto-enter job all carry the project. Previously a split schedule could not be created from the
+Schedules page at all.
+
 Internal: new Project and Entity models (owner-scoped, so backups, deletion of a user and "Download my data" cover them
 automatically; the export now includes projects, entities, tax lines and each transaction's project). Transaction and split
 lines gain `project`, accounts gain `entity`, categories gain `taxLine` and `taxLineRental`, the license cache gains `addons`.
@@ -45,6 +58,18 @@ invoices as long as the total stays within it). Recording or removing a payment 
 transaction, so no balance changes: the deposit is already in your register and in the Business reports, and linking it just
 stops it being counted twice. Overpaying is refused. Customer contact details, notes, invoice notes and line descriptions are
 encrypted at rest like payee details.
+
+New: Business > Stripe. Connect Stripe with a read-only restricted key (rk_..., stored encrypted; a full secret key is
+refused; Balanced only ever reads from Stripe) and Balanced imports your Stripe balance activity every 4 hours, plus "Sync
+now", into a Balanced account that mirrors the Stripe balance (an existing one, or a new off-budget one it creates). Each
+charge becomes income at its FULL amount, Stripe's fee on it becomes a separate expense (payee Stripe), refunds and disputes
+become negative entries, and every payout becomes a transfer to the bank account you choose, so your bank deposit is not
+counted as income a second time. When your bank's deposits are imported separately, a payout waits for the matching deposit
+(same amount, within a week of the payout, not already a transfer) and the two are paired as a transfer; otherwise the sync adds
+the bank-side deposit itself. Optional default categories for sales and fees (your rules still win). Re-syncing never
+duplicates (each entry keeps its Stripe id as its imported id), and the Stripe account's balance equals your real Stripe
+balance. USD only for now: other currencies are skipped with a warning. Because Stripe becomes a business account, its
+charges also show up as deposits you can match to an invoice payment. Needs no extra package (plain HTTPS to api.stripe.com).
 
 Not in this release: creating the deposit transaction from an invoice payment, recurring invoices, sales tax, vendor bills,
 receipt attachments, depreciation or security-deposit tracking for

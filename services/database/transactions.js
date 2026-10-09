@@ -240,7 +240,7 @@ const updateTransferPair = async (transferId, ownerId, { date, amountCents, note
 // either leg already cascades to the other via the shared transferId (see
 // controllers/transactionsController.js's remove(), which doesn't
 // distinguish a transfer pair from an autopay pair).
-const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, date, amountCents, payee, category, splits, tags, notes, schedule = null, scheduleOccurrenceDate = null }) => {
+const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, date, amountCents, payee, category, project = null, splits, tags, notes, schedule = null, scheduleOccurrenceDate = null }) => {
     const transferId = new mongoose.Types.ObjectId();
     const encryptedNotes = encryptNotes(notes, owner);
     const encryptedSplits = encryptSplitsForWrite(splits, owner);
@@ -250,7 +250,7 @@ const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, dat
     ]);
     const [draft, bill] = await Transaction.create([
         { owner, account: autopayFromAccount, transferAccount: account, date, amountCents: -Math.abs(amountCents), transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, cleared: 'cleared', autopay: true, sortOrder: draftSortOrder },
-        { owner, account, transferAccount: autopayFromAccount, date, amountCents, payee, category, splits: encryptedSplits, tags: tags || [], transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, autopay: true, sortOrder: billSortOrder }
+        { owner, account, transferAccount: autopayFromAccount, date, amountCents, payee, category, project, splits: encryptedSplits, tags: tags || [], transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, autopay: true, sortOrder: billSortOrder }
     ]);
     return { draft: decorate(draft), bill: decorate(bill) };
 };

@@ -1,6 +1,7 @@
 const Project = require('../../models/project');
 const Transaction = require('../../models/transaction');
 const Schedule = require('../../models/schedule');
+const Rule = require('../../models/rule');
 
 const list = (ownerId, { includeArchived = true } = {}) => {
     const query = { owner: ownerId };
@@ -31,6 +32,10 @@ const remove = async (id, ownerId) => {
             { $set: { 'splits.$[s].project': null } },
             { arrayFilters: [{ 's.project': deleted._id }] }
         ).exec();
+        // Schedules posting this project, and rules that would assign it.
+        await Schedule.updateMany({ owner: ownerId, project: id }, { $set: { project: null } }).exec();
+        await Schedule.updateMany({ owner: ownerId, 'occurrenceOverrides.project': id }, { $set: { 'occurrenceOverrides.$[o].project': null } }, { arrayFilters: [{ 'o.project': deleted._id }] }).exec();
+        await Rule.updateMany({ owner: ownerId }, { $pull: { actions: { type: 'setProject', value: String(id) } } }).exec();
         await Schedule.updateMany(
             { owner: ownerId, 'splits.project': id },
             { $set: { 'splits.$[s].project': null } },

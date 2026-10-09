@@ -59,6 +59,10 @@ router.get('/business/setup', requireAuth, requireBusiness, (req, res) => {
     res.render('business/setup', { title: 'Business setup' });
 });
 
+router.get('/business/stripe', requireAuth, requireBusiness, (req, res) => {
+    res.render('business/stripe', { title: 'Stripe' });
+});
+
 router.get('/business/customers', requireAuth, requireBusiness, (req, res) => {
     res.render('business/customers', { title: 'Customers' });
 });

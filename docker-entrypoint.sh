@@ -8,7 +8,10 @@ set -e
 # already existing in a wrong state is never retroactively fixed by that),
 # and a bind-mounted host directory is owned by whatever uid created it on
 # the host, almost never this container's `app` uid.
-chown -R app:app /app/.secrets /app/public/uploads /app/logs /app/backups
+# .data holds the runtime-editable settings file (Admin > Settings). It may be a
+# mounted disk (a hosting platform's persistent disk is root-owned when attached).
+mkdir -p /app/.data
+chown -R app:app /app/.secrets /app/.data /app/public/uploads /app/logs /app/backups
 
 SECRETS_DIR="/app/.secrets"
 mkdir -p "$SECRETS_DIR"

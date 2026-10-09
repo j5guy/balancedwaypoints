@@ -21,6 +21,13 @@ up, and run scripts/migrateToOwnerKeys.js (dry run by default, --apply to write;
 Guide, "Data at rest"). Deleting a user also deletes their key. sessionSecret is still required and
 still must be backed up.
 
+New: optional SETTINGS_IN_DATABASE=true keeps a copy of the saved Admin > Settings (log export, metrics) in MongoDB,
+encrypted with a key derived from sessionSecret, and restores it at start-up. For hosts whose disk is replaced on
+every deploy; off by default.
+
+Internal: the container entrypoint now also fixes ownership of /app/.data (the settings file used by
+Admin > Settings), so it can be a mounted disk or volume.
+
 Internal: sessions now record when they began (req.session.authAt) and a password reset records
 passwordChangedAt on the user. Nothing in this app acts on them yet; a hosted build uses them to sign out
 older sessions after a reset.

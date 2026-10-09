@@ -45,7 +45,16 @@ pushgatewayService.start(logExportSettingsStore.get());
 // read encrypted data wait for both, so none runs before the keys are loaded.
 const dbReady = mongooseConnect()
     .then(() => ownerKeys.start())
-    .catch((err) => logger.error('Loading owner encryption keys failed: ' + err.message));
+    // With SETTINGS_IN_DATABASE=true the saved Admin > Settings come from the
+    // database (services/settings/databaseCopy.js); what was set up from the file
+    // at boot is then applied again with them.
+    .then(() => logExportSettingsStore.hydrate())
+    .then((result) => {
+        if (result !== 'restored') return;
+        exportTransports.configure(logExportSettingsStore.get());
+        pushgatewayService.start(logExportSettingsStore.get());
+    })
+    .catch((err) => logger.error('Start-up after connecting to the database failed: ' + err.message));
 
 // Background jobs (schedule auto-entry — see services/schedules/scheduler.js)
 dbReady.then(() => startScheduler());

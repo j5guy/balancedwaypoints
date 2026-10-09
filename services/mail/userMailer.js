@@ -20,7 +20,7 @@ function buildTransporterOptions({ host, port, secure, user, pass }) {
 function resolveUserSmtp(user) {
     const smtp = user.smtp || {};
     if (!smtp.host || !smtp.user) return null;
-    const pass = decrypt({ iv: smtp.passIv, ciphertext: smtp.passCiphertext });
+    const pass = decrypt({ iv: smtp.passIv, ciphertext: smtp.passCiphertext }, user._id);
     if (!pass) return null;
     return { host: smtp.host, port: smtp.port, secure: smtp.secure, user: smtp.user, from: smtp.from, pass };
 }

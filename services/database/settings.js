@@ -44,6 +44,43 @@ async function clearLdapSettings() {
     await Settings.findByIdAndUpdate(SINGLETON_ID, { $set: { ldap: {} } }, { upsert: true }).exec();
 }
 
+// Null if no site mail server has been saved. The password is decrypted for the
+// caller; it belongs to no single person, so it uses the instance-level key.
+async function getMailSettings() {
+    const doc = await Settings.findById(SINGLETON_ID).lean();
+    const mail = doc && doc.mail;
+    if (!mail || !mail.host) return null;
+    return {
+        host: mail.host,
+        port: mail.port || 587,
+        secure: mail.secure === null || mail.secure === undefined ? Number(mail.port) === 465 : !!mail.secure,
+        user: mail.user || '',
+        from: mail.from || '',
+        pass: decrypt({ iv: mail.passIv, ciphertext: mail.passCiphertext }) || ''
+    };
+}
+
+// Like LDAP: a blank `pass` keeps the stored one, since the UI never gets it back.
+async function setMailSettings({ host, port, secure, user, from, pass }) {
+    const set = {
+        'mail.host': host || null,
+        'mail.port': port || null,
+        'mail.secure': secure === undefined ? null : secure,
+        'mail.user': user || null,
+        'mail.from': from || null
+    };
+    if (pass) {
+        const { iv, ciphertext } = encrypt(pass);
+        set['mail.passIv'] = iv;
+        set['mail.passCiphertext'] = ciphertext;
+    }
+    await Settings.findByIdAndUpdate(SINGLETON_ID, { $set: set }, { upsert: true, runValidators: true }).exec();
+}
+
+async function clearMailSettings() {
+    await Settings.findByIdAndUpdate(SINGLETON_ID, { $set: { mail: {} } }, { upsert: true }).exec();
+}
+
 // Nothing here is a secret, so unlike LDAP this is always fully populated —
 // schema defaults (frequency: 'disabled', etc.) apply even before an admin
 // has ever saved anything.
@@ -102,6 +139,7 @@ async function setTimezoneSetting(timezone) {
 module.exports = {
     getTimezoneSetting, setTimezoneSetting,
     getLdapSettings, setLdapSettings, clearLdapSettings,
+    getMailSettings, setMailSettings, clearMailSettings,
     getBackupSettings, setBackupSettings,
     getUpdateCheckSettings, setUpdateCheckSettings
 };

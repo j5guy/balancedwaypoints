@@ -1,0 +1,58 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-admin-mail">
+    <div class="page-header">
+        <h1>Mail Server</h1>
+    </div>
+    <div id="mail-error" class="form-error" hidden></div>
+    <div id="mail-success" class="form-success" hidden></div>
+    <p class="muted">
+        This site's own outgoing mail server. It is used only for messages that don't belong to one
+        person, such as <strong>password-reset links</strong>. Schedule reminders and weekly summaries
+        still go out through each person's own server (My Account &gt; Mail Server). Leave this empty and
+        a forgotten password is recovered by an admin generating a one-time link under Admin &gt; Users.
+    </p>
+    <p class="form-hint" id="mail-env-note" hidden>
+        These settings come from environment variables (<code>SMTP_*</code>) on this install, so they
+        can't be edited here. You can still send a test message.
+    </p>
+
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="mail-host">Host</label>
+                <input type="text" id="mail-host" placeholder="smtp.example.com">
+            </div>
+            <div class="form-group">
+                <label for="mail-port">Port</label>
+                <input type="number" id="mail-port" placeholder="587">
+            </div>
+            <div class="checkbox-row form-group" style="align-self:flex-end;">
+                <input type="checkbox" id="mail-secure">
+                <label for="mail-secure">Use TLS (usually on for port 465)</label>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="mail-user">Username (blank if none)</label>
+                <input type="text" id="mail-user" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="mail-pass">Password</label>
+                <input type="password" id="mail-pass" autocomplete="new-password">
+                <p class="form-hint" id="mail-pass-hint" hidden>Leave blank to keep the currently saved password.</p>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="mail-from">From address</label>
+            <input type="text" id="mail-from" placeholder="Balanced Waypoints &lt;noreply@example.com&gt;">
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="save-mail-btn">Save</button>
+            <button type="button" class="btn btn-secondary" id="test-mail-btn">Send test email to me</button>
+            <button type="button" class="btn btn-danger" id="clear-mail-btn">Clear</button>
+        </div>
+        <p class="muted" id="mail-test-status" style="margin-top:12px;"></p>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/adminMail.js'] }) %>

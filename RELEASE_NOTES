@@ -1,9 +1,10 @@
 v0.26.0
 ------
 New: "Forgot your password?" on the login page. The emailed link works once and expires in an hour.
-It is sent through an optional site mail server (new SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS /
-MAIL_FROM settings, used only for these emails) or, failing that, the person's own Mail Server from My
-Account. With neither, an admin can generate a one-time reset link under Admin > Users (Generate Link) to
+It is sent through an optional site mail server (new Admin > Mail Server page, with a "send test email to
+me" button; or SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS / MAIL_FROM environment variables, which
+take precedence and make the page read-only; used only for these emails) or, failing that, the person's
+own Mail Server from My Account. With neither, an admin can generate a one-time reset link under Admin > Users (Generate Link) to
 hand over; the person chooses their own password. LDAP accounts are not affected.
 
 New: My Account > Backups > Download my data gives a readable JSON copy of everything you own
@@ -12,6 +13,13 @@ New: My Account > Backups > Download my data gives a readable JSON copy of every
 Fixed: deleting a user from Admin > Users now also deletes their accounts, transactions, budgets,
 payees, tags, rules, schedules, bank-sync connections and shares. Before, only the login was removed and
 the rest was left behind unreachable in the database.
+
+New: each person's data is now encrypted under a key of their own (derived from sessionSecret plus a
+random per-user salt) instead of one key shared by everyone. Upgrading needs no action: existing data
+keeps working and new writes use the new keys. To convert what is already stored, stop the app, back
+up, and run scripts/migrateToOwnerKeys.js (dry run by default, --apply to write; see the Installation
+Guide, "Data at rest"). Deleting a user also deletes their key. sessionSecret is still required and
+still must be backed up.
 
 Internal: new empty middleware/requestContext.js hook that runs first on every request, and an optional
 TRUST_PROXY setting (number of proxies in front). Neither changes behaviour unless set/replaced.

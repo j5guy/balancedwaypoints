@@ -92,7 +92,7 @@ async function updateSmtp(req, res) {
     user.smtp.user = parsed.user;
     user.smtp.from = parsed.from;
     if (parsed.pass) {
-        const { iv, ciphertext } = encrypt(parsed.pass);
+        const { iv, ciphertext } = encrypt(parsed.pass, user._id);
         user.smtp.passIv = iv;
         user.smtp.passCiphertext = ciphertext;
     }

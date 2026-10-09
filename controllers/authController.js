@@ -197,15 +197,16 @@ async function forgotPassword(req, res) {
         if (!user || user.authSource !== 'local') return;
         if (await passwordResetsDb.requestedRecently(user._id)) return;
 
-        const canSend = systemMailer.isConfigured() || userMailer.resolveUserSmtp(user);
+        const useSystem = await systemMailer.isConfigured();
+        const canSend = useSystem || userMailer.resolveUserSmtp(user);
         if (!canSend) {
-            logger.info(`Password reset requested for ${user.email}, but no mail server is available (set SMTP_* or ask an admin for a link)`);
+            logger.info(`Password reset requested for ${user.email}, but no mail server is available (configure Admin > Mail Server, or ask an admin for a link)`);
             return;
         }
 
         const token = await passwordResetsDb.issue(user._id, 'self');
         const message = passwordResetEmail(token);
-        const sent = systemMailer.isConfigured()
+        const sent = useSystem
             ? await systemMailer.sendSystemMail({ to: user.email, ...message })
             : await userMailer.sendMailAsUser(user, { ...message, to: user.email });
         if (!sent) await passwordResetsDb.removeForUser(user._id);

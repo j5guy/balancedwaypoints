@@ -17,6 +17,7 @@ const app = express();
 const { webFQDN, webPort, appName, demoMode, protocol: webProtocol } = require('./config/config');
 const tlsCerts = require('./services/settings/tlsCerts');
 const logger = require('./utils/logger');
+const ownerKeys = require('./utils/ownerKeys');
 const mongooseConnect = require('./config/mongoose');
 const sessionConfig = require('./middleware/session');
 const buildInfo = require('./utils/buildInfo');
@@ -40,16 +41,19 @@ const pushgatewayService = require('./services/metrics/pushgateway');
 exportTransports.configure(logExportSettingsStore.get());
 pushgatewayService.start(logExportSettingsStore.get());
 
-// Database
-mongooseConnect();
+// Database, then every person's encryption key (utils/ownerKeys.js). Jobs that
+// read encrypted data wait for both, so none runs before the keys are loaded.
+const dbReady = mongooseConnect()
+    .then(() => ownerKeys.start())
+    .catch((err) => logger.error('Loading owner encryption keys failed: ' + err.message));
 
 // Background jobs (schedule auto-entry — see services/schedules/scheduler.js)
-startScheduler();
+dbReady.then(() => startScheduler());
 
 // Scheduled backups (Admin > Backups, and every user's own My Account >
 // Backups) — reloaded again whenever settings are saved, see
 // controllers/adminController.js/accountController.js.
-backupScheduler.reloadAll().catch((err) => logger.error('Initial backup scheduler load failed: ' + err.message));
+dbReady.then(() => backupScheduler.reloadAll()).catch((err) => logger.error('Initial backup scheduler load failed: ' + err.message));
 
 // Admin-set default timezone (Admin > Settings) — cached in memory since
 // every page render reads it.
@@ -62,7 +66,7 @@ updateCheckScheduler.reload().catch((err) => logger.error('Initial update check 
 
 // Optional bank sync (My Account > Bank Sync) — no-op for anyone who hasn't
 // connected a SimpleFIN bridge, see services/simplefin/.
-startSimplefinScheduler();
+dbReady.then(() => startSimplefinScheduler());
 
 // Re-validates the existing key at boot, then re-checks daily — see
 // services/licensing/gate.js. A fresh install with no key stays gated at

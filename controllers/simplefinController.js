@@ -60,7 +60,7 @@ async function create(req, res) {
         throw err;
     }
 
-    const { iv, ciphertext } = encrypt(accessUrl);
+    const { iv, ciphertext } = encrypt(accessUrl, req.session.userId);
     const connection = await connectionsDb.create({
         owner: req.session.userId,
         label: String(label || '').trim() || 'Bank connection',
@@ -87,7 +87,7 @@ async function remoteAccountsFor(req, res) {
     if (!connection) return res.status(404).json({ error: 'Not found' });
 
     try {
-        const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext });
+        const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext }, connection.owner);
         const { accounts, errors } = await fetchAccounts(accessUrl);
         res.json({ remoteAccounts: accounts.map(serializeRemoteAccount), errors });
     } catch (err) {

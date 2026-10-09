@@ -164,6 +164,24 @@ docker compose exec app node scripts/encryptExistingData.js
 
 Safe to re-run — it only touches documents that still have the old plaintext field.
 
+### Per-user keys (v0.26.0 and later)
+
+Each person's data is encrypted under a key of their own, derived from `sessionSecret` plus a random
+salt stored on their user record. One person's key can't open another's data, and deleting a user
+also deletes their salt. `sessionSecret` is still required, and still has no rotation path: losing it
+still makes everything unreadable. Someone who has both `sessionSecret` and the database can still
+read everything. This limits the damage from a mistake, it isn't end-to-end encryption.
+
+Upgrading needs no action: older values keep working and new writes use the new keys. To convert
+what is already stored, stop the app, back up your database, then run:
+
+```bash
+docker compose run --rm app node scripts/migrateToOwnerKeys.js          # dry run: counts only
+docker compose run --rm app node scripts/migrateToOwnerKeys.js --apply  # write the changes
+```
+
+Safe to re-run. Every converted value is decrypted again and compared before it is written.
+
 ## First account
 
 The first person to sign up (`/auth/signup`) always becomes admin, regardless of `ADMIN_EMAIL` —

@@ -8,6 +8,7 @@ const path = require('path');
 const mongoose = require('mongoose');
 const usersDb = require('./users');
 const logger = require('../../utils/logger');
+const ownerKeys = require('../../utils/ownerKeys');
 
 // Models register themselves on require; load them all so none is missed when
 // this runs before a model's own service has been touched.
@@ -36,6 +37,8 @@ async function deleteUserAndData(userId) {
     await mongoose.model('PasswordReset').deleteMany({ user: id });
 
     const user = await usersDb.remove(id);
+    // Their key goes with them.
+    ownerKeys.forget(id);
     logger.info(`Deleted user ${user ? user.email : id} and their data: ${JSON.stringify(removed)}`);
     return user;
 }

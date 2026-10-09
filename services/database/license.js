@@ -21,10 +21,11 @@ function getCachedLicense() {
     return License.findById(SINGLETON_ID).lean();
 }
 
-async function saveValidatedLicense({ key, type, status, email, expiresAt }) {
+async function saveValidatedLicense({ key, type, status, email, expiresAt, addons }) {
     await License.findByIdAndUpdate(SINGLETON_ID, {
         $set: {
             key, type, status, email: email || null, expiresAt: expiresAt || null,
+            addons: Array.isArray(addons) ? addons : [],
             lastValidatedAt: new Date(),
             lastValidationReachable: true
         }

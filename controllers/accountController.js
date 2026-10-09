@@ -11,6 +11,7 @@ const personalExport = require('../services/export/personalExport');
 const { encrypt } = require('../utils/secretCrypto');
 const { listTimezones } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
+const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
 const { generateApiKey } = require('../utils/apiKeyCrypto');
 const { resolveUserSmtp, testUserSmtp } = require('../services/mail/userMailer');
 
@@ -51,6 +52,7 @@ function serializeAccount(user) {
         },
         weeklyReportEmail: !!(user.preferences && user.preferences.weeklyReportEmail),
         homeDashboard: (user.preferences && user.preferences.homeDashboard) || 'budget',
+        businessMode: !!(user.preferences && user.preferences.businessMode),
         // null = follow the instance default, which is what the UI shows as
         // the "Default (…)" option.
         timezone: (user.preferences && user.preferences.timezone) || null,
@@ -69,7 +71,7 @@ function serializeAccount(user) {
 async function getAccount(req, res) {
     const user = await usersDb.findById(req.session.userId);
     if (!user) return res.status(404).json({ error: 'Not found' });
-    res.json(serializeAccount(user));
+    res.json({ ...serializeAccount(user), businessAvailable: await hasAddon(ADDON_BUSINESS) });
 }
 
 async function updateSmtp(req, res) {

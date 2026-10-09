@@ -201,6 +201,10 @@ app.use((req, res, next) => {
 const { accessGate } = require('./middleware/accessGate');
 app.use(accessGate);
 
+// Business-mode flags for views and routes (needs the session, so after it).
+const { attachBusiness } = require('./middleware/business');
+app.use(attachBusiness);
+
 // Routes
 const { doubleCsrfProtection } = require('./middleware/csrf');
 const { apiBaselineLimiter } = require('./middleware/rateLimit');
@@ -226,6 +230,9 @@ const importsApiRoutes = require('./routes/api/imports');
 const reportsApiRoutes = require('./routes/api/reports');
 const adminApiRoutes = require('./routes/api/admin');
 const simplefinApiRoutes = require('./routes/api/simplefin');
+const projectsApiRoutes = require('./routes/api/projects');
+const businessApiRoutes = require('./routes/api/business');
+const entitiesApiRoutes = require('./routes/api/entities');
 
 const apiRouter = express.Router();
 apiRouter.use(apiBaselineLimiter);
@@ -247,6 +254,9 @@ apiRouter.use('/imports', importsApiRoutes);
 apiRouter.use('/reports', reportsApiRoutes);
 apiRouter.use('/admin', adminApiRoutes);
 apiRouter.use('/simplefin', simplefinApiRoutes);
+apiRouter.use('/projects', projectsApiRoutes);
+apiRouter.use('/business', businessApiRoutes);
+apiRouter.use('/entities', entitiesApiRoutes);
 apiRouter.use('/license', licenseApiRoutes);
 
 app.use('/license', licensePagesRoutes);

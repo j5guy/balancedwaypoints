@@ -1,0 +1,24 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-business">
+    <div class="page-header">
+        <h1>Business</h1>
+    </div>
+    <p class="form-hint">Keep the books for a company or a rental property alongside your personal budget. Assign accounts to an entity, attribute spending to projects, and map categories to tax lines.</p>
+
+    <div class="admin-tiles">
+        <a href="/business/setup" class="admin-tile">
+            <h3>Setup</h3>
+            <p>Create your companies and rental properties, assign accounts to them, and give categories tax lines.</p>
+        </a>
+        <a href="/business/reports" class="admin-tile">
+            <h3>Reports</h3>
+            <p>Profit &amp; loss, spending by project, a tax-line summary, and a CSV for your accountant.</p>
+        </a>
+        <a href="/business/projects" class="admin-tile">
+            <h3>Projects</h3>
+            <p>Products, clients, or services to attribute income and expenses to &mdash; including each line of a split bill.</p>
+        </a>
+    </div>
+</main>
+<%- include('../components/footer') %>

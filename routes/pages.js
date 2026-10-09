@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
+const { requireBusiness } = require('../middleware/business');
 
 const HOME_REDIRECTS = { accounts: '/accounts', dashboard: '/dashboard' };
 
@@ -47,6 +48,22 @@ router.get('/imports', requireAuth, (req, res) => {
 
 router.get('/reports', requireAuth, (req, res) => {
     res.render('reports/index', { title: 'Reports' });
+});
+
+router.get('/business', requireAuth, requireBusiness, (req, res) => {
+    res.render('business/index', { title: 'Business' });
+});
+
+router.get('/business/setup', requireAuth, requireBusiness, (req, res) => {
+    res.render('business/setup', { title: 'Business setup' });
+});
+
+router.get('/business/reports', requireAuth, requireBusiness, (req, res) => {
+    res.render('business/reports', { title: 'Business reports' });
+});
+
+router.get('/business/projects', requireAuth, requireBusiness, (req, res) => {
+    res.render('business/projects', { title: 'Projects' });
 });
 
 router.get('/account', requireAuth, (req, res) => {

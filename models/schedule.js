@@ -5,6 +5,9 @@ const FREQUENCY_UNITS = ['days', 'weeks', 'months', 'years'];
 const splitSchema = new mongoose.Schema({
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     amountCents: { type: Number, required: true },
+    // Business mode project (models/project.js) — carried onto the
+    // transaction when the schedule posts.
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
     // Encrypted at rest (AES-256-GCM, see utils/secretCrypto.js and
     // services/database/notesCrypto.js).
     notesIv: { type: String, default: null },

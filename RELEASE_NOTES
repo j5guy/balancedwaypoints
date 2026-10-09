@@ -1,3 +1,35 @@
+v0.27.0
+------
+New: Business mode, a paid add-on. When the install's license carries the "business" add-on (granted per key from
+the licensing service's /admin), My Account > General shows a "Business mode" switch; turning it on adds a Business
+section to the nav. Without the add-on the switch is greyed out and nothing else changes. Business mode lives in
+middleware/business.js (licensed + personally switched on) and services/licensing/addons.js (the add-on check; the
+cloud build replaces that file like middleware/accessGate.js). The licensing service must be v0.5.0+ to hand the add-on
+back; offline licenses can include it too (createOfflineLicense.js, 5th argument).
+
+New: Business > Setup. Create entities (a company, a rental property; kind "business" or "rental") and assign each account
+to at most one (a label only: it does not change balances or the envelope budget). Categories are shared by all entities and
+carry two optional tax lines, one for businesses and one for rentals (e.g. "Sch C line 8 - Advertising", "Sch E line 9 -
+Insurance"); the setup page offers common Schedule C / Schedule E lines as suggestions only. A rental entity uses the rental
+tax line, a business entity the business one.
+
+New: Business > Projects. A project is a product, client or service to attribute income and spending to. The register's
+transaction form has a Project picker, and every line of a split has its own, so one bill (Render, say) can be broken out
+per service. Scheduled split transactions carry the projects onto the transactions they post. Deleting a project clears it
+from everything that used it; the transactions stay. With business mode off, editing a transaction leaves its project alone.
+
+New: Business > Reports, run for one entity at a time (or all entities together), over that entity's accounts only (transfers
+excluded, cash basis by transaction date). For a rental, projects can stand in for properties or units: profit & loss by
+month/quarter/year with per-category rows, income/expense/net by project, totals per tax line, and a CSV download with one
+row per split line for your accountant.
+
+Internal: new Project and Entity models (owner-scoped, so backups, deletion of a user and "Download my data" cover them
+automatically; the export now includes projects, entities, tax lines and each transaction's project). Transaction and split
+lines gain `project`, accounts gain `entity`, categories gain `taxLine` and `taxLineRental`, the license cache gains `addons`.
+
+Not in this release: invoicing/customers, vendor bills, receipt attachments, depreciation or security-deposit tracking for
+rentals, and splitting one transaction across entities.
+
 v0.26.0
 ------
 New: "Forgot your password?" on the login page. The emailed link works once and expires in an hour.

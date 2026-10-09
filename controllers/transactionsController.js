@@ -5,7 +5,22 @@ const accountShares = require('../services/database/accountShares');
 const categoriesDb = require('../services/database/categories');
 const payeesDb = require('../services/database/payees');
 const tagsDb = require('../services/database/tags');
+const projectsDb = require('../services/database/projects');
 const { applyRules } = require('../services/rules/applyRules');
+
+// A populated project becomes {id, name}; an unpopulated ref (project since
+// deleted, or a path that wasn't populated) falls back to its bare id.
+function serializeProject(p) {
+    if (!p) return null;
+    return p._id ? { id: p._id, name: p.name } : p;
+}
+
+// Every project a request points at (top level + each split line) must be one
+// this owner has — checked before anything is written.
+async function projectsAreValid(ownerId, project, splits) {
+    const ids = [project, ...(splits || []).map(s => s.project)];
+    return projectsDb.allOwnedBy(ids, ownerId);
+}
 
 function serialize(t) {
     return {
@@ -15,8 +30,10 @@ function serialize(t) {
         payee: t.payee ? { id: t.payee._id, name: t.payee.name } : null,
         amountCents: t.amountCents,
         category: t.category ? { id: t.category._id, name: t.category.name } : null,
+        project: serializeProject(t.project),
         splits: (t.splits || []).map(s => ({
             category: s.category && s.category._id ? { id: s.category._id, name: s.category.name } : s.category,
+            project: serializeProject(s.project),
             amountCents: s.amountCents,
             notes: s.notes
         })),
@@ -63,7 +80,7 @@ async function requireAccountAccess(req, res, accountId, { write = false } = {})
 }
 
 async function list(req, res) {
-    const { account, category, tag, payee, from, to, limit, sort } = req.query;
+    const { account, category, project, tag, payee, from, to, limit, sort } = req.query;
     // No account filter = "everything I own" (existing Phase 1 behavior) —
     // shared access is inherently per-account, so there's no equivalent
     // "everything shared with me" cross-account query.
@@ -72,7 +89,7 @@ async function list(req, res) {
         : req.session.userId;
     if (account && !ownerId) return;
 
-    const items = await transactions.list(ownerId, { account, category, tag, payee, from, to, limit: limit ? Number(limit) : undefined, sort });
+    const items = await transactions.list(ownerId, { account, category, project, tag, payee, from, to, limit: limit ? Number(limit) : undefined, sort });
     res.json({ transactions: items.map(serialize) });
 }
 
@@ -85,7 +102,7 @@ async function get(req, res) {
 }
 
 async function create(req, res) {
-    const { account, date, payee, amountCents, category, splits, cleared, tags, notes } = req.body || {};
+    const { account, date, payee, amountCents, category, project, splits, cleared, tags, notes } = req.body || {};
     const access = await requireAccountAccess(req, res, account, { write: true });
     if (!access) return;
     if (!date) return res.status(400).json({ error: 'date is required' });
@@ -93,12 +110,14 @@ async function create(req, res) {
 
     const splitError = validateSplits(amountCents, splits);
     if (splitError) return res.status(400).json({ error: splitError });
+    if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
 
     const t = await transactions.create({
         owner: access.ownerId,
         account, date, payee: payee || null,
         amountCents: Number(amountCents),
         category: splits && splits.length ? null : (category || null),
+        project: splits && splits.length ? null : (project || null),
         splits: splits || [],
         cleared: cleared || 'pending',
         tags: tags || [],
@@ -230,11 +249,12 @@ async function update(req, res) {
         return res.json(serialize(thisLeg));
     }
 
-    const { account, date, payee, amountCents, category, splits, cleared, tags, notes } = req.body || {};
+    const { account, date, payee, amountCents, category, project, splits, cleared, tags, notes } = req.body || {};
     const effectiveAmount = amountCents !== undefined ? amountCents : existing.amountCents;
     const effectiveSplits = splits !== undefined ? splits : existing.splits;
     const splitError = validateSplits(effectiveAmount, effectiveSplits);
     if (splitError) return res.status(400).json({ error: splitError });
+    if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
 
     // Same reasoning as the transfer branch above — moving OUT of
     // 'reconciled' has to go through unreconcile() instead, which also
@@ -266,6 +286,12 @@ async function update(req, res) {
     if (amountCents !== undefined) data.amountCents = Number(amountCents);
     if (splits !== undefined) { data.splits = splits; data.category = splits.length ? null : (category || null); }
     else if (category !== undefined) data.category = category || null;
+    // The register only sends `project` while business mode is on, so an
+    // absent value must leave an existing project alone (even when splits
+    // were sent) rather than clearing it. Splitting does clear it — each
+    // split line carries its own.
+    if (splits !== undefined && splits.length) data.project = null;
+    else if (project !== undefined) data.project = project || null;
     if (cleared !== undefined) data.cleared = cleared;
     if (tags !== undefined) data.tags = tags;
     if (notes !== undefined) data.notes = notes;

@@ -1,0 +1,57 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-business-setup">
+    <div class="page-header">
+        <h1>Business setup</h1>
+    </div>
+    <p><a href="/business">&larr; Business</a></p>
+    <div id="setup-error" class="form-error" hidden></div>
+
+    <h2>Entities</h2>
+    <p class="form-hint">A separate set of books: a company, a rental property. Reports are run for one entity at a time. Pick <em>rental</em> for a rental property so it uses the rental tax lines below.</p>
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="entity-name">Name</label>
+                <input type="text" id="entity-name" maxlength="60" placeholder="e.g. Acme LLC, or 12 Maple St rental">
+            </div>
+            <div class="form-group">
+                <label for="entity-kind">Kind</label>
+                <select id="entity-kind">
+                    <option value="business">Business</option>
+                    <option value="rental">Rental property</option>
+                </select>
+            </div>
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="add-entity-btn">Add entity</button>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Name</th><th>Kind</th><th>Status</th><th></th></tr></thead>
+            <tbody id="entities-tbody"></tbody>
+        </table>
+    </div>
+
+    <h2>Accounts</h2>
+    <p class="form-hint">Assign each account to the entity whose books it belongs to, or leave it as personal. This is a label only &mdash; it doesn't change balances or your envelope budget. An account belongs to one entity.</p>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Account</th><th>Entity</th></tr></thead>
+            <tbody id="accounts-tbody"></tbody>
+        </table>
+    </div>
+
+    <h2>Tax lines</h2>
+    <p class="form-hint">Optional. Categories are shared by every entity, so each has one tax line for businesses and one for rentals (for example <em>Sch C line 8 &ndash; Advertising</em>, <em>Sch E line 9 &ndash; Insurance</em>). The tax summary totals by line. Suggestions are only a convenience &mdash; check the right lines with your accountant.</p>
+    <datalist id="business-tax-line-options"></datalist>
+    <datalist id="rental-tax-line-options"></datalist>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Category</th><th>Group</th><th>Business tax line</th><th>Rental tax line</th></tr></thead>
+            <tbody id="tax-lines-tbody"></tbody>
+        </table>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/businessSetup.js'] }) %>

@@ -61,6 +61,54 @@
         });
     }
 
+    const forgotForm = document.getElementById('forgot-form');
+    if (forgotForm) {
+        forgotForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const errorBox = document.getElementById('forgot-error');
+            errorBox.hidden = true;
+            const email = document.getElementById('email').value.trim();
+            try {
+                await window.BWApi.apiFetch('/api/auth/forgot-password', { method: 'POST', body: { email } });
+                forgotForm.hidden = true;
+                document.getElementById('forgot-done').hidden = false;
+            } catch (err) {
+                errorBox.textContent = err.message || 'Something went wrong';
+                errorBox.hidden = false;
+            }
+        });
+    }
+
+    const resetForm = document.getElementById('reset-form');
+    if (resetForm) {
+        const token = new URLSearchParams(window.location.search).get('token') || '';
+        const errorBox = document.getElementById('reset-error');
+        // Checked up front so a dead link is reported before a password is typed.
+        window.BWApi.apiFetch('/api/auth/reset-token?token=' + encodeURIComponent(token)).then((r) => {
+            if (r.valid) resetForm.hidden = false;
+            else document.getElementById('reset-dead').hidden = false;
+        }).catch(() => { document.getElementById('reset-dead').hidden = false; });
+
+        resetForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            errorBox.hidden = true;
+            const password = document.getElementById('password').value;
+            if (password !== document.getElementById('password-confirm').value) {
+                errorBox.textContent = "Passwords don't match";
+                errorBox.hidden = false;
+                return;
+            }
+            try {
+                await window.BWApi.apiFetch('/api/auth/reset-password', { method: 'POST', body: { token, password } });
+                resetForm.hidden = true;
+                document.getElementById('reset-done').hidden = false;
+            } catch (err) {
+                errorBox.textContent = err.message || 'Something went wrong';
+                errorBox.hidden = false;
+            }
+        });
+    }
+
     const signupForm = document.getElementById('signup-form');
     if (signupForm) {
         signupForm.addEventListener('submit', async function (e) {

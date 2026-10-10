@@ -9,6 +9,11 @@ const accountSchema = new mongoose.Schema({
     // Off-budget/tracking accounts (investments, loans) are excluded from
     // envelope math (services/budget/envelope.js) but still show a balance.
     onBudget: { type: Boolean, default: true },
+    // Business mode: the entity (company, rental property — models/entity.js)
+    // whose books this account belongs to; the Business reports for that
+    // entity include it. Purely a label — never fed into envelope math or
+    // balances; use onBudget for that. Null = personal.
+    entity: { type: mongoose.Schema.Types.ObjectId, ref: 'Entity', default: null },
     startingBalanceCents: { type: Number, default: 0 },
     // The register's own Forecast chart flags the first projected day the
     // balance would drop below this (see services/reports/forecast.js's

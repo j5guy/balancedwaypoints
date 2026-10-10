@@ -1,4 +1,5 @@
 const rules = require('../services/database/rules');
+const projectsDb = require('../services/database/projects');
 const { CONDITION_FIELDS, CONDITION_OPERATORS, ACTION_TYPES } = require('../models/rule');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 
@@ -25,6 +26,13 @@ function validate({ conditions, actions }) {
     return null;
 }
 
+// A setProject action must point at a project this owner has.
+async function actionProjectsError(actions, ownerId) {
+    const ids = (actions || []).filter(a => a.type === 'setProject').map(a => a.value);
+    if (!ids.length) return null;
+    return (await projectsDb.allOwnedBy(ids, ownerId)) ? null : 'Unknown project in a "set project" action';
+}
+
 async function list(req, res) {
     const ctx = await resolveActingOwner(req, res);
     if (!ctx) return;
@@ -37,7 +45,7 @@ async function create(req, res) {
     if (!ctx) return;
     const { name, priority, stopProcessing, conditions, actions, active } = req.body || {};
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
-    const error = validate({ conditions, actions });
+    const error = validate({ conditions, actions }) || await actionProjectsError(actions, ctx.ownerId);
     if (error) return res.status(400).json({ error });
 
     const rule = await rules.create({
@@ -56,7 +64,7 @@ async function update(req, res) {
     const ctx = await resolveActingOwner(req, res, { write: true });
     if (!ctx) return;
     const { name, priority, stopProcessing, conditions, actions, active } = req.body || {};
-    const error = validate({ conditions, actions });
+    const error = validate({ conditions, actions }) || await actionProjectsError(actions, ctx.ownerId);
     if (error) return res.status(400).json({ error });
 
     const data = {};

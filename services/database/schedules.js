@@ -12,9 +12,9 @@ const { decorate: decoratePayee } = require('./payees');
 // nameIv/nameCiphertext, it doesn't run it through payees.js's own decorate().
 function decorate(doc) {
     if (!doc) return doc;
-    doc.notes = decryptNotes(doc);
-    decryptSplitsInPlace(doc.splits);
-    decryptOverridesInPlace(doc.occurrenceOverrides);
+    doc.notes = decryptNotes(doc, doc.owner);
+    decryptSplitsInPlace(doc.splits, doc.owner);
+    decryptOverridesInPlace(doc.occurrenceOverrides, doc.owner);
     if (doc.payee && doc.payee.nameIv !== undefined) decoratePayee(doc.payee);
     (doc.occurrenceOverrides || []).forEach((o) => {
         if (o.payee && o.payee.nameIv !== undefined) decoratePayee(o.payee);
@@ -25,15 +25,15 @@ function decorateAll(docs) { docs.forEach(decorate); return docs; }
 
 // Builds the fields to write from a payload that may carry notes/splits
 // (create sends both, update only whichever were actually submitted).
-function prepareWrite({ notes, splits, ...rest }) {
+function prepareWrite({ notes, splits, ...rest }, ownerId = rest.owner) {
     const out = { ...rest };
-    if (notes !== undefined) Object.assign(out, encryptNotes(notes));
-    if (splits !== undefined) out.splits = encryptSplitsForWrite(splits);
+    if (notes !== undefined) Object.assign(out, encryptNotes(notes, ownerId));
+    if (splits !== undefined) out.splits = encryptSplitsForWrite(splits, ownerId);
     return out;
 }
 
-const list = async (ownerId) => decorateAll(await Schedule.find({ owner: ownerId }).sort({ nextDate: 1 }).populate('account payee category transferAccount autopayFromAccount tags').exec());
-const findById = async (id, ownerId) => decorate(await Schedule.findOne({ _id: id, owner: ownerId }).populate('account payee category transferAccount autopayFromAccount tags').exec());
+const list = async (ownerId) => decorateAll(await Schedule.find({ owner: ownerId }).sort({ nextDate: 1 }).populate('account payee category project transferAccount autopayFromAccount tags').exec());
+const findById = async (id, ownerId) => decorate(await Schedule.findOne({ _id: id, owner: ownerId }).populate('account payee category project transferAccount autopayFromAccount tags').exec());
 
 // Deliberately NOT owner-scoped — used only by services/schedules/scheduler.js's
 // cron job, which runs outside any request context and is supposed to
@@ -81,7 +81,7 @@ const setOccurrenceOverride = async (scheduleId, entry, ownerId) => {
     const schedule = await Schedule.findOne({ _id: scheduleId, owner: ownerId }).exec();
     if (!schedule) return null;
     const { notes, splits, ...rest } = entry;
-    const encryptedEntry = { ...rest, ...encryptNotes(notes), splits: encryptSplitsForWrite(splits) };
+    const encryptedEntry = { ...rest, ...encryptNotes(notes, schedule.owner), splits: encryptSplitsForWrite(splits, schedule.owner) };
     schedule.occurrenceOverrides = reconcile(schedule.occurrenceOverrides, encryptedEntry, schedule.frequency);
     schedule.markModified('occurrenceOverrides');
     await schedule.save();
@@ -102,7 +102,7 @@ const findNotifiable = async (asOf = new Date()) => decorateAll(await Schedule.f
 }).populate('account payee category transferAccount autopayFromAccount').exec());
 
 const create = async (data) => decorate(await Schedule.create(prepareWrite(data)));
-const update = async (id, data, ownerId) => decorate(await Schedule.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data), { new: true, runValidators: true }).exec());
+const update = async (id, data, ownerId) => decorate(await Schedule.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec());
 const remove = (id, ownerId) => Schedule.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 
 module.exports = {

@@ -31,16 +31,17 @@ function ruleMatches(rule, candidate) {
 }
 
 // candidate: { payee: <name string>, notes, amountCents }
-// Returns { categoryId, payeeName, tagNames: [] } — null fields mean "no
-// suggestion", left for the caller/UI to fill in some other way.
+// Returns { categoryId, projectId, payeeName, tagNames: [] } — null fields mean
+// "no suggestion", left for the caller/UI to fill in some other way.
 async function applyRules(rules, candidate) {
-    const result = { categoryId: null, payeeName: candidate.payee || null, tagNames: [] };
+    const result = { categoryId: null, projectId: null, payeeName: candidate.payee || null, tagNames: [] };
 
     for (const rule of rules) {
         if (!ruleMatches(rule, { ...candidate, payee: result.payeeName })) continue;
 
         for (const action of rule.actions) {
             if (action.type === 'setCategory') result.categoryId = action.value;
+            if (action.type === 'setProject') result.projectId = action.value;
             if (action.type === 'renamePayee') result.payeeName = action.value;
             if (action.type === 'addTag') result.tagNames.push(action.value);
         }
@@ -57,7 +58,7 @@ async function applyRulesResolved(rules, candidate, ownerId) {
     const result = await applyRules(rules, candidate);
     const payee = result.payeeName ? await payeesDb.findOrCreateByName(result.payeeName, ownerId) : null;
     const tags = await Promise.all(result.tagNames.map(name => tagsDb.findOrCreateByName(name, ownerId)));
-    return { categoryId: result.categoryId, payee, tags: tags.filter(Boolean) };
+    return { categoryId: result.categoryId, projectId: result.projectId, payee, tags: tags.filter(Boolean) };
 }
 
 module.exports = { applyRules, applyRulesResolved, ruleMatches, conditionMatches };

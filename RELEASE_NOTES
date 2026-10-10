@@ -1,3 +1,117 @@
+v0.27.0
+------
+New: Business mode, a paid add-on. When the install's license carries the "business" add-on (granted per key from
+the licensing service's /admin), My Account > General shows a "Business mode" switch; turning it on adds a Business
+section to the nav. Without the add-on the switch is greyed out and nothing else changes. Business mode lives in
+middleware/business.js (licensed + personally switched on) and services/licensing/addons.js (the add-on check; the
+cloud build replaces that file like middleware/accessGate.js). The licensing service must be v0.5.0+ to hand the add-on
+back; offline licenses can include it too (createOfflineLicense.js, 5th argument).
+
+New: Business > Setup. Create entities (a company, a rental property; kind "business" or "rental") and assign each account
+to at most one (a label only: it does not change balances or the envelope budget). Categories are shared by all entities and
+carry two optional tax lines, one for businesses and one for rentals (e.g. "Sch C line 8 - Advertising", "Sch E line 9 -
+Insurance"); the setup page offers common Schedule C / Schedule E lines as suggestions only. A rental entity uses the rental
+tax line, a business entity the business one.
+
+New: Business > Projects. A project is a product, client or service to attribute income and spending to. The register's
+transaction form has a Project picker, and every line of a split has its own, so one bill (Render, say) can be broken out
+per service. Scheduled split transactions carry the projects onto the transactions they post. Deleting a project clears it
+from everything that used it; the transactions stay. With business mode off, editing a transaction leaves its project alone.
+
+New: Business > Reports, run for one entity at a time (or all entities together), over that entity's accounts only (transfers
+excluded, cash basis by transaction date). For a rental, projects can stand in for properties or units: profit & loss by
+month/quarter/year with per-category rows, income/expense/net by project, totals per tax line, and a CSV download with one
+row per split line for your accountant.
+
+New: Admin > License shows whether Business mode is covered, has a "Refresh license" button (re-checks with the licensing
+service now, so a freshly granted add-on appears without waiting for the daily check), and a "Buy the Business add-on"
+button that buys it onto the key you already have. Admin-type licenses include Business mode automatically.
+
+New: rules can set a project. A rule action "Set project to" (shown when business mode is on) assigns the project to
+matching transactions from bank sync, Stripe sync and CSV/OFX import, and shows up as a Project column in "Run rules now"
+on an existing account (it only fills an empty project, like category, unless you choose to overwrite). Deleting a project
+removes it from any rule actions that used it.
+
+New: schedules can carry a project and be split. The Schedules form now has "Split into categories", with a category,
+project, amount and note per line (the same editor as the register), plus a Project picker for an unsplit schedule. A recurring
+bill that covers several services, such as the monthly hosting bill, can be one schedule split per service/project: each
+month, when the invoice arrives, edit the schedule's line amounts (and the total) to match it before the occurrence posts; the
+register's per-occurrence edit still can't change a split schedule's amounts. Posted
+transactions, autopay and the auto-enter job all carry the project. Previously a split schedule could not be created from the
+Schedules page at all.
+
+Internal: new Project and Entity models (owner-scoped, so backups, deletion of a user and "Download my data" cover them
+automatically; the export now includes projects, entities, tax lines and each transaction's project). Transaction and split
+lines gain `project`, accounts gain `entity`, categories gain `taxLine` and `taxLineRental`, the license cache gains `addons`.
+
+New: Business > Customers and Business > Invoices. Keep a customer list; create an invoice with line items (each line can
+carry a category and project), optionally for one of your entities; mark it sent, email it through your own outgoing mail
+server (My Account > Mail Server; sent under your entity or display name, not as Balanced Waypoints) and/or print it or save
+it as a PDF from the browser. Invoices are numbered INV-0001 and up (editable). Status is draft, sent, partly paid, overdue
+(sent, unpaid, past due), paid or void; a sent invoice is voided rather than deleted, and once it has payments its lines,
+customer and entity are locked. "Duplicate" makes a new draft from an existing invoice (a manual stand-in for recurring
+invoices). The invoice list shows what is outstanding and what is overdue.
+
+New: recording a payment on an invoice. Pick the date, amount and method, and optionally the register deposit it arrived
+as (candidates are deposits in the invoice entity's accounts, closest to the balance first; one deposit can cover several
+invoices as long as the total stays within it). Recording or removing a payment NEVER creates, edits or deletes a register
+transaction, so no balance changes: the deposit is already in your register and in the Business reports, and linking it just
+stops it being counted twice. Overpaying is refused. Customer contact details, notes, invoice notes and line descriptions are
+encrypted at rest like payee details.
+
+New: Business > Stripe. Connect Stripe with a read-only restricted key (rk_..., stored encrypted; a full secret key is
+refused; Balanced only ever reads from Stripe) and Balanced imports your Stripe balance activity every 4 hours, plus "Sync
+now", into a Balanced account that mirrors the Stripe balance (an existing one, or a new off-budget one it creates). Each
+charge becomes income at its FULL amount, Stripe's fee on it becomes a separate expense (payee Stripe), refunds and disputes
+become negative entries, and every payout becomes a transfer to the bank account you choose, so your bank deposit is not
+counted as income a second time. When your bank's deposits are imported separately, a payout waits for the matching deposit
+(same amount, within a week of the payout, not already a transfer) and the two are paired as a transfer; otherwise the sync adds
+the bank-side deposit itself. Optional default categories for sales and fees (your rules still win). Re-syncing never
+duplicates (each entry keeps its Stripe id as its imported id), and the Stripe account's balance equals your real Stripe
+balance. USD only for now: other currencies are skipped with a warning. Because Stripe becomes a business account, its
+charges also show up as deposits you can match to an invoice payment. Needs no extra package (plain HTTPS to api.stripe.com).
+
+Not in this release: creating the deposit transaction from an invoice payment, recurring invoices, sales tax, vendor bills,
+receipt attachments, depreciation or security-deposit tracking for
+rentals, and splitting one transaction across entities.
+
+v0.26.0
+------
+New: "Forgot your password?" on the login page. The emailed link works once and expires in an hour.
+It is sent through an optional site mail server (new Admin > Mail Server page, with a "send test email to
+me" button; or SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS / MAIL_FROM environment variables, which
+take precedence and make the page read-only; used only for these emails) or, failing that, the person's
+own Mail Server from My Account. With neither, an admin can generate a one-time reset link under Admin > Users (Generate Link) to
+hand over; the person chooses their own password. LDAP accounts are not affected.
+
+New: My Account > Backups > Download my data gives a readable JSON copy of everything you own
+(transactions with notes, accounts, categories, budgets, payees, tags, rules, schedules).
+
+Fixed: deleting a user from Admin > Users now also deletes their accounts, transactions, budgets,
+payees, tags, rules, schedules, bank-sync connections and shares. Before, only the login was removed and
+the rest was left behind unreachable in the database.
+
+New: each person's data is now encrypted under a key of their own (derived from sessionSecret plus a
+random per-user salt) instead of one key shared by everyone. Upgrading needs no action: existing data
+keeps working and new writes use the new keys. To convert what is already stored, stop the app, back
+up, and run scripts/migrateToOwnerKeys.js (dry run by default, --apply to write; see the Installation
+Guide, "Data at rest"). Deleting a user also deletes their key. sessionSecret is still required and
+still must be backed up.
+
+New: optional SETTINGS_IN_DATABASE=true keeps a copy of the saved Admin > Settings (log export, metrics) in MongoDB,
+encrypted with a key derived from sessionSecret, and restores it at start-up. For hosts whose disk is replaced on
+every deploy; off by default.
+
+Internal: the container entrypoint now also fixes ownership of /app/.data (the settings file used by
+Admin > Settings), so it can be a mounted disk or volume.
+
+Internal: sessions now record when they began (req.session.authAt) and a password reset records
+passwordChangedAt on the user. Nothing in this app acts on them yet; a hosted build uses them to sign out
+older sessions after a reset.
+
+Internal: new empty middleware/requestContext.js hook that runs first on every request, and an optional
+TRUST_PROXY setting (number of proxies in front). Neither changes behaviour unless set/replaced.
+
 v0.25.0b
 ------
 New: timezone setting. My Account > General has a new Timezone dropdown (models/user.js's

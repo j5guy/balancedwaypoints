@@ -8,6 +8,13 @@
     let categories = [];
     let categoryGroups = [];
     let payees = [];
+    // Business mode (set by views/components/head.ejs): adds a Project picker
+    // to the transaction form and to each split line. Without it nothing here
+    // reads or writes a project, so a transaction edited with business mode
+    // off keeps whatever project it already had (see splitRow's dataset.project
+    // and transactionsController.js's update()).
+    const businessEnabled = !!document.querySelector('meta[name="bw-business"]');
+    let projects = [];
     // Set from the account itself in loadReferenceData — null unless this
     // account is linked to a SimpleFIN connection (see models/account.js),
     // in which case it powers the "Sync Now" button next to Import above.
@@ -157,6 +164,14 @@
         return '<option value="">— none —</option>' + categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
     }
 
+    // Active projects, plus the currently selected one if it has since been
+    // archived (so editing an old transaction doesn't silently drop it).
+    function projectOptionsHtml(selectedId) {
+        return '<option value="">— none —</option>' + projects
+            .filter(p => !p.archived || p.id === selectedId)
+            .map(p => `<option value="${p.id}">${p.name}${p.archived ? ' (archived)' : ''}</option>`).join('');
+    }
+
     // Shared by loadReferenceData (initial load) and the mask toggle
     // (instant re-render, no re-fetch needed since currentBalanceCents is
     // already known).
@@ -208,6 +223,11 @@
         categories = categoriesRes.categories;
         categoryGroups = categoryGroupsRes.categoryGroups;
         payees = payeesRes.payees;
+        if (businessEnabled) {
+            projects = (await window.BWApi.apiFetch(`/api/projects?account=${accountId}&includeArchived=true`)).projects;
+            document.getElementById('txn-project').innerHTML = projectOptionsHtml();
+            document.getElementById('txn-project-group').hidden = false;
+        }
 
         document.getElementById('account-name').textContent = account.name;
         document.getElementById('last-reconciled-info').textContent = account.lastReconciledDate
@@ -1722,16 +1742,22 @@
     }
 
     // ── Splits editor ──────────────────────────────────────────────
-    function splitRow(categoryId, amount, notes) {
+    function splitRow(categoryId, amount, notes, projectId) {
         const div = document.createElement('div');
         div.className = 'split-row';
+        // With business mode off there is no picker, so the line's existing
+        // project rides along in the dataset and readSplits() sends it back
+        // unchanged.
+        div.dataset.project = projectId || '';
         div.innerHTML = `
             <select class="split-category">${categoryOptionsHtml()}</select>
+            ${businessEnabled ? `<select class="split-project" title="Project">${projectOptionsHtml(projectId)}</select>` : ''}
             <input type="number" class="split-amount" step="0.01" placeholder="0.00">
             <input type="text" class="split-notes" placeholder="Notes">
             <button type="button" class="btn btn-danger btn-sm" data-remove-split>&times;</button>
         `;
         if (categoryId) div.querySelector('.split-category').value = categoryId;
+        if (businessEnabled && projectId) div.querySelector('.split-project').value = projectId;
         if (amount !== undefined) div.querySelector('.split-amount').value = (amount / 100).toFixed(2);
         if (notes) div.querySelector('.split-notes').value = notes;
         div.querySelector('[data-remove-split]').addEventListener('click', () => div.remove());
@@ -1761,6 +1787,7 @@
     function readSplits() {
         return [...document.querySelectorAll('#splits-list .split-row')].map(row => ({
             category: row.querySelector('.split-category').value,
+            project: (businessEnabled ? row.querySelector('.split-project').value : row.dataset.project) || null,
             amountCents: window.BWMoney.toCents(row.querySelector('.split-amount').value || 0),
             notes: row.querySelector('.split-notes').value
         })).filter(s => s.category);
@@ -1920,10 +1947,15 @@
             document.getElementById('txn-category-group').hidden = true;
             const list = document.getElementById('splits-list');
             list.innerHTML = '';
-            t.splits.forEach(s => list.appendChild(splitRow(s.category.id || s.category, s.amountCents, s.notes)));
+            t.splits.forEach(s => list.appendChild(splitRow(s.category.id || s.category, s.amountCents, s.notes, s.project && (s.project.id || s.project))));
         } else {
             document.getElementById('splits-editor').hidden = true;
             document.getElementById('txn-category-group').hidden = false;
+            if (businessEnabled) {
+                const projectId = t.project ? (t.project.id || t.project) : '';
+                document.getElementById('txn-project').innerHTML = projectOptionsHtml(projectId);
+                document.getElementById('txn-project').value = projectId;
+            }
             document.getElementById('txn-category').value = t.category ? t.category.name : '';
             document.getElementById('txn-category-new-group').value = '';
         }
@@ -1950,6 +1982,10 @@
         document.getElementById('txn-cleared').parentElement.title = '';
         document.getElementById('txn-category').value = '';
         document.getElementById('txn-category-new-group').value = '';
+        if (businessEnabled) {
+            document.getElementById('txn-project').innerHTML = projectOptionsHtml();
+            document.getElementById('txn-project').value = '';
+        }
         document.getElementById('txn-is-transfer').checked = false;
         document.getElementById('txn-is-transfer').parentElement.hidden = false;
         document.getElementById('txn-transfer-group').hidden = true;
@@ -2122,6 +2158,9 @@
                     tags: tagIds,
                     notes: document.getElementById('txn-notes').value
                 };
+                // Only with business mode on — omitted otherwise so an
+                // existing project is left alone (see transactionsController.js).
+                if (businessEnabled && !splits.length) body.project = document.getElementById('txn-project').value || null;
                 if (editingId) {
                     await window.BWApi.apiFetch(`/api/transactions/${editingId}`, { method: 'PUT', body });
                 } else if (isFutureDate(date) && !ASSET_TYPES.includes(accountType)) {
@@ -2597,6 +2636,7 @@
                     <td class="money ${amountClass}">${window.BWMoney.formatCents(c.amountCents)}</td>
                     <td>${cell(c.currentPayee, c.payeeName)}</td>
                     <td>${cell(c.currentCategory, c.category && c.category.name)}</td>
+                    <td>${cell(c.currentProject, c.project && c.project.name)}</td>
                     <td>${c.tagNames ? `<strong>+ ${escapeHtml(c.tagNames.join(', '))}</strong>` : ''}</td>
                 `;
                 tr.querySelector('input').addEventListener('change', updateApplyRulesConfirm);

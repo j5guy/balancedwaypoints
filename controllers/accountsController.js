@@ -1,6 +1,7 @@
 const accounts = require('../services/database/accounts');
 const accountShares = require('../services/database/accountShares');
 const accountGroups = require('../services/database/accountGroups');
+const entitiesDb = require('../services/database/entities');
 const connectionsDb = require('../services/database/simplefinConnections');
 const { syncAccount } = require('../services/simplefin/syncService');
 const { ACCOUNT_TYPES } = require('../models/account');
@@ -14,6 +15,16 @@ async function resolveGroupId(group, ownerId) {
     if (group === null || group === '') return null;
     const found = await accountGroups.findById(group, ownerId);
     if (!found) throw new Error('Invalid account group');
+    return found._id;
+}
+
+// Business mode: null/'' unassigns the account from any entity; otherwise it
+// must be an entity this owner has.
+async function resolveEntityId(entity, ownerId) {
+    if (entity === undefined) return undefined;
+    if (entity === null || entity === '') return null;
+    const found = await entitiesDb.findById(entity, ownerId);
+    if (!found) throw new Error('Invalid entity');
     return found._id;
 }
 
@@ -43,6 +54,7 @@ function serialize({ account, balanceCents, role, ownerName, ownerId, shareId })
         name: account.name,
         type: account.type,
         onBudget: account.onBudget,
+        entity: account.entity ? String(account.entity) : null,
         startingBalanceCents: account.startingBalanceCents,
         forecastThresholdCents: account.forecastThresholdCents != null ? account.forecastThresholdCents : null,
         forecastMaxCents: account.forecastMaxCents != null ? account.forecastMaxCents : null,
@@ -172,15 +184,16 @@ async function create(req, res) {
 // check rather than resolveAccountAccess.
 async function update(req, res) {
     const {
-        name, type, onBudget, startingBalanceCents, forecastThresholdCents, forecastMaxCents, forecastThresholdColor, forecastExpandedByDefault, closed, notes, sortOrder, group, linkedAccounts,
+        name, type, onBudget, entity, startingBalanceCents, forecastThresholdCents, forecastMaxCents, forecastThresholdColor, forecastExpandedByDefault, closed, notes, sortOrder, group, linkedAccounts,
         address, city, state, zip, vehicleYear, vehicleMake, vehicleModel, vehicleTrim, vehicleVin
     } = req.body || {};
     if (type && !ACCOUNT_TYPES.includes(type)) return res.status(400).json({ error: 'Invalid account type' });
 
-    let groupId, linkedAccountIds;
+    let groupId, linkedAccountIds, entityId;
     try {
         groupId = await resolveGroupId(group, req.session.userId);
         linkedAccountIds = await resolveLinkedAccountIds(linkedAccounts, req.session.userId, req.params.id);
+        entityId = await resolveEntityId(entity, req.session.userId);
     } catch (err) {
         return res.status(400).json({ error: err.message });
     }
@@ -189,6 +202,7 @@ async function update(req, res) {
     if (name !== undefined) data.name = String(name).trim();
     if (type !== undefined) data.type = type;
     if (onBudget !== undefined) data.onBudget = !!onBudget;
+    if (entityId !== undefined) data.entity = entityId;
     if (startingBalanceCents !== undefined) data.startingBalanceCents = Number(startingBalanceCents) || 0;
     if (forecastThresholdCents !== undefined) data.forecastThresholdCents = forecastThresholdCents != null && forecastThresholdCents !== '' ? Number(forecastThresholdCents) : null;
     if (forecastMaxCents !== undefined) data.forecastMaxCents = forecastMaxCents != null && forecastMaxCents !== '' ? Number(forecastMaxCents) : null;

@@ -2,13 +2,17 @@ const categories = require('../services/database/categories');
 const categoryCleanup = require('../services/database/categoryCleanup');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 
+const MAX_TAX_LINE_LENGTH = 80;
+
 function serialize(category) {
     return {
         id: category._id,
         name: category.name,
         group: category.group._id || category.group,
         sortOrder: category.sortOrder,
-        archived: category.archived
+        archived: category.archived,
+        taxLine: category.taxLine || '',
+        taxLineRental: category.taxLineRental || ''
     };
 }
 
@@ -43,6 +47,13 @@ async function update(req, res) {
     if (!ctx) return;
     const { name, group, sortOrder, archived } = req.body || {};
     const data = {};
+    for (const field of ['taxLine', 'taxLineRental']) {
+        if (req.body && req.body[field] !== undefined) {
+            const trimmed = String(req.body[field] || '').trim();
+            if (trimmed.length > MAX_TAX_LINE_LENGTH) return res.status(400).json({ error: `${field} must be ${MAX_TAX_LINE_LENGTH} characters or fewer` });
+            data[field] = trimmed;
+        }
+    }
     if (name !== undefined) data.name = String(name).trim();
     if (group !== undefined) data.group = group;
     if (sortOrder !== undefined) data.sortOrder = Number(sortOrder) || 0;

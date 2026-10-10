@@ -6,6 +6,7 @@ const rulesDb = require('../services/database/rules');
 const payeesDb = require('../services/database/payees');
 const tagsDb = require('../services/database/tags');
 const categoriesDb = require('../services/database/categories');
+const projectsDb = require('../services/database/projects');
 const categoryGroupsDb = require('../services/database/categoryGroups');
 const { applyRules } = require('../services/rules/applyRules');
 const logger = require('../utils/logger');
@@ -37,7 +38,7 @@ async function preview(req, res) {
             const match = allCategories.find(c => c.name.toLowerCase() === row.categoryName.toLowerCase());
             if (match) suggestedCategoryId = match._id;
         }
-        return { ...row, suggestedCategoryId, suggestedPayeeName: suggestion.payeeName, suggestedTagNames: suggestion.tagNames };
+        return { ...row, suggestedCategoryId, suggestedProjectId: suggestion.projectId, suggestedPayeeName: suggestion.payeeName, suggestedTagNames: suggestion.tagNames };
     }));
 
     res.json({ rows: preview, duplicateCount, errors });
@@ -119,6 +120,10 @@ async function commit(req, res) {
             }
         }
 
+        // A rule-suggested project rides along from the preview; only kept if
+        // it is one of this owner's (the client could send anything).
+        const projectId = row.projectId && await projectsDb.allOwnedBy([row.projectId], ownerId) ? row.projectId : null;
+
         await transactionsDb.create({
             owner: ownerId,
             account: accountId,
@@ -126,6 +131,7 @@ async function commit(req, res) {
             payee: payee ? payee._id : null,
             amountCents: Number(row.amountCents),
             category: categoryId,
+            project: projectId,
             cleared: 'cleared',
             tags: tags.filter(Boolean).map(t => t._id),
             notes: row.notes || '',

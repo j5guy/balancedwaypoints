@@ -5,6 +5,9 @@ const FREQUENCY_UNITS = ['days', 'weeks', 'months', 'years'];
 const splitSchema = new mongoose.Schema({
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     amountCents: { type: Number, required: true },
+    // Business mode project (models/project.js) — carried onto the
+    // transaction when the schedule posts.
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
     // Encrypted at rest (AES-256-GCM, see utils/secretCrypto.js and
     // services/database/notesCrypto.js).
     notesIv: { type: String, default: null },
@@ -36,6 +39,8 @@ const occurrenceOverrideSchema = new mongoose.Schema({
     date: { type: Date, default: null },
     amountCents: { type: Number, default: null },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
+    // Business mode project for an unsplit occurrence (see the schedule's own `project`).
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
     payee: { type: mongoose.Schema.Types.ObjectId, ref: 'Payee', default: null },
     // Same tags an occurrence posts with when this override applies — kept
     // as its own snapshot rather than always falling back to the base
@@ -54,6 +59,10 @@ const scheduleSchema = new mongoose.Schema({
     payee: { type: mongoose.Schema.Types.ObjectId, ref: 'Payee', default: null },
     amountCents: { type: Number, required: true },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
+    // Business mode: project (models/project.js) the whole amount belongs to
+    // when the schedule isn't split — each split line carries its own then,
+    // like `category` above. Copied onto the transaction when it posts.
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
     splits: { type: [splitSchema], default: [] },
     // Cleared alongside payee/category/splits for a transfer schedule (see
     // controllers/schedulesController.js) — same as models/transaction.js's

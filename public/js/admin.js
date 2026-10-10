@@ -67,6 +67,7 @@
         passwordErrorBox.hidden = true;
         passwordInput.value = '';
         passwordConfirmInput.value = '';
+        document.getElementById('reset-link-result').hidden = true;
         editOverlay.hidden = false;
         editEmailInput.focus();
     }
@@ -118,6 +119,22 @@
             passwordInput.value = '';
             passwordConfirmInput.value = '';
             closeEditModal();
+        } catch (err) {
+            passwordErrorBox.textContent = err.message || 'Something went wrong';
+            passwordErrorBox.hidden = false;
+        }
+    });
+
+    const resetLinkResult = document.getElementById('reset-link-result');
+    const resetLinkUrl = document.getElementById('reset-link-url');
+    document.getElementById('reset-link-btn').addEventListener('click', async () => {
+        if (!editingUser) return;
+        passwordErrorBox.hidden = true;
+        try {
+            const { url } = await window.BWApi.apiFetch(`/api/admin/users/${editingUser.id}/reset-link`, { method: 'POST' });
+            resetLinkUrl.value = url;
+            resetLinkResult.hidden = false;
+            resetLinkUrl.select();
         } catch (err) {
             passwordErrorBox.textContent = err.message || 'Something went wrong';
             passwordErrorBox.hidden = false;

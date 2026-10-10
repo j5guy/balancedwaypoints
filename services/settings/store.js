@@ -5,6 +5,7 @@
 // briefly unavailable (or, for tls.enabled, not up yet at boot — see
 // server.js's startServer), same rationale as loadout's equivalent store.
 const fs = require('fs');
+const databaseCopy = require('./databaseCopy');
 const path = require('path');
 
 const DATA_DIR = path.join(global.appRoot, '.data');
@@ -76,8 +77,14 @@ const save = (patch) => {
         }
     };
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(SETTINGS_PATH, JSON.stringify(next, null, 2));
+    const text = JSON.stringify(next, null, 2);
+    fs.writeFileSync(SETTINGS_PATH, text);
+    // Mirrored to the database when SETTINGS_IN_DATABASE=true (see databaseCopy.js).
+    databaseCopy.push(text);
     return next;
 };
 
-module.exports = { get, save };
+// Call once the database is connected; see databaseCopy.js for what the result means.
+const hydrate = () => databaseCopy.pull(SETTINGS_PATH);
+
+module.exports = { get, save, hydrate };

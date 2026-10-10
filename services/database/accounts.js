@@ -11,14 +11,14 @@ const { encryptNotes, decryptNotes } = require('./notesCrypto');
 // load-bearing display field, sorted/shown everywhere, not free-form memo text.
 function decorate(doc) {
     if (!doc) return doc;
-    doc.notes = decryptNotes(doc);
+    doc.notes = decryptNotes(doc, doc.owner);
     return doc;
 }
 function decorateAll(docs) { docs.forEach(decorate); return docs; }
 
-function prepareWrite({ notes, ...rest }) {
+function prepareWrite({ notes, ...rest }, ownerId = rest.owner) {
     const out = { ...rest };
-    if (notes !== undefined) Object.assign(out, encryptNotes(notes));
+    if (notes !== undefined) Object.assign(out, encryptNotes(notes, ownerId));
     return out;
 }
 
@@ -31,7 +31,7 @@ const findLinkedToSimplefin = async (connectionId, ownerId) => decorateAll(await
 // another user's account id resolves to nothing instead of ever loading it.
 const findById = async (id, ownerId) => decorate(await Account.findOne({ _id: id, owner: ownerId }).exec());
 const create = async (data) => decorate(await Account.create(prepareWrite(data)));
-const update = async (id, data, ownerId) => decorate(await Account.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data), { new: true, runValidators: true }).exec());
+const update = async (id, data, ownerId) => decorate(await Account.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec());
 
 const remove = async (id, ownerId) => {
     const inUse = await Transaction.exists({ owner: ownerId, $or: [{ account: id }, { transferAccount: id }] });

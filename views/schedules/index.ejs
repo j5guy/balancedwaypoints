@@ -38,20 +38,34 @@
             <select id="sched-autopay-from-account"><option value="">— same account —</option></select>
             <p class="form-hint">If autopay actually pulls the money from a different account of yours (e.g. a credit card autopaid out of checking), pick it here — posting this schedule will then also record the draft leaving that account, like a transfer.</p>
         </div>
-        <div class="form-row" id="sched-category-group">
+        <div id="sched-category-group">
+        <div class="form-row">
             <div class="form-group">
                 <label for="sched-payee">Payee</label>
                 <input type="text" id="sched-payee" list="sched-payee-options" placeholder="Payee name">
                 <datalist id="sched-payee-options"></datalist>
             </div>
-            <div class="form-group">
+            <div class="form-group" id="sched-category-field">
                 <label for="sched-category">Category</label>
                 <select id="sched-category"><option value="">— none —</option></select>
+            </div>
+            <div class="form-group" id="sched-project-group" hidden>
+                <label for="sched-project">Project</label>
+                <select id="sched-project"><option value="">— none —</option></select>
             </div>
             <div class="form-group">
                 <label for="sched-tags">Tags</label>
                 <input type="text" id="sched-tags" placeholder="comma, separated, tags">
             </div>
+        </div>
+        <div class="form-group" id="sched-splits-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="sched-toggle-splits-btn">Split into categories</button>
+        </div>
+        <div id="sched-splits-editor" hidden>
+            <div id="sched-splits-list"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="sched-add-split-btn">Add split line</button>
+            <p class="form-hint">Split amounts must add up to the total amount above, with the same sign (negative for money out). For a bill that covers several services, give each line its own category and project, then adjust the amounts each month.</p>
+        </div>
         </div>
         <div class="form-row" id="sched-new-category-fields" hidden>
             <div class="form-group">

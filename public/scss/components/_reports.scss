@@ -137,3 +137,23 @@
     width: 100%;
     height: 120px;
 }
+
+// Business reports page (views/business/reports.ejs).
+.page-business-reports {
+    .num { text-align: right; white-space: nowrap; }
+    .strong { font-weight: 600; }
+    .report-section td { padding-top: 14px; }
+    .report-total td { border-top: 1px solid $border; }
+}
+
+// Business invoices (views/business/invoices.ejs, invoice.ejs).
+.page-business-invoices, .page-business-invoice, .page-business-customers {
+    .num { text-align: right; white-space: nowrap; }
+    .line-desc { min-width: 220px; }
+    .line-qty, .line-price { width: 90px; }
+}
+
+.page-business {
+    .num { text-align: right; white-space: nowrap; }
+    .strong { font-weight: 600; }
+}

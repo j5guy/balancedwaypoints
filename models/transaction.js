@@ -8,6 +8,9 @@ const CLEARED_STATES = ['pending', 'cleared', 'reconciled'];
 const splitSchema = new mongoose.Schema({
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     amountCents: { type: Number, required: true },
+    // Business mode: which project this slice of the amount belongs to (see
+    // models/project.js). Null for everyone not using it.
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
     // Encrypted at rest (AES-256-GCM, see utils/secretCrypto.js and
     // services/database/notesCrypto.js) — a split's memo is as identifying
     // as the parent transaction's own notes below.
@@ -24,6 +27,10 @@ const transactionSchema = new mongoose.Schema({
     amountCents: { type: Number, required: true },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     splits: { type: [splitSchema], default: [] },
+    // Business mode: the project the whole amount belongs to. Null when the
+    // transaction is split — each split line carries its own project then,
+    // same as `category` above.
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
     cleared: { type: String, enum: CLEARED_STATES, default: 'pending' },
     tags: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }], default: [] },
     // Encrypted at rest — see splitSchema's own notesIv/notesCiphertext comment above.

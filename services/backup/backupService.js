@@ -44,7 +44,9 @@ const userFilePattern = (userId) => {
 // Excluded from every dump (no point backing up "here's when past backups
 // ran") and from every restore sweep (a restore shouldn't erase the log of
 // itself).
-const EXCLUDED_MODELS = new Set(['BackupRun']);
+// PasswordReset holds short-lived links to set a password; never worth keeping
+// in a file, and restoring an old one would resurrect a spent link.
+const EXCLUDED_MODELS = new Set(['BackupRun', 'PasswordReset']);
 
 function patternForScope(ctx) {
     return ctx.scope === 'user' ? userFilePattern(ctx.userId) : SITE_FILE_PATTERN;

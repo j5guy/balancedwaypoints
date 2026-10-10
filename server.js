@@ -17,6 +17,7 @@ const app = express();
 const { webFQDN, webPort, appName, demoMode, protocol: webProtocol } = require('./config/config');
 const tlsCerts = require('./services/settings/tlsCerts');
 const logger = require('./utils/logger');
+const ownerKeys = require('./utils/ownerKeys');
 const mongooseConnect = require('./config/mongoose');
 const sessionConfig = require('./middleware/session');
 const buildInfo = require('./utils/buildInfo');
@@ -27,6 +28,7 @@ const updateCheckScheduler = require('./services/updates/updateCheckScheduler');
 const timezoneSettings = require('./services/settings/timezone');
 const { getUpdateStatus } = require('./services/updates/checkForUpdates');
 const startSimplefinScheduler = require('./services/simplefin/simplefinScheduler');
+const startStripeScheduler = require('./services/stripe/stripeScheduler');
 const startLicenseScheduler = require('./services/licensing/scheduler');
 const logExportSettingsStore = require('./services/settings/store');
 const metricsMiddleware = require('./middleware/metrics');
@@ -40,16 +42,28 @@ const pushgatewayService = require('./services/metrics/pushgateway');
 exportTransports.configure(logExportSettingsStore.get());
 pushgatewayService.start(logExportSettingsStore.get());
 
-// Database
-mongooseConnect();
+// Database, then every person's encryption key (utils/ownerKeys.js). Jobs that
+// read encrypted data wait for both, so none runs before the keys are loaded.
+const dbReady = mongooseConnect()
+    .then(() => ownerKeys.start())
+    // With SETTINGS_IN_DATABASE=true the saved Admin > Settings come from the
+    // database (services/settings/databaseCopy.js); what was set up from the file
+    // at boot is then applied again with them.
+    .then(() => logExportSettingsStore.hydrate())
+    .then((result) => {
+        if (result !== 'restored') return;
+        exportTransports.configure(logExportSettingsStore.get());
+        pushgatewayService.start(logExportSettingsStore.get());
+    })
+    .catch((err) => logger.error('Start-up after connecting to the database failed: ' + err.message));
 
 // Background jobs (schedule auto-entry — see services/schedules/scheduler.js)
-startScheduler();
+dbReady.then(() => startScheduler());
 
 // Scheduled backups (Admin > Backups, and every user's own My Account >
 // Backups) — reloaded again whenever settings are saved, see
 // controllers/adminController.js/accountController.js.
-backupScheduler.reloadAll().catch((err) => logger.error('Initial backup scheduler load failed: ' + err.message));
+dbReady.then(() => backupScheduler.reloadAll()).catch((err) => logger.error('Initial backup scheduler load failed: ' + err.message));
 
 // Admin-set default timezone (Admin > Settings) — cached in memory since
 // every page render reads it.
@@ -62,7 +76,8 @@ updateCheckScheduler.reload().catch((err) => logger.error('Initial update check 
 
 // Optional bank sync (My Account > Bank Sync) — no-op for anyone who hasn't
 // connected a SimpleFIN bridge, see services/simplefin/.
-startSimplefinScheduler();
+dbReady.then(() => startSimplefinScheduler());
+dbReady.then(() => startStripeScheduler());
 
 // Re-validates the existing key at boot, then re-checks daily — see
 // services/licensing/gate.js. A fresh install with no key stays gated at
@@ -82,7 +97,16 @@ if (demoMode) {
 // View engine
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-app.set('trust proxy', true);
+// TRUST_PROXY: how many proxies sit in front (a number), or leave unset to
+// trust the forwarded address as before. A hosted build sets the number so
+// visitors can't fake their address to get around the per-IP limits.
+const trustProxyEnv = process.env.TRUST_PROXY;
+app.set('trust proxy', trustProxyEnv && /^\d+$/.test(trustProxyEnv) ? parseInt(trustProxyEnv, 10) : true);
+
+// Answers anything that must come before the session, body parsing and the
+// routes — see middleware/requestContext.js (empty unless a hosted build
+// replaces it).
+app.use(require('./middleware/requestContext'));
 
 // Security headers. CSP is nonce-based: no inline scripts, no eval.
 app.use((req, res, next) => {
@@ -179,6 +203,10 @@ app.use((req, res, next) => {
 const { accessGate } = require('./middleware/accessGate');
 app.use(accessGate);
 
+// Business-mode flags for views and routes (needs the session, so after it).
+const { attachBusiness } = require('./middleware/business');
+app.use(attachBusiness);
+
 // Routes
 const { doubleCsrfProtection } = require('./middleware/csrf');
 const { apiBaselineLimiter } = require('./middleware/rateLimit');
@@ -204,6 +232,12 @@ const importsApiRoutes = require('./routes/api/imports');
 const reportsApiRoutes = require('./routes/api/reports');
 const adminApiRoutes = require('./routes/api/admin');
 const simplefinApiRoutes = require('./routes/api/simplefin');
+const projectsApiRoutes = require('./routes/api/projects');
+const businessApiRoutes = require('./routes/api/business');
+const entitiesApiRoutes = require('./routes/api/entities');
+const customersApiRoutes = require('./routes/api/customers');
+const invoicesApiRoutes = require('./routes/api/invoices');
+const stripeApiRoutes = require('./routes/api/stripe');
 
 const apiRouter = express.Router();
 apiRouter.use(apiBaselineLimiter);
@@ -225,6 +259,12 @@ apiRouter.use('/imports', importsApiRoutes);
 apiRouter.use('/reports', reportsApiRoutes);
 apiRouter.use('/admin', adminApiRoutes);
 apiRouter.use('/simplefin', simplefinApiRoutes);
+apiRouter.use('/projects', projectsApiRoutes);
+apiRouter.use('/business', businessApiRoutes);
+apiRouter.use('/entities', entitiesApiRoutes);
+apiRouter.use('/customers', customersApiRoutes);
+apiRouter.use('/invoices', invoicesApiRoutes);
+apiRouter.use('/stripe', stripeApiRoutes);
 apiRouter.use('/license', licenseApiRoutes);
 
 app.use('/license', licensePagesRoutes);

@@ -1,0 +1,64 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-business-reports">
+    <div class="page-header">
+        <h1>Business reports</h1>
+    </div>
+    <p><a href="/business">&larr; Business</a></p>
+    <div id="reports-error" class="form-error" hidden></div>
+    <p class="form-hint">Covers only the accounts assigned to the chosen entity (<a href="/business/setup">Business setup</a>). Transfers between your accounts are left out. Amounts follow the date each transaction is dated (cash basis).</p>
+
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="report-entity">Entity</label>
+                <select id="report-entity"></select>
+            </div>
+            <div class="form-group">
+                <label for="report-from">From</label>
+                <input type="date" id="report-from">
+            </div>
+            <div class="form-group">
+                <label for="report-to">To</label>
+                <input type="date" id="report-to">
+            </div>
+            <div class="form-group">
+                <label for="report-group-by">Profit &amp; loss by</label>
+                <select id="report-group-by">
+                    <option value="month">Month</option>
+                    <option value="quarter">Quarter</option>
+                    <option value="year">Year</option>
+                </select>
+            </div>
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="run-reports-btn">Run</button>
+            <a href="#" class="btn btn-secondary" id="download-csv-link">Download CSV for your accountant</a>
+        </div>
+    </div>
+
+    <h2>Profit &amp; loss</h2>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead id="pl-thead"></thead>
+            <tbody id="pl-tbody"></tbody>
+        </table>
+    </div>
+
+    <h2>By project</h2>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Project</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Net</th></tr></thead>
+            <tbody id="project-tbody"></tbody>
+        </table>
+    </div>
+
+    <h2>Tax lines</h2>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Tax line</th><th>Categories</th><th class="num">Total</th></tr></thead>
+            <tbody id="tax-tbody"></tbody>
+        </table>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/businessReports.js'] }) %>

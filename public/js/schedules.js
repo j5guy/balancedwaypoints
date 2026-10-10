@@ -8,6 +8,10 @@
     let categoryGroups = [];
     let payees = [];
     let tags = [];
+    // Business mode (views/components/head.ejs): adds Project pickers, on the
+    // schedule and on each split line.
+    const businessEnabled = !!document.querySelector('meta[name="bw-business"]');
+    let projects = [];
     let preferences = { badgeColors: { scheduled: null, due: null, autopay: null } };
     let editingId = null;
     let ownerSwitcher = { forOwnerId: () => null };
@@ -81,6 +85,72 @@
             '<option value="__new__">+ Create new category…</option>';
     }
 
+    // Active projects, plus `selectedId` if it has since been archived (so
+    // editing an old schedule doesn't silently drop it).
+    function projectOptionsHtml(selectedId) {
+        return '<option value="">— none —</option>' + projects
+            .filter(p => !p.archived || p.id === selectedId)
+            .map(p => `<option value="${p.id}">${p.name}${p.archived ? ' (archived)' : ''}</option>`).join('');
+    }
+
+    // ── Splits editor ──────────────────────────────────────────────
+    // Same idea as the register's (public/js/register.js): a recurring bill
+    // that covers several things (hosting, split per service) is one
+    // schedule with a line per category/project. With business mode off there
+    // is no project picker, so a line's existing project rides along in
+    // dataset.project and is sent back unchanged.
+    function splitRow(categoryId, amountCents, notes, projectId) {
+        const div = document.createElement('div');
+        div.className = 'split-row';
+        div.dataset.project = projectId || '';
+        div.innerHTML = `
+            <select class="split-category"><option value="">— none —</option>${categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
+            ${businessEnabled ? `<select class="split-project" title="Project">${projectOptionsHtml(projectId)}</select>` : ''}
+            <input type="number" class="split-amount" step="0.01" placeholder="0.00">
+            <input type="text" class="split-notes" placeholder="Notes">
+            <button type="button" class="btn btn-danger btn-sm" data-remove-split>&times;</button>
+        `;
+        if (categoryId) div.querySelector('.split-category').value = categoryId;
+        if (businessEnabled && projectId) div.querySelector('.split-project').value = projectId;
+        if (amountCents !== undefined) div.querySelector('.split-amount').value = (amountCents / 100).toFixed(2);
+        if (notes) div.querySelector('.split-notes').value = notes;
+        div.querySelector('[data-remove-split]').addEventListener('click', () => div.remove());
+        return div;
+    }
+
+    // While split, the schedule's single category/project pickers don't apply.
+    function setSplitMode(on) {
+        document.getElementById('sched-splits-editor').hidden = !on;
+        document.getElementById('sched-category-field').hidden = on;
+        document.getElementById('sched-project-group').hidden = on || !businessEnabled;
+        document.getElementById('sched-new-category-fields').hidden = true;
+        document.getElementById('sched-toggle-splits-btn').textContent = on ? 'Remove the split' : 'Split into categories';
+        if (!on) document.getElementById('sched-splits-list').innerHTML = '';
+    }
+    const isSplitMode = () => !document.getElementById('sched-splits-editor').hidden;
+
+    function readSplits() {
+        return [...document.querySelectorAll('#sched-splits-list .split-row')].map(row => ({
+            category: row.querySelector('.split-category').value,
+            project: (businessEnabled ? row.querySelector('.split-project').value : row.dataset.project) || null,
+            amountCents: window.BWMoney.toCents(row.querySelector('.split-amount').value || 0),
+            notes: row.querySelector('.split-notes').value
+        })).filter(s => s.category);
+    }
+
+    document.getElementById('sched-toggle-splits-btn').addEventListener('click', () => {
+        const turningOn = !isSplitMode();
+        setSplitMode(turningOn);
+        if (turningOn) {
+            const list = document.getElementById('sched-splits-list');
+            list.appendChild(splitRow());
+            list.appendChild(splitRow());
+        }
+    });
+    document.getElementById('sched-add-split-btn').addEventListener('click', () => {
+        document.getElementById('sched-splits-list').appendChild(splitRow());
+    });
+
     // Human-readable "Repeats" text for all three recurrence kinds — shared
     // by row()'s table cell and matchesFilters' live filter below, so what
     // you type against always matches what's actually displayed.
@@ -120,7 +190,7 @@
         // across both columns instead, same "Transfer" idea the register's
         // own transactionRow() uses for posted transfers.
         const payeeCell = schedule.transferAccount ? `→ ${schedule.transferAccount.name}` : (schedule.payee ? schedule.payee.name : '');
-        const categoryCell = schedule.transferAccount ? 'Transfer' : (schedule.category ? schedule.category.name : '');
+        const categoryCell = schedule.transferAccount ? 'Transfer' : (schedule.category ? schedule.category.name : (schedule.splits && schedule.splits.length ? 'Split' : ''));
         const autopayTitle = schedule.autopayFromAccount ? `Autopay — drafted from ${schedule.autopayFromAccount.name}` : 'Autopay';
         const badgeColors = preferences.badgeColors || {};
         const dueSoonStyle = window.BWBadgeColor.badgeStyle(badgeColors.due);
@@ -217,6 +287,11 @@
             tags = tagsRes.tags;
             document.getElementById('sched-account').innerHTML = accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
             populateCategoryOptions();
+            if (businessEnabled) {
+                projects = (await window.BWApi.apiFetch(`/api/projects${forQuery()}${forQuery() ? '&' : '?'}includeArchived=true`)).projects;
+                document.getElementById('sched-project').innerHTML = projectOptionsHtml();
+                document.getElementById('sched-project-group').hidden = isSplitMode();
+            }
             document.getElementById('sched-new-category-group-select').innerHTML =
                 '<option value="">— pick a group —</option>' + categoryGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
             document.getElementById('sched-payee-options').innerHTML = payees.map(p => `<option value="${p.name}">`).join('');
@@ -364,6 +439,17 @@
         document.getElementById('sched-payee').value = schedule.payee ? schedule.payee.name : '';
         document.getElementById('sched-category').value = schedule.category ? schedule.category.id : '';
         document.getElementById('sched-new-category-fields').hidden = true;
+        if (businessEnabled) {
+            const projectId = schedule.project ? schedule.project.id : '';
+            document.getElementById('sched-project').innerHTML = projectOptionsHtml(projectId);
+            document.getElementById('sched-project').value = projectId;
+        }
+        const hasSplits = !!(schedule.splits && schedule.splits.length) && !schedule.transferAccount;
+        setSplitMode(hasSplits);
+        if (hasSplits) {
+            const list = document.getElementById('sched-splits-list');
+            schedule.splits.forEach(s => list.appendChild(splitRow(s.category, s.amountCents, s.notes, s.project)));
+        }
         document.getElementById('sched-tags').value = (schedule.tags || []).map(tag => tag.name).join(', ');
         document.getElementById('sched-next-date').value = window.BWDate.toDateInputValue(schedule.nextDate);
         document.getElementById('sched-end-date').value = schedule.endDate ? window.BWDate.toDateInputValue(schedule.endDate) : '';
@@ -394,6 +480,11 @@
         document.getElementById('sched-payee').value = '';
         document.getElementById('sched-category').value = '';
         document.getElementById('sched-new-category-fields').hidden = true;
+        if (businessEnabled) {
+            document.getElementById('sched-project').innerHTML = projectOptionsHtml();
+            document.getElementById('sched-project').value = '';
+        }
+        setSplitMode(false);
         document.getElementById('sched-tags').value = '';
         document.getElementById('sched-new-category-name').value = '';
         document.getElementById('sched-new-category-group-select').value = '';
@@ -489,7 +580,16 @@
             } else {
                 body.transferAccount = null;
                 body.payee = await resolvePayee(document.getElementById('sched-payee').value.trim());
-                body.category = await resolveCategorySelection();
+                if (isSplitMode()) {
+                    body.splits = readSplits();
+                    if (!body.splits.length) throw new Error('Add at least one split line with a category, or remove the split');
+                    body.category = null;
+                } else {
+                    body.splits = [];
+                    body.category = await resolveCategorySelection();
+                    // Only in business mode — omitted otherwise so an existing project is left alone.
+                    if (businessEnabled) body.project = document.getElementById('sched-project').value || null;
+                }
                 body.tags = await resolveTags(document.getElementById('sched-tags').value);
                 body.autopayFromAccount = body.autopay ? (document.getElementById('sched-autopay-from-account').value || null) : null;
             }

@@ -96,5 +96,15 @@
             </table>
         </div>
     </div>
+
+    <div class="card">
+        <h4>Download my data</h4>
+        <p class="muted">
+            Everything you own as one readable file (JSON): accounts, transactions with their notes, categories,
+            budgets, payees, tags, rules and schedules. Unlike a backup it isn't meant to be restored here; it's
+            your copy to keep or move elsewhere. Bank-sync connection links and passwords are not included.
+        </p>
+        <a class="btn btn-secondary" href="/api/account/export" download>Download my data</a>
+    </div>
 </main>
 <%- include('../components/footer', { pageScripts: ['/js/backupPanel.js', '/js/accountBackups.js'] }) %>

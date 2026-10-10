@@ -20,7 +20,7 @@ function buildTransporterOptions({ host, port, secure, user, pass }) {
 function resolveUserSmtp(user) {
     const smtp = user.smtp || {};
     if (!smtp.host || !smtp.user) return null;
-    const pass = decrypt({ iv: smtp.passIv, ciphertext: smtp.passCiphertext });
+    const pass = decrypt({ iv: smtp.passIv, ciphertext: smtp.passCiphertext }, user._id);
     if (!pass) return null;
     return { host: smtp.host, port: smtp.port, secure: smtp.secure, user: smtp.user, from: smtp.from, pass };
 }
@@ -29,9 +29,11 @@ function resolveUserSmtp(user) {
 // (falling back to their login email if that's unset). No-ops (logging why)
 // if either is missing — callers (the notification jobs) just skip a user
 // silently rather than treating this as an error.
-async function sendMailAsUser(user, { subject, html }) {
+// `to` overrides that recipient for messages that must go to the login address
+// itself (password reset), not the notification address.
+async function sendMailAsUser(user, { subject, html, to: toOverride }) {
     const cfg = resolveUserSmtp(user);
-    const to = user.notifyEmail || user.email;
+    const to = toOverride || user.notifyEmail || user.email;
     if (!cfg) {
         logger.info(`Email skipped for ${user.email} (no SMTP configured): subject="${subject}"`);
         return false;

@@ -71,6 +71,13 @@ duplicates (each entry keeps its Stripe id as its imported id), and the Stripe a
 balance. USD only for now: other currencies are skipped with a warning. Because Stripe becomes a business account, its
 charges also show up as deposits you can match to an invoice payment. Needs no extra package (plain HTTPS to api.stripe.com).
 
+New: What's new page at /whats-new (linked from the footer, next to the version number), a plain-language
+version of these notes for users: highlights for the latest three releases, then notes for each. It is
+behind the license gate like the rest of the app but needs no login. The content lives in
+config/whatsNew.js (a .js file because .dockerignore drops *.md) and is mirrored on the marketing site at
+/products/balancedwaypoints/updates (allthewaypoints/astro/src/content/releases). Add an entry to both
+whenever a release has something users would notice.
+
 Not in this release: creating the deposit transaction from an invoice payment, recurring invoices, sales tax, vendor bills,
 receipt attachments, depreciation or security-deposit tracking for
 rentals, and splitting one transaction across entities.

@@ -11,6 +11,76 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v0.27.0',
+        highlights: [
+            'Business mode (paid add-on): entities, projects, customers, invoices, Stripe sync and business reports',
+            'Track income and spending by project, including per-line projects on split transactions and schedules',
+            'Invoices you can email, print or save as PDF, with payments matched to deposits already in your register',
+            'Import Stripe charges, fees, refunds and payouts automatically'
+        ],
+        notes: [
+            {
+                title: 'New: Business mode, a paid add-on',
+                text: 'When your license includes the Business add-on, My Account → General shows a "Business mode" switch that adds a Business section to the menu. Without the add-on the switch is greyed out and nothing else changes. Admin → License shows whether Business mode is covered, has a "Refresh license" button, and a button to buy the add-on onto your existing key.'
+            },
+            {
+                title: 'Setup: entities and tax lines',
+                text: 'Create entities (a company or a rental property) and assign each account to at most one. This is a label only and does not change balances or your envelope budget. Categories are shared by all entities and can carry optional tax lines, one for businesses and one for rentals (the setup page suggests common Schedule C and Schedule E lines).'
+            },
+            {
+                title: 'Projects',
+                text: 'A project is a product, client, service or rental unit to attribute income and spending to. The transaction form has a Project picker, and every line of a split has its own, so one bill can be broken out per service. Rules can set a project ("Set project to"), and schedules can now be split into categories with a project per line, so a monthly bill covering several services can be one schedule. Previously a split schedule could not be created from the Schedules page at all.'
+            },
+            {
+                title: 'Business reports',
+                text: 'Run reports for one entity or all together: profit & loss by month, quarter or year with per-category rows, income, expense and net by project, totals per tax line, and a CSV download with one row per split line for your accountant. Cash basis, by transaction date, transfers excluded.'
+            },
+            {
+                title: 'Customers and invoices',
+                text: 'Keep a customer list and create invoices with line items (each can carry a category and project). Mark them sent, email them through your own mail server, or print or save them as PDF. Invoices are numbered INV-0001 and up, and move through draft, sent, partly paid, overdue, paid or void. "Duplicate" makes a new draft from an existing invoice. Recording a payment lets you link the deposit it arrived as; it never creates, edits or deletes a register transaction, so no balance changes. Customer details, notes and line descriptions are encrypted at rest.'
+            },
+            {
+                title: 'Stripe sync',
+                text: 'Connect Stripe with a read-only restricted key and Balanced imports your balance activity every 4 hours (or on demand with "Sync now") into an account that mirrors your Stripe balance. Each charge is income at its full amount, Stripe\'s fee is a separate expense, refunds and disputes are negative entries, and every payout becomes a transfer to your bank account so deposits aren\'t counted twice. USD only for now.'
+            },
+            {
+                title: 'Not in this release',
+                text: 'Creating a deposit transaction from an invoice payment, recurring invoices, sales tax, vendor bills, receipt attachments, depreciation and security-deposit tracking, and splitting one transaction across entities.'
+            }
+        ]
+    },
+    {
+        version: 'v0.26.0',
+        highlights: [
+            '"Forgot your password?" on the login page, with a one-time emailed reset link',
+            'Download my data: a readable JSON copy of everything you own',
+            'Each person\'s data is now encrypted under their own key',
+            'Fixed: deleting a user now removes all of their data'
+        ],
+        notes: [
+            {
+                title: 'New: password reset',
+                text: 'The login page has a "Forgot your password?" link. The emailed link works once and expires after an hour. It is sent through an optional site mail server (Admin → Mail Server, with a test-email button) or, failing that, the person\'s own mail server from My Account. With neither, an admin can generate a one-time reset link under Admin → Users to hand over. LDAP accounts are not affected.'
+            },
+            {
+                title: 'New: Download my data',
+                text: 'My Account → Backups → Download my data gives a readable JSON copy of everything you own: transactions with notes, accounts, categories, budgets, payees, tags, rules and schedules.'
+            },
+            {
+                title: 'Per-user encryption',
+                text: 'Each person\'s data is now encrypted under a key of their own instead of one key shared by everyone. Upgrading needs no action: existing data keeps working and new writes use the new keys. Admins can convert existing data with a migration script (see the Installation Guide, "Data at rest"). Your session secret is still required and still must be backed up.'
+            },
+            {
+                title: 'Fixed: deleting a user',
+                text: 'Deleting a user from Admin → Users now also deletes their accounts, transactions, budgets, payees, tags, rules, schedules, bank-sync connections and shares. Before, only the login was removed and the rest was left behind unreachable.'
+            },
+            {
+                title: 'For admins',
+                text: 'An optional SETTINGS_IN_DATABASE=true setting keeps a copy of saved Admin → Settings in MongoDB for hosts whose disk is replaced on every deploy (off by default). The container now also fixes ownership of the settings directory so it can be a mounted disk or volume, and there is a new optional TRUST_PROXY setting for installs behind a reverse proxy.'
+            }
+        ]
+    },
+    {
         version: 'v0.25.0b',
         highlights: [
             'Set your own timezone, so "today" and your weekly summary email match where you actually live',

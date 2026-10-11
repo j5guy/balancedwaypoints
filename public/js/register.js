@@ -1784,6 +1784,21 @@
         document.getElementById('txn-category-group').hidden = e.target.checked;
     });
 
+    // "From" flips which side this register is: money comes INTO this account
+    // from the one picked, and the matching entry is made in that account.
+    function transferDirection() {
+        return document.getElementById('txn-transfer-direction').value === 'from' ? 'from' : 'to';
+    }
+
+    function updateTransferDirectionLabels() {
+        const from = transferDirection() === 'from';
+        document.getElementById('txn-transfer-account-label').textContent = from ? 'Transfer from' : 'Transfer to';
+        document.getElementById('txn-transfer-hint').textContent = from
+            ? 'Money comes into this account from the other one, and is entered there automatically.'
+            : 'Money leaves this account and is entered in the other one automatically.';
+    }
+    document.getElementById('txn-transfer-direction').addEventListener('change', updateTransferDirectionLabels);
+
     function readSplits() {
         return [...document.querySelectorAll('#splits-list .split-row')].map(row => ({
             category: row.querySelector('.split-category').value,
@@ -1871,6 +1886,8 @@
             document.getElementById('txn-is-transfer').checked = false;
             const otherAccount = accounts.find(a => a.id === t.transferAccount);
             document.getElementById('txn-transfer-to-value').value = otherAccount ? otherAccount.name : 'another account';
+            // The leg being edited decides the wording: money in = "from", out = "to".
+            document.getElementById('txn-transfer-to-label').textContent = t.amountCents > 0 ? 'Transfers from' : 'Transfers to';
             document.getElementById('txn-transfer-to-display').hidden = false;
             document.getElementById('txn-payee-group').hidden = true;
             document.getElementById('txn-category-group').hidden = true;
@@ -1989,6 +2006,8 @@
         document.getElementById('txn-is-transfer').checked = false;
         document.getElementById('txn-is-transfer').parentElement.hidden = false;
         document.getElementById('txn-transfer-group').hidden = true;
+        document.getElementById('txn-transfer-direction').value = 'to';
+        updateTransferDirectionLabels();
         document.getElementById('txn-category-group').hidden = false;
         document.getElementById('splits-editor').hidden = true;
         document.getElementById('splits-list').innerHTML = '';
@@ -2072,7 +2091,7 @@
     function oneOffScheduleBody(entry, label) {
         return {
             name: label || 'One-time transaction',
-            account: accountId,
+            account: entry.account || accountId,
             amountCents: entry.amountCents,
             nextDate: entry.date,
             endDate: entry.date,
@@ -2105,17 +2124,22 @@
 
         try {
             if (document.getElementById('txn-is-transfer').checked && !editingId && isFutureDate(date) && !ASSET_TYPES.includes(accountType)) {
+                // A schedule's account is the money's SOURCE, so a "from" transfer
+                // is saved on the other account, pointing at this one.
+                const otherAccount = document.getElementById('txn-transfer-account').value;
+                const incoming = transferDirection() === 'from';
                 await saveOneOffSchedule({
                     date, amountCents: Math.abs(amountCents),
-                    transferAccount: document.getElementById('txn-transfer-account').value,
+                    account: incoming ? otherAccount : accountId,
+                    transferAccount: incoming ? accountId : otherAccount,
                     notes: document.getElementById('txn-notes').value
                 }, 'One-time transfer');
             } else if (document.getElementById('txn-is-transfer').checked && !editingId) {
                 await window.BWApi.apiFetch('/api/transactions/transfer', {
                     method: 'POST',
                     body: {
-                        fromAccount: accountId,
-                        toAccount: document.getElementById('txn-transfer-account').value,
+                        fromAccount: transferDirection() === 'from' ? document.getElementById('txn-transfer-account').value : accountId,
+                        toAccount: transferDirection() === 'from' ? accountId : document.getElementById('txn-transfer-account').value,
                         date, amountCents,
                         notes: document.getElementById('txn-notes').value
                     }

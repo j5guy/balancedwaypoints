@@ -3,6 +3,7 @@
         Balanced Waypoints
         <span class="muted">v<%= locals.buildInfo ? buildInfo.version : '' %><%= (locals.buildInfo && buildInfo.commit) ? ' (' + buildInfo.commit + ')' : '' %></span>
         <a href="/whats-new">What's new</a>
+        <% if (locals.discordInviteUrl) { %><a href="<%= discordInviteUrl %>" target="_blank" rel="noopener noreferrer">Discord</a><% } %>
         <% if (locals.updateStatus && updateStatus.updateAvailable) { %>
         <a href="#" class="update-available-link" id="update-available-link">Update Available! (v<%= updateStatus.latestVersion %>)</a>
         <% } %>

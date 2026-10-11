@@ -67,6 +67,7 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/j5guy/balancedwaypoints/releases" \
               -d "{\"tag_name\":\"$TAG\",\"target_commitish\":\"master\",\"name\":\"$TAG\",\"generate_release_notes\":true}"
+            echo "NEW_RELEASE=true" >> "$GITHUB_ENV"
           fi
 
       - name: Create Gitea Release
@@ -138,6 +139,16 @@ jobs:
             -t "${{ env.GHCR_IMAGE }}:${{ env.VERSION }}" \
             --push \
             .
+        working-directory: ${{ env.WEB_DIR }}
+
+      # Announce a NEW release in Discord (set DISCORD_WEBHOOK_URL as a repo secret;
+      # skipped when unset or when this version was already released). Never fails the deploy.
+      - name: Announce release on Discord
+        if: env.NEW_RELEASE == 'true'
+        continue-on-error: true
+        run: node scripts/announceRelease.js
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         working-directory: ${{ env.WEB_DIR }}
 
       - name: Log out of registries

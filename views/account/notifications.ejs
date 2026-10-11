@@ -10,7 +10,8 @@
     <div class="card">
         <p class="muted">
             Schedule alerts (turned on per-schedule) and the weekly summary below are sent through
-            your own mail server — nothing goes out until you set one up on the Mail server page.
+            your own mail server if you've set one up on the Mail server page, otherwise through the
+            site's mail server if your admin has configured one. If neither exists, nothing goes out.
         </p>
         <div class="form-group">
             <label for="notify-email">Send notifications to</label>
@@ -18,13 +19,23 @@
             <p class="form-hint">Defaults to your login email for a local account. LDAP accounts have no
             guaranteed email from the directory, so set this yourself.</p>
         </div>
+        <div class="form-group">
+            <label for="app-base-url">Link address in emails</label>
+            <input type="url" id="app-base-url" placeholder="https://budget.example.com" autocomplete="off">
+            <p class="form-hint">Where the buttons and links in your emails take you. Leave blank to use
+            the server's default (<span id="app-url-default"></span>). Set it to whatever you type to open
+            Balanced, e.g. <code>https://budget.example.com</code> or <code>http://192.168.1.50:5570</code>.</p>
+        </div>
         <div class="checkbox-row form-group">
             <input type="checkbox" id="weekly-report-email">
             <label for="weekly-report-email">Email me a weekly summary (spending by category, account balances)</label>
         </div>
         <div class="btn-row">
             <button type="button" class="btn btn-primary" id="save-notifications-btn">Save</button>
+            <button type="button" class="btn btn-secondary" id="test-weekly-btn">Send test weekly summary</button>
         </div>
+        <p class="form-hint">The test sends this week's real summary right now, to the address above (save
+        first if you just changed it or the link address), whether or not the weekly email is turned on.</p>
     </div>
 </main>
 <%- include('../components/footer', { pageScripts: ['/js/accountNotifications.js'] }) %>

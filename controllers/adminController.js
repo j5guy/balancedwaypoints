@@ -16,7 +16,8 @@ const pushgatewayService = require('../services/metrics/pushgateway');
 const userData = require('../services/database/userData');
 const systemMailer = require('../services/mail/systemMailer');
 const passwordResetsDb = require('../services/database/passwordResets');
-const { webFQDN, webPort, appBaseUrl } = require('../config/config');
+const { webFQDN, webPort } = require('../config/config');
+const appUrl = require('../services/settings/appUrl');
 const logger = require('../utils/logger');
 const { isValidTimezone, listTimezones } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
@@ -126,7 +127,8 @@ async function createResetLink(req, res) {
     }
     const token = await passwordResetsDb.issue(target._id, 'admin');
     logger.info(`Password reset link generated for ${target.email} by ${req.session.email}`);
-    res.json({ url: `${appBaseUrl}/auth/reset-password?token=${token}`, expiresInMinutes: passwordResetsDb.TOKEN_TTL_MS / 60000 });
+    const baseUrl = appUrl.resolveBaseUrl(target.preferences && target.preferences.appBaseUrl);
+    res.json({ url: `${baseUrl}/auth/reset-password?token=${token}`, expiresInMinutes: passwordResetsDb.TOKEN_TTL_MS / 60000 });
 }
 
 
@@ -423,6 +425,26 @@ async function updateUpdateCheckSettings(req, res) {
     res.json(settings);
 }
 
+// Address links in emails point at (Admin > Settings). A person can still
+// override it under My Account > Email notifications; see
+// services/settings/appUrl.js.
+function getAppUrlSettings(req, res) {
+    res.json({
+        appBaseUrl: appUrl.getAdminUrl(),
+        envAppBaseUrl: appUrl.getEnvUrl(),
+        effective: appUrl.getDefaultUrl()
+    });
+}
+
+async function updateAppUrlSettings(req, res) {
+    const cleaned = appUrl.normalize((req.body || {}).appBaseUrl);
+    if (cleaned === null) return res.status(400).json({ error: 'Must be a full web address like https://budget.example.com' });
+    await settingsDb.setAppBaseUrlSetting(cleaned || null);
+    await appUrl.reload();
+    logger.info(`Email link address set to ${cleaned || '(environment default)'} by ${req.session.email}`);
+    getAppUrlSettings(req, res);
+}
+
 // Instance-default timezone (Admin > Settings). Users can still override it
 // under My Account > General; see services/settings/timezone.js.
 function getTimezoneSettings(req, res) {
@@ -565,5 +587,6 @@ module.exports = {
     getMetricsSettings, updateMetricsSettings, updatePushgatewaySettings,
     enableTls, disableTls,
     getUpdatesStatus, runUpdateCheck, getUpdateCheckSettings, updateUpdateCheckSettings,
-    getTimezoneSettings, updateTimezoneSettings
+    getTimezoneSettings, updateTimezoneSettings,
+    getAppUrlSettings, updateAppUrlSettings
 };

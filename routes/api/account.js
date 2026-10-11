@@ -11,6 +11,8 @@ router.put('/smtp', accountController.updateSmtp);
 router.delete('/smtp', accountController.clearSmtp);
 router.post('/smtp/test', accountController.testSmtp);
 
+router.post('/weekly-report/test', accountController.sendTestWeeklyReport);
+
 router.get('/export', accountController.exportData);
 
 router.post('/api-key', accountController.generateApiKeyForAccount);

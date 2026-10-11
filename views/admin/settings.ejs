@@ -43,6 +43,26 @@
     </div>
 
     <div class="card">
+        <h3>Email link address</h3>
+        <p class="muted">
+            The address links in emails point at (weekly summary, schedule reminders, backup alerts, password
+            resets). Set it to what people type to reach Balanced, e.g. <code>https://budget.example.com</code>
+            or <code>http://192.168.1.50:5570</code>. Leave blank to use the environment default
+            (<code id="app-url-env-value"></code>). Anyone can still set their own under My Account &rarr;
+            Email notifications.
+        </p>
+        <div id="app-url-error" class="form-error" hidden></div>
+        <div id="app-url-success" class="form-success" hidden></div>
+        <div class="form-group">
+            <label for="app-base-url">Link address</label>
+            <input type="url" id="app-base-url" placeholder="https://budget.example.com" autocomplete="off">
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="save-app-url-btn">Save</button>
+        </div>
+    </div>
+
+    <div class="card">
         <h3>Default timezone</h3>
         <p class="muted">
             Used for everyone who hasn't picked their own under My Account &rarr; General. Leave on

@@ -7,10 +7,12 @@
     <div id="mail-error" class="form-error" hidden></div>
     <div id="mail-success" class="form-success" hidden></div>
     <p class="muted">
-        This site's own outgoing mail server. It is used only for messages that don't belong to one
-        person, such as <strong>password-reset links</strong>. Schedule reminders and weekly summaries
-        still go out through each person's own server (My Account &gt; Mail Server). Leave this empty and
-        a forgotten password is recovered by an admin generating a one-time link under Admin &gt; Users.
+        This site's own outgoing mail server. It sends <strong>password-reset links</strong>, and it is
+        the fallback for schedule reminders, weekly summaries and backup alerts for anyone who hasn't set
+        up their own server (My Account &gt; Mail Server) — a person's own server always wins, and invoices
+        always go through the sender's own. Leave this empty and a forgotten password is recovered by an
+        admin generating a one-time link under Admin &gt; Users, and people without their own server get
+        no notification emails.
     </p>
     <p class="form-hint" id="mail-env-note" hidden>
         These settings come from environment variables (<code>SMTP_*</code>) on this install, so they

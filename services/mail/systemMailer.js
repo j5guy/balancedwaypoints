@@ -1,7 +1,9 @@
 // The instance's own outgoing mail server — optional, and separate from the
 // per-user servers in userMailer.js. It exists for messages that don't belong
-// to one person's mail account (today: password-reset links). Reminders and
-// summaries never use it, they keep going out through each person's own server.
+// to one person's mail account (password-reset links), and as the fallback for
+// notifications (reminders, weekly summary, backup alerts) when the recipient
+// hasn't set up their own server — see userMailer.js's allowSystem option.
+// A person's own server always wins; invoices never use this one.
 //
 // Where the settings come from, first that applies:
 //  1. Environment (SMTP_HOST + MAIL_FROM, plus SMTP_PORT/SMTP_USER/SMTP_PASS/
@@ -47,16 +49,22 @@ async function isConfigured() {
     return !!(await resolve());
 }
 
-async function sendSystemMail({ to, subject, html }) {
+async function sendSystemMail(message) {
+    return (await sendSystemMailDetailed(message)).ok;
+}
+
+// Same, but says why it failed: { ok, reason }. reason is null when no system
+// mail server is configured at all.
+async function sendSystemMailDetailed({ to, subject, html }) {
     const cfg = await resolve();
-    if (!cfg) return false;
+    if (!cfg) return { ok: false, reason: null };
     const transporter = nodemailer.createTransport(transportOptions(cfg));
     try {
         await transporter.sendMail({ from: cfg.from, to, subject, html });
-        return true;
+        return { ok: true };
     } catch (err) {
         logger.error(`System mail to ${to} failed: ${err.message}`);
-        return false;
+        return { ok: false, reason: err.message };
     } finally {
         transporter.close();
     }
@@ -82,4 +90,4 @@ async function sendTest(cfg, to) {
     }
 }
 
-module.exports = { resolve, isConfigured, sendSystemMail, sendTest };
+module.exports = { resolve, isConfigured, sendSystemMail, sendSystemMailDetailed, sendTest };

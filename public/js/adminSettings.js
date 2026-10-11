@@ -102,6 +102,29 @@
         }
     });
 
+    // ── Email link address ──
+    const appUrlErrorBox = document.getElementById('app-url-error');
+    const appUrlSuccessBox = document.getElementById('app-url-success');
+    const appUrlInput = document.getElementById('app-base-url');
+
+    function applyAppUrlSettings(s) {
+        document.getElementById('app-url-env-value').textContent = s.envAppBaseUrl;
+        appUrlInput.value = s.appBaseUrl || '';
+    }
+
+    document.getElementById('save-app-url-btn').addEventListener('click', async () => {
+        try {
+            const s = await window.BWApi.apiFetch('/api/admin/settings/app-url', {
+                method: 'PUT',
+                body: { appBaseUrl: appUrlInput.value.trim() }
+            });
+            applyAppUrlSettings(s);
+            showSuccess(appUrlErrorBox, appUrlSuccessBox, `Email links now point at ${s.effective}.`);
+        } catch (err) {
+            showError(appUrlErrorBox, appUrlSuccessBox, err);
+        }
+    });
+
     // ── Default timezone ──
     const timezoneErrorBox = document.getElementById('timezone-error');
     const timezoneSuccessBox = document.getElementById('timezone-success');
@@ -139,6 +162,11 @@
     });
 
     async function load() {
+        try {
+            applyAppUrlSettings(await window.BWApi.apiFetch('/api/admin/settings/app-url'));
+        } catch (err) {
+            showError(appUrlErrorBox, appUrlSuccessBox, err);
+        }
         try {
             applyTimezoneSettings(await window.BWApi.apiFetch('/api/admin/settings/timezone'));
         } catch (err) {

@@ -36,11 +36,19 @@ Everything lives as `environment:` entries directly in the `docker-compose.yml` 
 edit the file and `docker compose up -d` again to apply changes. The file itself documents each
 variable inline; the notable ones:
 
-- **`WEB_FQDN`** — the hostname/IP this app is reachable at. Purely cosmetic (what gets printed in
-  the startup log line) — a container can't detect its own host's LAN IP, so set this yourself if
-  you want that printed URL to work from other devices.
-- **`WEB_PROTOCOL`** — `http` (default) or `https`. Purely cosmetic too (which scheme links in
-  emails use) — set it to `https` once you've enabled TLS below or put a reverse proxy in front.
+- **`WEB_FQDN`** — the hostname/IP this app is reachable at. Used for the startup log line and for
+  links in emails — a container can't detect its own host's LAN IP, so set this yourself (it
+  defaults to `localhost`, which only works on the machine running Docker).
+- **`WEB_PROTOCOL`** — `http` (default) or `https`. Which scheme links in emails use — set it to
+  `https` once you've enabled TLS below or put a reverse proxy in front.
+- **`APP_BASE_URL`** — optional. The full address links in emails point at (weekly summary,
+  schedule reminders, password reset), e.g. `https://budget.example.com`. Without it, links are
+  built as `WEB_PROTOCOL://WEB_FQDN:PORT`. Set it when a reverse proxy is in front, since the port
+  the container listens on isn't the one people reach it by. You can also change it without
+  editing the file: an admin can set it under Admin → Settings → "Email link address", and each
+  person can set their own under My Account → Email notifications (their own wins, then the
+  admin's, then this variable). My Account → Email notifications →
+  "Send test weekly summary" sends a real summary so you can check where its links go.
 - **`ADMIN_EMAIL`/`ADMIN_PASSWORD`** — set both to have an admin account ready before anyone signs
   up. Leave either blank and nothing is bootstrapped — no default/weak password is ever created; the
   first account created through `/auth/signup` is always made admin regardless of this setting.

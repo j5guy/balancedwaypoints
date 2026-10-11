@@ -6,7 +6,7 @@ const accountsDb = require('../database/accounts');
 
 const ROW_STYLE = 'padding:4px 8px;border-bottom:1px solid #EAE7DE;';
 
-async function weeklyReportEmail(ownerId, timeZone) {
+async function weeklyReportEmail(ownerId, timeZone, baseUrl = config.appBaseUrl) {
     const to = new Date();
     const from = new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
 
@@ -39,12 +39,12 @@ async function weeklyReportEmail(ownerId, timeZone) {
         <table style="width:100%;border-collapse:collapse;">
             ${balanceRows || `<tr><td style="${ROW_STYLE}">No accounts yet.</td></tr>`}
         </table>
-        ${button(`${config.appBaseUrl}/reports`, 'View full reports')}
+        ${button(`${baseUrl}/reports`, 'View full reports')}
     `;
 
     return {
         subject: 'Balanced Waypoints: your weekly summary',
-        html: wrapEmail({ title: 'Weekly summary', bodyHtml })
+        html: wrapEmail({ title: 'Weekly summary', bodyHtml, baseUrl })
     };
 }
 

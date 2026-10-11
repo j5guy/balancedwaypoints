@@ -1,6 +1,8 @@
 const config = require('../../config/config');
 
-function wrapEmail({ title, bodyHtml }) {
+// baseUrl: the address shown in the footer — callers pass the recipient's
+// resolved one (services/settings/appUrl.js's resolveBaseUrl).
+function wrapEmail({ title, bodyHtml, baseUrl = config.appBaseUrl }) {
     return `
     <div style="font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;background:#F6F5F1;color:#22282A;">
         <div style="text-align:center;margin-bottom:24px;">
@@ -11,7 +13,7 @@ function wrapEmail({ title, bodyHtml }) {
             ${bodyHtml}
         </div>
         <p style="text-align:center;color:#666F72;font-size:0.8rem;margin-top:24px;">
-            Balanced Waypoints — ${config.appBaseUrl}
+            Balanced Waypoints — ${baseUrl}
         </p>
     </div>`;
 }

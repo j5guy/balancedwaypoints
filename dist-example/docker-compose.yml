@@ -22,16 +22,21 @@ services:
       PORT: "5570"
       WEB_FQDN: localhost
       WEB_PROTOCOL: http
+      # Where links in emails (weekly summary, reminders, password reset)
+      # point. Defaults to WEB_PROTOCOL + WEB_FQDN + PORT. Set the full
+      # address you open Balanced at if that isn't right, e.g. behind a
+      # reverse proxy: https://budget.example.com
+      # APP_BASE_URL: https://budget.example.com
 
       ADMIN_EMAIL: ""
       ADMIN_PASSWORD: ""
 
       CURRENCY_SYMBOL: "$$"
 
-      # Optional: this site's own outgoing mail server, used ONLY for
-      # "Forgot your password?" emails. Most installs can skip this and set it
-      # from Admin > Mail Server instead; values here win over that page. Reminders and weekly summaries keep
-      # going out through each person's own server (My Account > Mail Server).
+      # Optional: this site's own outgoing mail server, used for
+      # "Forgot your password?" emails and as the fallback for notifications. Most installs can skip this and set it
+      # from Admin > Mail Server instead; values here win over that page. Reminders, weekly summaries and backup alerts use
+      # a person's own server (My Account > Mail Server) when they have one, otherwise this.
       # Leave these out and a forgotten password is recovered by an admin
       # generating a one-time link (Admin > Users). Uncomment all that apply.
       # SMTP_HOST: smtp.example.com

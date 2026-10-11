@@ -1,3 +1,32 @@
+v0.27.1
+------
+Fixed: links in emails (the weekly summary's "View full reports", schedule reminders, backup-failure notices and
+admin-generated password reset links) didn't work. config.appBaseUrl was built as WEB_PROTOCOL://WEB_FQDN with no
+port, so with the default compose file they pointed at http://localhost/... instead of where the app is published
+(5570). They now include PORT (left off for the scheme's default port, or if WEB_FQDN already has one). New optional
+APP_BASE_URL environment variable sets the full address outright, which is what you want behind a reverse proxy
+(e.g. https://budget.example.com). WEB_FQDN and WEB_PROTOCOL are no longer "cosmetic": set WEB_FQDN to a name or IP
+the people reading the email can reach.
+
+New: the email link address can be set in the app. Admin > Settings > "Email link address" sets it for the whole
+instance (Settings.appBaseUrl), and My Account > Email notifications > "Link address in emails" lets each person
+override it for their own emails (preferences.appBaseUrl). Order: the person's own, then the admin's, then
+APP_BASE_URL / the WEB_* variables (services/settings/appUrl.js; only http(s) addresses are accepted, a trailing
+slash is dropped). It applies to the weekly summary, schedule reminders, backup-failure notices and password-reset
+emails and links (an admin-generated reset link uses the address of the person it is for), and the test weekly
+summary uses it too.
+
+Changed: notification emails (schedule reminders, the weekly summary, backup-failure notices) now fall back to the
+site's mail server (Admin > Mail Server, or SMTP_* env) when the recipient hasn't set up their own under My Account >
+Mail Server. Before, they were skipped, so an install with only the admin's server sent nothing. A person's own server
+still wins; invoices still only go through the sender's own server. services/mail/userMailer.js's new `allowSystem`
+option turns the fallback on per caller; sendMailAsUserDetailed reports why a send failed.
+
+New: My Account > Email notifications > "Send test weekly summary" (POST /api/account/weekly-report/test) sends the
+signed-in user their real weekly summary right now, whether or not they have the weekly email turned on, marked
+"[Test]". It goes only to their own notification address through their own Mail Server, says plainly why it couldn't
+send (no mail server, no address, or the server's own error), and shows which address the email's links point at.
+
 v0.27.0
 ------
 New: Business mode, a paid add-on. When the install's license carries the "business" add-on (granted per key from

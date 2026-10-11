@@ -69,6 +69,10 @@ dbReady.then(() => backupScheduler.reloadAll()).catch((err) => logger.error('Ini
 // every page render reads it.
 timezoneSettings.reload().catch((err) => logger.error('Initial timezone settings load failed: ' + err.message));
 
+// Admin-set address that links in emails point at (Admin > Settings) —
+// cached in memory, see services/settings/appUrl.js.
+require('./services/settings/appUrl').reload().catch((err) => logger.error('Initial email link address load failed: ' + err.message));
+
 // Update check (Admin > Updates, footer banner) — admin-configurable
 // interval, reloaded again whenever the schedule is saved, see
 // controllers/adminController.js.

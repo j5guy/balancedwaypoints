@@ -21,8 +21,8 @@ async function runScheduleReminderEmails() {
         const owner = await usersDb.findById(schedule.owner);
         if (owner) {
             const { subject, html } = scheduleReminderEmail(schedule, appUrl.resolveBaseUrl(owner.preferences && owner.preferences.appBaseUrl));
-            const sent = await sendMailAsUser(owner, { subject, html });
-            logger.info(`Schedule reminder for "${schedule.name}": ${sent ? 'sent' : 'skipped (no SMTP configured)'} for owner ${owner.email}.`);
+            const sent = await sendMailAsUser(owner, { subject, html, allowSystem: true });
+            logger.info(`Schedule reminder for "${schedule.name}": ${sent ? 'sent' : 'skipped (no mail server available)'} for owner ${owner.email}.`);
         }
         await schedulesDb.update(schedule._id, { lastNotifiedForDate: schedule.nextDate }, schedule.owner);
     }

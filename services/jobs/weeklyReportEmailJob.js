@@ -20,7 +20,7 @@ async function runWeeklyReportEmails() {
             timezoneSettings.resolveTimezone(user.preferences && user.preferences.timezone),
             appUrl.resolveBaseUrl(user.preferences && user.preferences.appBaseUrl)
         );
-        const sent = await sendMailAsUser(user, { subject, html });
+        const sent = await sendMailAsUser(user, { subject, html, allowSystem: true });
         if (sent) sentCount++;
     }
     logger.info(`Weekly report email: sent to ${sentCount}/${recipients.length} opted-in user(s).`);

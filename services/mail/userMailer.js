@@ -6,6 +6,7 @@
 const nodemailer = require('nodemailer');
 const logger = require('../../utils/logger');
 const { decrypt } = require('../../utils/secretCrypto');
+const systemMailer = require('./systemMailer');
 
 function buildTransporterOptions({ host, port, secure, user, pass }) {
     return {
@@ -37,22 +38,30 @@ async function sendMailAsUser(user, message) {
 
 // Same as sendMailAsUser, but says why it didn't send: { ok, to, reason }.
 // Used where the person is waiting on the answer (the "send test" buttons).
-async function sendMailAsUserDetailed(user, { subject, html, to: toOverride }) {
+// allowSystem: when this person has no server of their own, fall back to the
+// instance's (Admin > Mail Server / SMTP_* env) instead of skipping. Only for
+// notifications — not for mail that should come from the person (invoices).
+async function sendMailAsUserDetailed(user, { subject, html, to: toOverride, allowSystem = false }) {
     const cfg = resolveUserSmtp(user);
     const to = toOverride || user.notifyEmail || user.email;
-    if (!cfg) {
-        logger.info(`Email skipped for ${user.email} (no SMTP configured): subject="${subject}"`);
-        return { ok: false, to, reason: 'No mail server is set up yet. Add one on the Mail server page first.' };
-    }
     if (!to) {
         logger.info(`Email skipped for ${user.email} (no notify address set): subject="${subject}"`);
         return { ok: false, to, reason: 'No notification address is set. Enter one above and save.' };
+    }
+    if (!cfg) {
+        if (allowSystem && await systemMailer.isConfigured()) {
+            const sent = await systemMailer.sendSystemMailDetailed({ to, subject, html });
+            if (sent.ok) return { ok: true, to, via: 'site' };
+            return { ok: false, to, reason: `The site's mail server rejected the message: ${sent.reason}` };
+        }
+        logger.info(`Email skipped for ${user.email} (no SMTP configured): subject="${subject}"`);
+        return { ok: false, to, reason: 'No mail server is available. Add your own on the Mail server page, or ask an admin to set up the site mail server (Admin → Mail Server).' };
     }
 
     const transporter = nodemailer.createTransport(buildTransporterOptions(cfg));
     try {
         await transporter.sendMail({ from: cfg.from || cfg.user, to, subject, html });
-        return { ok: true, to };
+        return { ok: true, to, via: 'own' };
     } catch (err) {
         logger.error(`Failed to send email to ${to}: ${err.message}`);
         return { ok: false, to, reason: `Your mail server rejected the message: ${err.message}` };

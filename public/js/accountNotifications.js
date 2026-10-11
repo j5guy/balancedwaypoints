@@ -51,7 +51,8 @@
         testBtn.disabled = true;
         try {
             const result = await window.BWApi.apiFetch('/api/account/weekly-report/test', { method: 'POST' });
-            showSuccess(`Test summary sent to ${result.to}. Its links point at ${result.linkBase} — if that isn't ` +
+            const via = result.via === 'site' ? " through the site's mail server (you haven't set up your own)" : '';
+            showSuccess(`Test summary sent to ${result.to}${via}. Its links point at ${result.linkBase} — if that isn't ` +
                 'the address you open Balanced at, change the link address above and save.');
         } catch (err) {
             showError(err);

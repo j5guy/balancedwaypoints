@@ -65,10 +65,10 @@ services:
       # only symbol/format applied on top for display.
       CURRENCY_SYMBOL: "$$"
 
-      # Optional: this site's own outgoing mail server, used ONLY for
-      # "Forgot your password?" emails. Most installs can skip this and set it
-      # from Admin > Mail Server instead; values here win over that page. Reminders and weekly summaries keep
-      # going out through each person's own server (My Account > Mail Server).
+      # Optional: this site's own outgoing mail server, used for
+      # "Forgot your password?" emails and as the fallback for notifications. Most installs can skip this and set it
+      # from Admin > Mail Server instead; values here win over that page. Reminders, weekly summaries and backup alerts use
+      # a person's own server (My Account > Mail Server) when they have one, otherwise this.
       # Leave these out and a forgotten password is recovered by an admin
       # generating a one-time link (Admin > Users). Uncomment all that apply.
       # SMTP_HOST: smtp.example.com

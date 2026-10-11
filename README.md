@@ -90,9 +90,10 @@ install it. See [RELEASE_NOTES](RELEASE_NOTES) for release notes and version his
   budgets/reports/aggregations keep running in the database — see
   [docs/wiki/Installation-Guide.md](docs/wiki/Installation-Guide.md#data-at-rest) for what that
   does and doesn't protect against.
-- **Email notifications** — each person configures their own outgoing mail server from My Account
-  &gt; Mail Server (not a shared admin-configured relay); per-schedule "email when due" alerts and an
-  opt-in weekly summary go out through it.
+- **Email notifications** — each person can configure their own outgoing mail server from My Account
+  &gt; Mail Server; per-schedule "email when due" alerts, an opt-in weekly summary and backup alerts go
+  out through it, or through the admin's site mail server (Admin &gt; Mail Server) for anyone who
+  hasn't set one up.
 - **API access** — each user can generate a read-only API key (My Account &gt; API access) for
   hitting the reporting endpoints from an external tool (e.g. a Grafana Infinity datasource), without
   a browser session.

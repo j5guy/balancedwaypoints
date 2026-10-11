@@ -154,9 +154,9 @@ async function sendTestWeeklyReport(req, res) {
     const timeZone = timezoneSettings.resolveTimezone(user.preferences && user.preferences.timezone);
     const linkBase = appUrl.resolveBaseUrl(user.preferences && user.preferences.appBaseUrl);
     const { subject, html } = await weeklyReportEmail(user._id, timeZone, linkBase);
-    const result = await sendMailAsUserDetailed(user, { subject: `[Test] ${subject}`, html });
+    const result = await sendMailAsUserDetailed(user, { subject: `[Test] ${subject}`, html, allowSystem: true });
     if (!result.ok) return res.status(422).json({ error: result.reason });
-    res.json({ sent: true, to: result.to, linkBase });
+    res.json({ sent: true, to: result.to, via: result.via, linkBase });
 }
 
 // Generates (or regenerates, invalidating whatever key existed before) this

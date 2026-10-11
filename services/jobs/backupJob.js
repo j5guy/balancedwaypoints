@@ -24,10 +24,10 @@ async function runScheduledBackup(ctx) {
 
     if (ctx.scope === 'user') {
         const user = await usersDb.findById(ctx.userId);
-        if (user) await sendMailAsUser(user, emailFor(user));
+        if (user) await sendMailAsUser(user, { ...emailFor(user), allowSystem: true });
     } else {
         const admins = (await usersDb.list()).filter((u) => u.isAdmin);
-        for (const admin of admins) await sendMailAsUser(admin, emailFor(admin));
+        for (const admin of admins) await sendMailAsUser(admin, { ...emailFor(admin), allowSystem: true });
     }
     return result;
 }

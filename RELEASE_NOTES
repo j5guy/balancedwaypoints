@@ -27,6 +27,21 @@ signed-in user their real weekly summary right now, whether or not they have the
 "[Test]". It goes only to their own notification address through their own Mail Server, says plainly why it couldn't
 send (no mail server, no address, or the server's own error), and shows which address the email's links point at.
 
+New: transfer FROM another account. The register's full transaction form (the "This is a transfer" checkbox, now "to or
+from another account") has a Direction dropdown: "To another account" (as before) or "From another account", which enters
+the transfer with this account as the destination and the picked account as the source, creating the matching entry in
+the other account the same way. A future-dated one is saved as a one-off schedule on the SOURCE account, so it shows in
+this register's upcoming rows as an incoming transfer. Editing an existing transfer leg now says "Transfers from" for the
+incoming side. No server change: POST /api/transactions/transfer already took fromAccount/toAccount.
+
+New: a Discord link in the footer and on the Help page. It stays hidden until an invite is set in config/community.js
+(or with the DISCORD_INVITE_URL environment variable).
+
+New: releases are announced on Discord. When CI publishes a new version it posts that version's highlights from
+config/whatsNew.js to a channel, using scripts/announceRelease.js. Set the DISCORD_WEBHOOK_URL repository secret to the
+channel's webhook; without it the step is skipped, and a Discord problem never fails a deploy. Run
+`node scripts/announceRelease.js --dry-run` to preview the post.
+
 v0.27.0
 ------
 New: Business mode, a paid add-on. When the install's license carries the "business" add-on (granted per key from

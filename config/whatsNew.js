@@ -14,6 +14,7 @@ module.exports = [
         version: 'v0.27.1',
         highlights: [
             'Fixed: links in emails now work, and you can set the address they use in the app (admin or per person)',
+            'Enter a transfer FROM another account as well as to one, from the register\'s transaction form',
             'Send a test weekly summary from My Account to check your mail server and links',
             'Notification emails can use the site mail server when you have none of your own'
         ],
@@ -25,6 +26,10 @@ module.exports = [
             {
                 title: 'Notification emails can use the site mail server',
                 text: 'Schedule reminders, the weekly summary and backup alerts now go through the site mail server (Admin → Mail Server) when you haven\'t set up your own. If you have your own, it is still used first.'
+            },
+            {
+                title: 'New: transfer from another account',
+                text: 'The register\'s transaction form can now enter a transfer coming into the account you\'re viewing, not just going out. Tick "This is a transfer to or from another account", pick the direction, and the matching entry is made in the other account automatically. Future-dated transfers work too.'
             },
             {
                 title: 'New: send a test weekly summary',

@@ -8,6 +8,7 @@ const usersDb = require('../database/users');
 const { sendMailAsUser } = require('../mail/userMailer');
 const scheduleReminderEmail = require('../mail/scheduleReminderEmail');
 const logger = require('../../utils/logger');
+const appUrl = require('../settings/appUrl');
 
 async function runScheduleReminderEmails() {
     const candidates = await schedulesDb.findNotifiable();
@@ -19,7 +20,7 @@ async function runScheduleReminderEmails() {
     for (const schedule of due) {
         const owner = await usersDb.findById(schedule.owner);
         if (owner) {
-            const { subject, html } = scheduleReminderEmail(schedule);
+            const { subject, html } = scheduleReminderEmail(schedule, appUrl.resolveBaseUrl(owner.preferences && owner.preferences.appBaseUrl));
             const sent = await sendMailAsUser(owner, { subject, html });
             logger.info(`Schedule reminder for "${schedule.name}": ${sent ? 'sent' : 'skipped (no SMTP configured)'} for owner ${owner.email}.`);
         }

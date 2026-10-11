@@ -31,25 +31,31 @@ function resolveUserSmtp(user) {
 // silently rather than treating this as an error.
 // `to` overrides that recipient for messages that must go to the login address
 // itself (password reset), not the notification address.
-async function sendMailAsUser(user, { subject, html, to: toOverride }) {
+async function sendMailAsUser(user, message) {
+    return (await sendMailAsUserDetailed(user, message)).ok;
+}
+
+// Same as sendMailAsUser, but says why it didn't send: { ok, to, reason }.
+// Used where the person is waiting on the answer (the "send test" buttons).
+async function sendMailAsUserDetailed(user, { subject, html, to: toOverride }) {
     const cfg = resolveUserSmtp(user);
     const to = toOverride || user.notifyEmail || user.email;
     if (!cfg) {
         logger.info(`Email skipped for ${user.email} (no SMTP configured): subject="${subject}"`);
-        return false;
+        return { ok: false, to, reason: 'No mail server is set up yet. Add one on the Mail server page first.' };
     }
     if (!to) {
         logger.info(`Email skipped for ${user.email} (no notify address set): subject="${subject}"`);
-        return false;
+        return { ok: false, to, reason: 'No notification address is set. Enter one above and save.' };
     }
 
     const transporter = nodemailer.createTransport(buildTransporterOptions(cfg));
     try {
         await transporter.sendMail({ from: cfg.from || cfg.user, to, subject, html });
-        return true;
+        return { ok: true, to };
     } catch (err) {
         logger.error(`Failed to send email to ${to}: ${err.message}`);
-        return false;
+        return { ok: false, to, reason: `Your mail server rejected the message: ${err.message}` };
     } finally {
         transporter.close();
     }
@@ -72,4 +78,4 @@ async function testUserSmtp(cfg) {
     }
 }
 
-module.exports = { resolveUserSmtp, sendMailAsUser, testUserSmtp, buildTransporterOptions };
+module.exports = { resolveUserSmtp, sendMailAsUser, sendMailAsUserDetailed, testUserSmtp, buildTransporterOptions };

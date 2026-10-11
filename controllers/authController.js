@@ -6,6 +6,7 @@ const passwordResetsDb = require('../services/database/passwordResets');
 const systemMailer = require('../services/mail/systemMailer');
 const userMailer = require('../services/mail/userMailer');
 const passwordResetEmail = require('../services/mail/passwordResetEmail');
+const appUrl = require('../services/settings/appUrl');
 const THEME_COLOR_FIELDS = require('../utils/themeColorFields');
 const logger = require('../utils/logger');
 const { isValidTimezone } = require('../utils/timezone');
@@ -210,7 +211,7 @@ async function forgotPassword(req, res) {
         }
 
         const token = await passwordResetsDb.issue(user._id, 'self');
-        const message = passwordResetEmail(token);
+        const message = passwordResetEmail(token, appUrl.resolveBaseUrl(user.preferences && user.preferences.appBaseUrl));
         const sent = useSystem
             ? await systemMailer.sendSystemMail({ to: user.email, ...message })
             : await userMailer.sendMailAsUser(user, { ...message, to: user.email });
@@ -465,7 +466,7 @@ async function updatePreferences(req, res) {
     const user = await usersDb.findById(req.session.userId);
     if (!user) return res.status(404).json({ error: 'Not found' });
 
-    const { homeDashboard, businessMode, timezone, registerSort, registerMask, registerColumns, registerColumnOrder, registerColumnWidths, upcomingSchedules, registerHistory, weeklyReportEmail, dashboard, badgeColors, notifyEmail, themeColors, quickAccountLinks } = req.body || {};
+    const { homeDashboard, businessMode, timezone, registerSort, registerMask, registerColumns, registerColumnOrder, registerColumnWidths, upcomingSchedules, registerHistory, weeklyReportEmail, dashboard, badgeColors, notifyEmail, themeColors, quickAccountLinks, appBaseUrl } = req.body || {};
     if (['budget', 'accounts', 'dashboard'].includes(homeDashboard)) user.preferences.homeDashboard = homeDashboard;
     if (businessMode !== undefined) {
         if (businessMode && !(await hasAddon(ADDON_BUSINESS))) {
@@ -485,6 +486,11 @@ async function updatePreferences(req, res) {
     if (upcomingSchedules) Object.assign(user.preferences.upcomingSchedules, upcomingSchedules);
     if (registerHistory) Object.assign(user.preferences.registerHistory, registerHistory);
     if (weeklyReportEmail !== undefined) user.preferences.weeklyReportEmail = !!weeklyReportEmail;
+    if (appBaseUrl !== undefined) {
+        const cleaned = appUrl.normalize(appBaseUrl);
+        if (cleaned === null) return res.status(400).json({ error: 'Link address must be a full web address like https://budget.example.com' });
+        user.preferences.appBaseUrl = cleaned || null;
+    }
     if (dashboard) user.preferences.dashboard = sanitizeDashboard(dashboard, user.preferences.dashboard);
     if (badgeColors) user.preferences.badgeColors = sanitizeBadgeColors(badgeColors, user.preferences.badgeColors);
     // Merged key-by-key (not replaced wholesale) — a save from one

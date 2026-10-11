@@ -48,8 +48,21 @@ module.exports = {
     // private but the GHCR package is public).
     updateCheckRepoUrl: process.env.BALANCEDWAYPOINTS_REPO_URL || 'https://github.com/j5guy/balancedwaypoints.git',
 
+    // The address links in emails point at. APP_BASE_URL (full URL, e.g.
+    // "https://budget.example.com") wins outright — set it when a reverse
+    // proxy is in front, since the port this container listens on isn't what
+    // people reach it by. Otherwise it's scheme://WEB_FQDN:PORT: the port has
+    // to be included or links go to :80/:443 instead of where the app is
+    // actually published (5570 by default). Omitted when it's the scheme's
+    // default port, or when WEB_FQDN already carries its own port.
     get appBaseUrl() {
+        const override = (process.env.APP_BASE_URL || '').trim().replace(/\/+$/, '');
+        if (override) return override;
         const protocol = process.env.WEB_PROTOCOL === 'https' ? 'https' : 'http';
-        return `${protocol}://${process.env.WEB_FQDN || 'localhost'}`;
+        const host = process.env.WEB_FQDN || 'localhost';
+        const port = parseInt(process.env.PORT, 10) || 5570;
+        const isDefaultPort = (protocol === 'https' && port === 443) || (protocol === 'http' && port === 80);
+        const hostHasPort = /:\d+$/.test(host);
+        return `${protocol}://${host}${isDefaultPort || hostHasPort ? '' : ':' + port}`;
     }
 };

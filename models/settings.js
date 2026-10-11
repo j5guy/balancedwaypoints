@@ -56,6 +56,9 @@ const settingsSchema = new mongoose.Schema({
     // Instance-wide default timezone (IANA name) — null falls back to the
     // DEFAULT_TIMEZONE env var, see services/settings/timezone.js.
     timezone: { type: String, trim: true, default: null },
+    // Instance-wide address links in emails point at — null falls back to
+    // APP_BASE_URL / the WEB_* variables, see services/settings/appUrl.js.
+    appBaseUrl: { type: String, trim: true, default: null },
     updateCheck: {
         intervalHours: { type: Number, min: 1, max: 168, default: 12 }
     }

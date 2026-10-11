@@ -280,6 +280,9 @@ const userSchema = new mongoose.Schema({
         // own configured SMTP (smtp above) — requires that to be set up, same
         // as per-schedule email alerts (see models/schedule.js's notifyByEmail).
         weeklyReportEmail: { type: Boolean, default: false },
+        // Address links in this person's emails point at; null = follow the
+        // admin's / environment's (services/settings/appUrl.js).
+        appBaseUrl: { type: String, default: null },
         // The "Dashboard" page's (views/dashboard/index.ejs) widget picker —
         // an ORDERED list of widget INSTANCES (order = display order,
         // absence = hidden), not x/y/w/h: the dashboard supports

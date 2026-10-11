@@ -22,6 +22,11 @@ services:
       PORT: "5570"
       WEB_FQDN: localhost
       WEB_PROTOCOL: http
+      # Where links in emails (weekly summary, reminders, password reset)
+      # point. Defaults to WEB_PROTOCOL + WEB_FQDN + PORT. Set the full
+      # address you open Balanced at if that isn't right, e.g. behind a
+      # reverse proxy: https://budget.example.com
+      # APP_BASE_URL: https://budget.example.com
 
       ADMIN_EMAIL: ""
       ADMIN_PASSWORD: ""

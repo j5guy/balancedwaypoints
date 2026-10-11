@@ -13,7 +13,9 @@ const { listTimezones } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
 const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
 const { generateApiKey } = require('../utils/apiKeyCrypto');
-const { resolveUserSmtp, testUserSmtp } = require('../services/mail/userMailer');
+const { resolveUserSmtp, testUserSmtp, sendMailAsUserDetailed } = require('../services/mail/userMailer');
+const weeklyReportEmail = require('../services/mail/weeklyReportEmail');
+const appUrl = require('../services/settings/appUrl');
 
 const VALID_PORT = (port) => Number.isInteger(port) && port > 0 && port <= 65535;
 
@@ -51,6 +53,10 @@ function serializeAccount(user) {
             hasPassword: !!(smtp.passIv && smtp.passCiphertext)
         },
         weeklyReportEmail: !!(user.preferences && user.preferences.weeklyReportEmail),
+        // null = follow the admin's / environment's; defaultAppBaseUrl is what
+        // that currently resolves to, shown as the field's placeholder.
+        appBaseUrl: (user.preferences && user.preferences.appBaseUrl) || null,
+        defaultAppBaseUrl: appUrl.getDefaultUrl(),
         homeDashboard: (user.preferences && user.preferences.homeDashboard) || 'budget',
         businessMode: !!(user.preferences && user.preferences.businessMode),
         // null = follow the instance default, which is what the UI shows as
@@ -137,6 +143,20 @@ async function testSmtp(req, res) {
 
     const result = await testUserSmtp(cfg);
     res.json(result);
+}
+
+// Sends this user the real weekly summary right now, regardless of whether
+// they've opted in, so they can check their mail server, address and the
+// links in the email. Goes only to their own notification address.
+async function sendTestWeeklyReport(req, res) {
+    const user = await usersDb.findById(req.session.userId);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    const timeZone = timezoneSettings.resolveTimezone(user.preferences && user.preferences.timezone);
+    const linkBase = appUrl.resolveBaseUrl(user.preferences && user.preferences.appBaseUrl);
+    const { subject, html } = await weeklyReportEmail(user._id, timeZone, linkBase);
+    const result = await sendMailAsUserDetailed(user, { subject: `[Test] ${subject}`, html });
+    if (!result.ok) return res.status(422).json({ error: result.reason });
+    res.json({ sent: true, to: result.to, linkBase });
 }
 
 // Generates (or regenerates, invalidating whatever key existed before) this
@@ -270,7 +290,7 @@ async function restoreFromFile(req, res) {
 }
 
 module.exports = {
-    getAccount, updateSmtp, clearSmtp, testSmtp,
+    getAccount, updateSmtp, clearSmtp, testSmtp, sendTestWeeklyReport,
     generateApiKeyForAccount, revokeApiKeyForAccount,
     getBackupSettings, updateBackupSettings, checkBackupDestination,
     runBackupNow, listBackupRuns, listBackupFiles, downloadBackupFile, deleteBackupFile, exportData,

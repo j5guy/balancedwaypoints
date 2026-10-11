@@ -136,8 +136,18 @@ async function setTimezoneSetting(timezone) {
     await Settings.findByIdAndUpdate(SINGLETON_ID, { $set: { timezone: timezone || null } }, { upsert: true }).exec();
 }
 
+async function getAppBaseUrlSetting() {
+    const doc = await Settings.findById(SINGLETON_ID).lean();
+    return (doc && doc.appBaseUrl) || null;
+}
+
+async function setAppBaseUrlSetting(url) {
+    await Settings.findByIdAndUpdate(SINGLETON_ID, { $set: { appBaseUrl: url || null } }, { upsert: true }).exec();
+}
+
 module.exports = {
     getTimezoneSetting, setTimezoneSetting,
+    getAppBaseUrlSetting, setAppBaseUrlSetting,
     getLdapSettings, setLdapSettings, clearLdapSettings,
     getMailSettings, setMailSettings, clearMailSettings,
     getBackupSettings, setBackupSettings,

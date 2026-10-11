@@ -3,6 +3,7 @@ const { sendMailAsUser } = require('../mail/userMailer');
 const weeklyReportEmail = require('../mail/weeklyReportEmail');
 const logger = require('../../utils/logger');
 const timezoneSettings = require('../settings/timezone');
+const appUrl = require('../settings/appUrl');
 
 async function runWeeklyReportEmails() {
     const users = await usersDb.list();
@@ -14,7 +15,11 @@ async function runWeeklyReportEmails() {
     // household's report" no longer means anything.
     let sentCount = 0;
     for (const user of recipients) {
-        const { subject, html } = await weeklyReportEmail(user._id, timezoneSettings.resolveTimezone(user.preferences && user.preferences.timezone));
+        const { subject, html } = await weeklyReportEmail(
+            user._id,
+            timezoneSettings.resolveTimezone(user.preferences && user.preferences.timezone),
+            appUrl.resolveBaseUrl(user.preferences && user.preferences.appBaseUrl)
+        );
         const sent = await sendMailAsUser(user, { subject, html });
         if (sent) sentCount++;
     }

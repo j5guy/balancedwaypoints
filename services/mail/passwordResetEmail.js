@@ -1,8 +1,8 @@
 const { wrapEmail, button } = require('./emailLayout');
 const config = require('../../config/config');
 
-function passwordResetEmail(token) {
-    const url = `${config.appBaseUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
+function passwordResetEmail(token, baseUrl = config.appBaseUrl) {
+    const url = `${baseUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
     const bodyHtml = `
         <p>Someone asked to reset the password for this Balanced Waypoints account. If that was you, choose a new one with the button below. The link works once and expires in one hour.</p>
         ${button(url, 'Choose a new password')}
@@ -10,7 +10,7 @@ function passwordResetEmail(token) {
     `;
     return {
         subject: 'Balanced Waypoints: reset your password',
-        html: wrapEmail({ title: 'Reset your password', bodyHtml })
+        html: wrapEmail({ title: 'Reset your password', bodyHtml, baseUrl })
     };
 }
 

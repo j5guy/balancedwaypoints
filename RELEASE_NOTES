@@ -71,6 +71,27 @@ duplicates (each entry keeps its Stripe id as its imported id), and the Stripe a
 balance. USD only for now: other currencies are skipped with a warning. Because Stripe becomes a business account, its
 charges also show up as deposits you can match to an invoice payment. Needs no extra package (plain HTTPS to api.stripe.com).
 
+Fixed: links in emails (the weekly summary's "View full reports", schedule reminders, backup-failure notices and
+admin-generated password reset links) didn't work. config.appBaseUrl was built as WEB_PROTOCOL://WEB_FQDN with no
+port, so with the default compose file they pointed at http://localhost/... instead of where the app is published
+(5570). They now include PORT (left off for the scheme's default port, or if WEB_FQDN already has one). New optional
+APP_BASE_URL environment variable sets the full address outright, which is what you want behind a reverse proxy
+(e.g. https://budget.example.com). WEB_FQDN and WEB_PROTOCOL are no longer "cosmetic": set WEB_FQDN to a name or IP
+the people reading the email can reach.
+
+New: the email link address can be set in the app. Admin > Settings > "Email link address" sets it for the whole
+instance (Settings.appBaseUrl), and My Account > Email notifications > "Link address in emails" lets each person
+override it for their own emails (preferences.appBaseUrl). Order: the person's own, then the admin's, then
+APP_BASE_URL / the WEB_* variables (services/settings/appUrl.js; only http(s) addresses are accepted, a trailing
+slash is dropped). It applies to the weekly summary, schedule reminders, backup-failure notices and password-reset
+emails and links (an admin-generated reset link uses the address of the person it is for), and the test weekly
+summary uses it too.
+
+New: My Account > Email notifications > "Send test weekly summary" (POST /api/account/weekly-report/test) sends the
+signed-in user their real weekly summary right now, whether or not they have the weekly email turned on, marked
+"[Test]". It goes only to their own notification address through their own Mail Server, says plainly why it couldn't
+send (no mail server, no address, or the server's own error), and shows which address the email's links point at.
+
 New: What's new page at /whats-new (linked from the footer, next to the version number), a plain-language
 version of these notes for users: highlights for the latest three releases, then notes for each. It is
 behind the license gate like the rest of the app but needs no login. The content lives in

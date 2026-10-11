@@ -1,8 +1,7 @@
-// The project's community links, shown in the footer and on the Help page.
-// The community Discord link. It points at a redirect on the project site (allthewaypoints.com/discord) so that an
-// expired or replaced invite is fixed there, not by releasing a new image. An install can override it with
-// DISCORD_INVITE_URL (set it empty to hide the links). Behind the redirect, use a permanent invite — in Discord:
-// Invite People -> Edit invite link -> Expire after: Never.
+// The project's community links, shown in the footer, the Help page and (Balanced) the What's new page.
+// This is the permanent invite Discord generates for the server's widget (Server Settings > Widget, with an
+// invite channel set), so it stays valid as long as the widget stays enabled. An install can override it with
+// DISCORD_INVITE_URL, or set that to an empty value to hide the links.
 module.exports = {
-    discordInviteUrl: process.env.DISCORD_INVITE_URL ?? 'https://allthewaypoints.com/discord'
+    discordInviteUrl: process.env.DISCORD_INVITE_URL ?? 'https://discord.com/invite/gxvR722a'
 };

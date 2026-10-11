@@ -34,8 +34,8 @@ the other account the same way. A future-dated one is saved as a one-off schedul
 this register's upcoming rows as an incoming transfer. Editing an existing transfer leg now says "Transfers from" for the
 incoming side. No server change: POST /api/transactions/transfer already took fromAccount/toAccount.
 
-New: a Discord link in the footer and on the Help page. The invite is set in config/community.js
-(an install can override it with DISCORD_INVITE_URL, or set that empty to hide the links).
+New: a Discord link in the footer and on the Help page. It points at allthewaypoints.com/discord, a redirect on the project site to
+the current invite, so an expired invite is fixed there rather than by a new release (config/community.js; an install can override it with DISCORD_INVITE_URL, or set that empty to hide the links).
 
 New: releases are announced on Discord. When CI publishes a new version it posts that version's highlights from
 config/whatsNew.js to a channel, using scripts/announceRelease.js. Set the DISCORD_WEBHOOK_URL repository secret to the

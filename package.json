@@ -27,10 +27,14 @@
     "winston": "^3.19.0",
     "winston-syslog": "^2.7.1"
   },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0"
+  },
   "scripts": {
     "start": "node server.js",
     "build-css": "sass public/scss/main.scss public/css/main.css",
     "watch-css": "sass public/scss/main.scss public/css/main.css --watch",
-    "create-user": "node scripts/createUser.js"
+    "create-user": "node scripts/createUser.js",
+    "videos": "node videos/record.js"
   }
 }

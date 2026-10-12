@@ -206,6 +206,12 @@ async function seedDemoBudget(page) {
     const checking = await createAccount(page, { name: DEMO.accounts[0], balance: 1500 });
     await createAccount(page, { name: DEMO.accounts[1], type: 'savings', balance: 6000 });
     const { categories } = await createCategories(page, DEMO.group, ['Groceries', 'Coffee', 'Gas', 'Utilities', 'Rent']);
+    // Give each category a monthly amount, so the Budget page shows real figures
+    const month = isoDate(0).slice(0, 7);
+    const planned = { Groceries: 450, Coffee: 40, Gas: 120, Utilities: 150, Rent: 1200 };
+    for (const [name, dollars] of Object.entries(planned)) {
+        await api(page, 'PUT', `/api/budgets/${month}/${categories[name]}`, { assignedCents: cents(dollars) });
+    }
     const spend = [
         [-3, 'Fresh Market', 'Groceries', -86.40], [-8, 'Fresh Market', 'Groceries', -64.15], [-14, 'Fresh Market', 'Groceries', -102.30],
         [-2, 'Corner Coffee', 'Coffee', -4.75], [-6, 'Corner Coffee', 'Coffee', -5.25], [-11, 'Corner Coffee', 'Coffee', -4.75],
@@ -216,6 +222,7 @@ async function seedDemoBudget(page) {
         await addTransaction(page, { account: checking, date: isoDate(day), payee, category: categories[category], amount });
     }
     await addTransaction(page, { account: checking, date: isoDate(-13), payee: 'Demo Paycheck', amount: 2650 });
+    return { checking };
 }
 
 const cleanupDemoBudget = (page) => cleanupByName(page, { accounts: DEMO.accounts, groups: [DEMO.group], payees: DEMO.payees });
@@ -277,7 +284,7 @@ async function run(scene) {
 }
 
 module.exports = {
-    run, click, type, pause, hover, scrollTo, pick, api, isoDate, cents,
+    run, login, click, type, pause, hover, scrollTo, pick, api, isoDate, cents,
     createAccount, createCategories, addTransaction, cleanupByName, seedDemoBudget, cleanupDemoBudget, openMenu, gotoAdmin,
     OUT_DIR, BASE_URL
 };

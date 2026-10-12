@@ -1,6 +1,6 @@
 v1.2.2
 ------
-Changed: version 1.2.2. Balanced Waypoints now uses the same version number as Loadout Waypoints, and moves to 1.x.
+Changed: version 1.2.2. Balanced Waypoints moves to 1.x.
 
 Removed: the free trial. A fresh install's /license page no longer has the "start a trial" email form, and the
 POST /api/license/trial endpoint, gate.startTrial and client.requestTrial are gone. A fresh install asks for a license

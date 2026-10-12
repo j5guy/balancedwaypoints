@@ -3,6 +3,7 @@
 .vscode*
 .vscode/*
 node_modules/
+videos/out/
 .env
 .deploy-state.json
 certs/

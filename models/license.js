@@ -17,7 +17,7 @@ const licenseSchema = new mongoose.Schema({
     instanceId: { type: String, default: () => crypto.randomUUID() },
 
     key: { type: String, default: null },
-    type: { type: String, enum: ['trial', 'lifetime', 'admin', null], default: null },
+    type: { type: String, enum: ['lifetime', 'admin', null], default: null },
     status: { type: String, enum: ['active', 'expired', 'revoked', 'unknown', null], default: null },
     email: { type: String, default: null },
     expiresAt: { type: Date, default: null },

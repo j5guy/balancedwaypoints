@@ -10,12 +10,9 @@ const logger = require('../../utils/logger');
 // successful check-in said (see revalidate() below, which only overwrites
 // status on a check-in that actually completed) — a self-hosted install
 // isn't punished for a transient network blip or the licensing service
-// being briefly down. An expiresAt (only ever on a legacy, pre-existing key)
-// is still enforced purely from the local cache, so it can't be extended by
-// cutting off network access.
+// being briefly down.
 function isLicenseActive(doc, now = Date.now()) {
     if (!doc || !doc.key || doc.status !== 'active') return false;
-    if (doc.type === 'trial' && doc.expiresAt && new Date(doc.expiresAt).getTime() < now) return false;
     return true;
 }
 

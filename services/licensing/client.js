@@ -35,9 +35,6 @@ async function post(path, body) {
     throw lastErr;
 }
 
-function requestTrial(instanceId, email) {
-    return post('/api/trial', { app: appName, instanceId, email });
-}
 
 function validateKey(key, instanceId) {
     return post('/api/validate', { app: appName, key, instanceId });
@@ -53,4 +50,4 @@ function startAddonCheckout(key, addon) {
     return post('/api/checkout-addon', { app: appName, key, addon });
 }
 
-module.exports = { requestTrial, validateKey, startCheckout, startAddonCheckout };
+module.exports = { validateKey, startCheckout, startAddonCheckout };

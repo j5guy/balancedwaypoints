@@ -85,7 +85,7 @@ dbReady.then(() => startStripeScheduler());
 
 // Re-validates the existing key at boot, then re-checks daily — see
 // services/licensing/gate.js. A fresh install with no key stays gated at
-// /license until someone starts a trial there (an email is required).
+// /license until a license key is entered there.
 // middleware/license.js gates every route (including login/signup) on the
 // result.
 startLicenseScheduler();

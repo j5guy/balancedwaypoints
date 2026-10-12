@@ -11,6 +11,24 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.2.2',
+        highlights: [
+            'Balanced Waypoints is now at version 1.2.2, matching Loadout Waypoints',
+            'There is no free trial any more: a new install asks for a license key, with a link to the live demo',
+            'Discord and X buttons in the footer'
+        ],
+        notes: [
+            {
+                title: 'Try the demo first',
+                text: 'A new install now asks for a license key on the License page, with links to buy a Lifetime license and to the live demo at demo-balanced.allthewaypoints.com. The free trial has been removed. A trial key issued earlier keeps working until it expires.'
+            },
+            {
+                title: 'Discord and X in the footer',
+                text: 'The footer has buttons for the Discord community and the X account, on their own row under the version.'
+            }
+        ]
+    },
+    {
         version: 'v0.27.1',
         highlights: [
             'Fixed: links in emails now work, and you can set the address they use in the app (admin or per person)',

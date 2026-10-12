@@ -13,7 +13,7 @@ module.exports = [
     {
         version: 'v1.2.2',
         highlights: [
-            'Balanced Waypoints is now at version 1.2.2, matching Loadout Waypoints',
+            'Balanced Waypoints is now at version 1.2.2',
             'There is no free trial any more: a new install asks for a license key, with a link to the live demo',
             'Discord and X buttons in the footer'
         ],

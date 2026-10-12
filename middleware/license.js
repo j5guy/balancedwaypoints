@@ -7,7 +7,7 @@ const { isLicenseActive } = require('../services/licensing/gate');
 const ALLOWED_PREFIXES = ['/license', '/api/license', '/api/auth/csrf-token'];
 
 // Gates the whole app behind an active license. Mounted in server.js before
-// every other route except the paths above, so an expired trial or missing
+// every other route except the paths above, so an expired or missing
 // key sends people to the activation screen instead of whatever page they
 // asked for — including the login page, since a fully logged-out visitor
 // shouldn't be able to tell the app is even functional.

@@ -13,4 +13,4 @@ Prefer not to run it yourself? A hosted version is available at [allthewaypoints
 
 ## License
 
-Source-available under the [Elastic License 2.0](LICENSE). Self-hosting requires a license key (a free trial is available from inside the app).
+Source-available under the [Elastic License 2.0](LICENSE). Self-hosting requires a license key; try the [live demo](https://demo-balanced.allthewaypoints.com) first.

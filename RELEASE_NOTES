@@ -1,3 +1,14 @@
+v1.2.2
+------
+Changed: version 1.2.2. Balanced Waypoints now uses the same version number as Loadout Waypoints, and moves to 1.x.
+
+Removed: the free trial. A fresh install's /license page no longer has the "start a trial" email form, and the
+POST /api/license/trial endpoint, gate.startTrial and client.requestTrial are gone. A fresh install asks for a license
+key, with links to buy a Lifetime license and to the live demo (https://demo-balanced.allthewaypoints.com). A trial key
+issued earlier keeps working until it expires. The licensing service no longer issues trials either.
+
+New: the footer has Discord and X buttons on their own row, under the version line (config/community.js; X can be
+overridden with X_URL, or set empty to hide it, the same way DISCORD_INVITE_URL works for Discord).
 v0.27.1
 ------
 Fixed: links in emails (the weekly summary's "View full reports", schedule reminders, backup-failure notices and

@@ -13,11 +13,11 @@ const licenseSchema = new mongoose.Schema({
 
     // Generated once via services/database/license.js's getOrCreateInstanceId
     // and never changed thereafter — identifies this install to the
-    // licensing service across every future validate/trial call.
+    // licensing service across every future validate call.
     instanceId: { type: String, default: () => crypto.randomUUID() },
 
     key: { type: String, default: null },
-    type: { type: String, enum: ['trial', 'lifetime', 'admin', null], default: null },
+    type: { type: String, enum: ['lifetime', 'admin', null], default: null },
     status: { type: String, enum: ['active', 'expired', 'revoked', 'unknown', null], default: null },
     email: { type: String, default: null },
     expiresAt: { type: Date, default: null },

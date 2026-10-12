@@ -9,7 +9,7 @@ async function getLicenseDoc() {
 }
 
 // instanceId is created lazily on first access (the schema default fills it
-// in) and never regenerated — every later trial/validate call against the
+// in) and never regenerated — every later validate call against the
 // licensing service uses this same value, so a recreated container is
 // recognized as the same install.
 async function getOrCreateInstanceId() {

@@ -9,26 +9,11 @@ async function show(req, res) {
         title: 'License',
         license: cached,
         active: gate.isLicenseActive(cached),
-        // A genuinely fresh install (no key at all yet) gets the "start a
-        // trial" email form; one whose trial/key already ran out gets the
-        // "enter a key" form instead. See gate.js's revalidate(): a missing
-        // key is never auto-filled with a trial, so this is the only place
-        // that state is resolved.
-        needsTrial: !cached || !cached.key,
+
         error: req.query.error || null
     });
 }
 
-async function startTrial(req, res) {
-    const email = String((req.body || {}).email || '').trim();
-    try {
-        await gate.startTrial(email);
-        res.json({ ok: true });
-    } catch (err) {
-        logger.error('Trial start failed: ' + err.message);
-        res.status(400).json({ error: err.message });
-    }
-}
 
 async function activate(req, res) {
     // Not uppercased here (unlike a plain AWP-XXXX key, which the licensing
@@ -89,4 +74,4 @@ async function refresh(req, res) {
     res.json({ ok: true, addons: (cached && cached.addons) || [] });
 }
 
-module.exports = { show, startTrial, activate, checkout, checkoutAddon, refresh };
+module.exports = { show, activate, checkout, checkoutAddon, refresh };

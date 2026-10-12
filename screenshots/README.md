@@ -4,9 +4,24 @@
 light and dark. Balanced is designed for desktop browsers, so there are no phone or tablet sizes. Pictures go to
 `out/desktop/<theme>/NN-page.png` (gitignored).
 
-It first makes a month of sample data (accounts named "Demo Checking" and "Demo Savings", a "Demo Everyday" category
-group with budgeted amounts, a few payees and about a dozen transactions) so the pages have something to show, and removes
-it afterwards. Use an instance whose data doesn't matter.
+Without the demo data (below) it makes a small month of sample data of its own (accounts named "Demo Checking" and "Demo
+Savings", a "Demo Everyday" category group with budgeted amounts, a few payees and about a dozen transactions) and removes it
+afterwards. Use an instance whose data doesn't matter.
+
+## Using the demo data (best-looking)
+
+Balanced has a built-in demo mode: on an instance started with `DEMO_MODE=true`, "Start the demo" makes a private account
+already filled with three accounts (Checking, Savings, Credit Card), income and spending categories with budgets, about ten
+payees, a few months of transactions, rules, and schedules of every kind. Use it instead of a login:
+
+```
+E2E_BASE_URL=https://demo-balanced.allthewaypoints.com    # or your own instance running in demo mode
+E2E_DEMO=1
+```
+
+No `E2E_EMAIL` or `E2E_PASSWORD` is needed. One demo account is made per run, so every picture or clip shows the same
+data, and the demo site clears it overnight. The admin pages need a real admin login, so they are skipped (screenshots) or
+stop with a clear message (videos 14 and 15) in demo mode.
 
 ## Running
 

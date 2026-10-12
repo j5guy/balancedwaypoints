@@ -84,7 +84,26 @@ async function pick(page, select, text, { after = 700 } = {}) {
     await pause(page, after);
 }
 
+// With E2E_DEMO=1 the site is a Balanced running in demo mode: instead of a login, press "Start the demo", which makes
+// a private account already filled with sample accounts, budgets, transactions, rules and schedules. One demo account is
+// made per run and shared by every scene (the demo start is rate-limited, and it keeps the data the same across clips).
+let demoCookies = null;
+async function startDemo(page) {
+    if (demoCookies) {
+        await page.context().addCookies(demoCookies);
+        await page.goto('/dashboard');
+        await page.waitForLoadState('networkidle');
+        return;
+    }
+    await page.goto('/demo');
+    await page.locator('button:has-text("Start the demo")').click();
+    await page.waitForURL(url => !url.pathname.startsWith('/demo'), { timeout: 30000 });
+    await page.waitForLoadState('networkidle');
+    demoCookies = await page.context().cookies();
+}
+
 async function login(page) {
+    if (process.env.E2E_DEMO === '1') return startDemo(page);
     const email = process.env.E2E_EMAIL || process.env.E2E_USERNAME;
     const password = process.env.E2E_PASSWORD;
     if (!email || !password) throw new Error('Set E2E_EMAIL and E2E_PASSWORD in .env');

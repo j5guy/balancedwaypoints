@@ -7,8 +7,12 @@
 // Pictures land in screenshots/out/desktop/<theme>/NN-page.png (gitignored).
 // Options (environment): SHOT_THEMES=light,dark  SHOT_BROWSER=chromium|webkit  SHOT_FULLPAGE=0 (just what fits on screen)
 //   SHOT_SETTLE=1500 (ms to wait after each page loads)  SHOT_ADMIN=0 (skip the admin pages)
-// Needs the same .env as the videos (E2E_BASE_URL, E2E_EMAIL, E2E_PASSWORD). It makes a month of sample data ("Demo ..."
-// accounts, categories and payees) first and removes it afterwards, so use an instance whose data doesn't matter.
+// Needs the same .env as the videos (E2E_BASE_URL, E2E_EMAIL, E2E_PASSWORD). Two ways to get something worth photographing:
+//   - E2E_DEMO=1 (best): point E2E_BASE_URL at a Balanced running in demo mode (DEMO_MODE=true, e.g. the demo site). It presses
+//     "Start the demo" for a private account that already has accounts, budgets, transactions, rules and schedules. No login
+//     needed, and nothing to clean up.
+//   - Otherwise it signs in with E2E_EMAIL and E2E_PASSWORD and makes a month of its own sample data ("Demo ..." accounts,
+//     categories and payees), removing it afterwards, so use an instance whose data doesn't matter.
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +23,7 @@ const OUT = path.join(__dirname, 'out');
 const SETTLE = Number(process.env.SHOT_SETTLE || 1500);
 const FULL_PAGE = process.env.SHOT_FULLPAGE !== '0';
 const ADMIN = process.env.SHOT_ADMIN !== '0';
+const DEMO = process.env.E2E_DEMO === '1';
 
 // A normal desktop browser window: 1440 x 900 CSS pixels, drawn at 2x so text stays crisp.
 const DEVICE = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
@@ -105,7 +110,15 @@ async function capture(browser, theme, pages, storageState, wanted) {
     await login(bootPage);
     let state;
     try {
-        state = await seedDemoBudget(bootPage);
+        if (DEMO) {
+            // The demo account arrives with its own data: just find the checking account to open its register.
+            const { accounts } = await bootPage.evaluate(() => window.BWApi.apiFetch('/api/accounts'));
+            const checking = accounts.find(a => /checking/i.test(a.name)) || accounts[0];
+            if (!checking) throw new Error('the demo account has no accounts (is the site really in demo mode?)');
+            state = { checking: checking.id };
+        } else {
+            state = await seedDemoBudget(bootPage);
+        }
     } catch (e) {
         await boot.close();
         await browser.close();
@@ -117,9 +130,11 @@ async function capture(browser, theme, pages, storageState, wanted) {
     try {
         for (const theme of themes) await capture(browser, theme, PAGES(state), storageState, wanted);
     } finally {
-        const clean = await browser.newContext({ baseURL: BASE_URL, ignoreHTTPSErrors: true, storageState });
-        try { await cleanupDemoBudget(await clean.newPage()); } catch (e) { console.warn('cleanup failed:', e.message); }
-        await clean.close();
+        if (!DEMO) {
+            const clean = await browser.newContext({ baseURL: BASE_URL, ignoreHTTPSErrors: true, storageState });
+            try { await cleanupDemoBudget(await clean.newPage()); } catch (e) { console.warn('cleanup failed:', e.message); }
+            await clean.close();
+        }
         await browser.close();
     }
     console.log(`\nDone. Pictures are in ${path.relative(process.cwd(), OUT)}`);

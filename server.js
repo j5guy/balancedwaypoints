@@ -171,7 +171,6 @@ app.use((req, res, next) => {
     res.locals.appName = appName;
     res.locals.path = req.path;
     res.locals.buildInfo = buildInfo;
-    res.locals.discordInviteUrl = require('./config/community').discordInviteUrl;
     res.locals.xUrl = require('./config/community').xUrl;
     res.locals.updateStatus = getUpdateStatus();
     res.locals.isAuthenticated = !!req.session.userId;

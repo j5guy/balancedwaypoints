@@ -84,7 +84,26 @@ async function pick(page, select, text, { after = 700 } = {}) {
     await pause(page, after);
 }
 
+// With E2E_DEMO=1 the site is a Balanced running in demo mode: instead of a login, press "Start the demo", which makes
+// a private account already filled with sample accounts, budgets, transactions, rules and schedules. One demo account is
+// made per run and shared by every scene (the demo start is rate-limited, and it keeps the data the same across clips).
+let demoCookies = null;
+async function startDemo(page) {
+    if (demoCookies) {
+        await page.context().addCookies(demoCookies);
+        await page.goto('/dashboard');
+        await page.waitForLoadState('networkidle');
+        return;
+    }
+    await page.goto('/demo');
+    await page.locator('button:has-text("Start the demo")').click();
+    await page.waitForURL(url => !url.pathname.startsWith('/demo'), { timeout: 30000 });
+    await page.waitForLoadState('networkidle');
+    demoCookies = await page.context().cookies();
+}
+
 async function login(page) {
+    if (process.env.E2E_DEMO === '1') return startDemo(page);
     const email = process.env.E2E_EMAIL || process.env.E2E_USERNAME;
     const password = process.env.E2E_PASSWORD;
     if (!email || !password) throw new Error('Set E2E_EMAIL and E2E_PASSWORD in .env');
@@ -206,6 +225,12 @@ async function seedDemoBudget(page) {
     const checking = await createAccount(page, { name: DEMO.accounts[0], balance: 1500 });
     await createAccount(page, { name: DEMO.accounts[1], type: 'savings', balance: 6000 });
     const { categories } = await createCategories(page, DEMO.group, ['Groceries', 'Coffee', 'Gas', 'Utilities', 'Rent']);
+    // Give each category a monthly amount, so the Budget page shows real figures
+    const month = isoDate(0).slice(0, 7);
+    const planned = { Groceries: 450, Coffee: 40, Gas: 120, Utilities: 150, Rent: 1200 };
+    for (const [name, dollars] of Object.entries(planned)) {
+        await api(page, 'PUT', `/api/budgets/${month}/${categories[name]}`, { assignedCents: cents(dollars) });
+    }
     const spend = [
         [-3, 'Fresh Market', 'Groceries', -86.40], [-8, 'Fresh Market', 'Groceries', -64.15], [-14, 'Fresh Market', 'Groceries', -102.30],
         [-2, 'Corner Coffee', 'Coffee', -4.75], [-6, 'Corner Coffee', 'Coffee', -5.25], [-11, 'Corner Coffee', 'Coffee', -4.75],
@@ -216,6 +241,7 @@ async function seedDemoBudget(page) {
         await addTransaction(page, { account: checking, date: isoDate(day), payee, category: categories[category], amount });
     }
     await addTransaction(page, { account: checking, date: isoDate(-13), payee: 'Demo Paycheck', amount: 2650 });
+    return { checking };
 }
 
 const cleanupDemoBudget = (page) => cleanupByName(page, { accounts: DEMO.accounts, groups: [DEMO.group], payees: DEMO.payees });
@@ -277,7 +303,7 @@ async function run(scene) {
 }
 
 module.exports = {
-    run, click, type, pause, hover, scrollTo, pick, api, isoDate, cents,
+    run, login, click, type, pause, hover, scrollTo, pick, api, isoDate, cents,
     createAccount, createCategories, addTransaction, cleanupByName, seedDemoBudget, cleanupDemoBudget, openMenu, gotoAdmin,
     OUT_DIR, BASE_URL
 };

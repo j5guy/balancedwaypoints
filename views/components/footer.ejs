@@ -2,15 +2,14 @@
     <p>
         Balanced Waypoints
         <span class="muted">v<%= locals.buildInfo ? buildInfo.version : '' %><%= (locals.buildInfo && buildInfo.commit) ? ' (' + buildInfo.commit + ')' : '' %></span>
-        <a href="/whats-new">What's new</a>
+        <a href="/whats-new" class="footer-pill">What's new</a>
         <% if (locals.updateStatus && updateStatus.updateAvailable) { %>
         <a href="#" class="update-available-link" id="update-available-link">Update Available! (v<%= updateStatus.latestVersion %>)</a>
         <% } %>
     </p>
-    <% if (locals.discordInviteUrl || locals.xUrl) { %>
+    <% if (locals.xUrl) { %>
     <div class="footer-social">
-        <% if (locals.discordInviteUrl) { %><a class="footer-social__link" href="<%= discordInviteUrl %>" target="_blank" rel="noopener noreferrer">Join us on Discord</a><% } %>
-        <% if (locals.xUrl) { %><a class="footer-social__link" href="<%= xUrl %>" target="_blank" rel="noopener noreferrer">Follow us on X</a><% } %>
+        <a class="footer-pill" href="<%= xUrl %>" target="_blank" rel="noopener noreferrer">Follow us on X</a>
     </div>
     <% } %>
 </footer>

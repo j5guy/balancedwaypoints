@@ -41,11 +41,6 @@ Runs on a Gitea Actions runner labeled `web-prod`. On every push to `master`:
 5. **Creates a matching Gitea release** the same way, against this repo's own Gitea API
    (`GITEA_HOST`/`GITEA_REPO`), authenticated with the `LOCAL_GITEA_REGISTRY_TOKEN` secret.
 6. **Builds and pushes the Docker image** — see [Docker image publishing](#docker-image-publishing).
-7. **Announces a new release on Discord** (only when step 4 created a new release, after the image
-   is pushed). `scripts/announceRelease.js` posts that version's highlights from `config/whatsNew.js`
-   to the channel whose webhook is in the `DISCORD_WEBHOOK_URL` repository secret. No secret, or a
-   Discord error, just skips the step — it never fails a deploy. Preview the post with
-   `node scripts/announceRelease.js --dry-run`.
 
 [`RELEASE_NOTES`](https://github.com/j5guy/balancedwaypoints/blob/master/RELEASE_NOTES) at the repo
 root is a separate, hand-written changelog (one entry per version) — distinct from either release's

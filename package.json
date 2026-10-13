@@ -1,6 +1,6 @@
 {
   "name": "balancedwaypoints",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Balanced Waypoints — envelope budgeting, schedules, rules, and payees for your household finances",
   "main": "server.js",
   "dependencies": {
@@ -35,6 +35,7 @@
     "build-css": "sass public/scss/main.scss public/css/main.css",
     "watch-css": "sass public/scss/main.scss public/css/main.css --watch",
     "create-user": "node scripts/createUser.js",
-    "videos": "node videos/record.js"
+    "videos": "node videos/record.js",
+    "screenshots": "node screenshots/capture.js"
   }
 }

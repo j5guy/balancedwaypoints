@@ -28,6 +28,21 @@ npm run videos -- 03-add-transactions 04-transfer   # only these scenes (file na
 
 Optional: `VIDEO_PACE=1.5` (slower pauses for narration), `VIDEO_HEADED=1` (watch the browser).
 
+## Using the demo data
+
+Balanced has a built-in demo mode: on an instance started with `DEMO_MODE=true`, "Start the demo" makes a private account
+already filled with three accounts (Checking, Savings, Credit Card), income and spending categories with budgets, about ten
+payees, a few months of transactions, rules, and schedules of every kind. Use it instead of a login:
+
+```
+E2E_BASE_URL=https://demo-balanced.allthewaypoints.com    # or your own instance running in demo mode
+E2E_DEMO=1
+```
+
+No `E2E_EMAIL` or `E2E_PASSWORD` is needed. One demo account is made per run, so every picture or clip shows the same
+data, and the demo site clears it overnight. The admin pages need a real admin login, so they are skipped (screenshots) or
+stop with a clear message (videos 14 and 15) in demo mode.
+
 Scenes 14 and 15 are admin pages, so `E2E_EMAIL` must be an **admin** account (they stop with a clear message
 otherwise). The rest work for any user.
 

@@ -1,3 +1,10 @@
+v1.2.3
+------
+Changed: the footer's "What's new" and "Follow us on X" links are now small oval tags (.footer-pill in
+public/scss/layout/_base.scss; the X one now reads "Follow us on X").
+
+Removed: the Discord link and the Discord release announcement (scripts/announceRelease.js and its CI step).
+
 v1.2.2
 ------
 Changed: version 1.2.2. Balanced Waypoints moves to 1.x.
@@ -7,8 +14,7 @@ POST /api/license/trial endpoint, gate.startTrial and client.requestTrial are go
 key, with links to buy a Lifetime license and to the live demo (https://demo-balanced.allthewaypoints.com). A trial key
 issued earlier keeps working until it expires. The licensing service no longer issues trials either.
 
-New: the footer has Discord and X buttons on their own row, under the version line (config/community.js; X can be
-overridden with X_URL, or set empty to hide it, the same way DISCORD_INVITE_URL works for Discord).
+New: the footer has an X button on its own row, under the version line (config/community.js; override with X_URL, or set empty to hide it).
 v0.27.1
 ------
 Fixed: links in emails (the weekly summary's "View full reports", schedule reminders, backup-failure notices and
@@ -45,13 +51,6 @@ the other account the same way. A future-dated one is saved as a one-off schedul
 this register's upcoming rows as an incoming transfer. Editing an existing transfer leg now says "Transfers from" for the
 incoming side. No server change: POST /api/transactions/transfer already took fromAccount/toAccount.
 
-New: a Discord link in the footer, on the Help page and on the What's new page (config/community.js; an install can override it with
-DISCORD_INVITE_URL, or set that empty to hide the links).
-
-New: releases are announced on Discord. When CI publishes a new version it posts that version's highlights from
-config/whatsNew.js to a channel, using scripts/announceRelease.js. Set the DISCORD_WEBHOOK_URL repository secret to the
-channel's webhook; without it the step is skipped, and a Discord problem never fails a deploy. Run
-`node scripts/announceRelease.js --dry-run` to preview the post.
 
 v0.27.0
 ------

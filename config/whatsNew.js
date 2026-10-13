@@ -11,11 +11,28 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.2.3',
+        highlights: [
+            'The footer links for What is new and Follow us on X are now small oval tags',
+            'The Discord link has been removed for now'
+        ],
+        notes: [
+            {
+                title: 'Footer tags',
+                text: 'The footer links for What is new and Follow us on X are now small oval tags.'
+            },
+            {
+                title: 'Discord link removed',
+                text: 'The Discord link is no longer shown in the footer or on the Help page.'
+            }
+        ]
+    },
+    {
         version: 'v1.2.2',
         highlights: [
             'Balanced Waypoints is now at version 1.2.2',
             'There is no free trial any more: a new install asks for a license key, with a link to the live demo',
-            'Discord and X buttons in the footer'
+            'An X button in the footer'
         ],
         notes: [
             {
@@ -23,8 +40,8 @@ module.exports = [
                 text: 'A new install now asks for a license key on the License page, with links to buy a Lifetime license and to the live demo at demo-balanced.allthewaypoints.com. The free trial has been removed. A trial key issued earlier keeps working until it expires.'
             },
             {
-                title: 'Discord and X in the footer',
-                text: 'The footer has buttons for the Discord community and the X account, on their own row under the version.'
+                title: 'X in the footer',
+                text: 'The footer has a button for the X account, on its own row under the version.'
             }
         ]
     },

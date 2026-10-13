@@ -142,16 +142,6 @@ jobs:
             .
         working-directory: ${{ env.WEB_DIR }}
 
-      # Announce a NEW release in Discord (set DISCORD_WEBHOOK_URL as a repo secret;
-      # skipped when unset or when this version was already released). Never fails the deploy.
-      - name: Announce release on Discord
-        if: env.NEW_RELEASE == 'true'
-        continue-on-error: true
-        run: node scripts/announceRelease.js
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        working-directory: ${{ env.WEB_DIR }}
-
       - name: Log out of registries
         if: always()
         run: |

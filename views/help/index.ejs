@@ -15,8 +15,7 @@
         <% } else { %>
             <p class="form-hint" style="margin-bottom: 18px;">
                 Need a hand? <a href="mailto:<%= supportEmail %>"><strong>Email Us</strong></a>,
-                or send a ticket with the form below.<% if (locals.discordInviteUrl) { %>
-                Questions and feature ideas are welcome on our <a href="<%= discordInviteUrl %>" target="_blank" rel="noopener noreferrer">Discord</a> too. Use this form for anything private.<% } %>
+                or send a ticket with the form below.
             </p>
 
             <% if (error) { %><div class="form-error"><%= error %></div><% } %>

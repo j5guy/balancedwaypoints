@@ -229,15 +229,23 @@ h1, h2, h3 {
     font-size: 0.75rem;
 }
 
-.footer-social__link {
+
+// Small oval tag used for the footer's "What's new" and "Follow us on X" links.
+.footer-pill {
+    display: inline-block;
+    margin: 0 4px;
+    padding: 2px 12px;
+    border: 1px solid $border;
+    border-radius: 999px;
     color: $text-muted;
+    font-size: 0.75rem;
+    line-height: 1.5;
     text-decoration: none;
-    opacity: 0.85;
+    transition: color 0.15s, border-color 0.15s;
 
     &:hover,
     &:focus-visible {
         color: $accent;
-        text-decoration: underline;
-        opacity: 1;
+        border-color: $accent;
     }
 }

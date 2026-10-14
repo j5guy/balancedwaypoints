@@ -1,6 +1,7 @@
 ---
 title: Architecture
-space: balanced-waypoints
+space: administration
+parent: balanced-waypoints-admin
 published: true
 app: balanced
 tags: docker, install, self-hosted, hosted

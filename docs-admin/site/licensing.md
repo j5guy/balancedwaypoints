@@ -9,7 +9,7 @@ tags: docker, install, self-hosted, hosted
 sidebar_position: 6
 ---
 
-# Licensing System
+# Licensing System 
 
 Balanced Waypoints is source-available under the Elastic License 2.0 — a self-hosted install still
 needs a license key to unlock the app, enforced by a gate that runs before every request. This page

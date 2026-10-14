@@ -1,0 +1,45 @@
+name: Sync documentation to the test docs site
+
+# Publishes docs/site and docs-admin/site to the TEST docs site (answered-test) whenever they change on the test
+# branch, so docs can be checked there before they are merged to master (docs.yml then publishes them live).
+# Needs, in this repository's Settings > Actions: the variable DOCS_TEST_URL (https://answered-test.example.lan) and
+# the secrets DOCS_TEST_TOKEN and ADMIN_DOCS_TEST_TOKEN (API tokens created on the TEST site, see docs.yml for the
+# permissions), and the spaces below must already exist there. Pages are created and updated, and --prune removes
+# pages whose file is gone; it only ever touches the test site.
+
+env:
+  REPO_URL: git@git.example.lan:/allthewaypoints/balancedwaypoints.git
+  DOCS_SPACE: balanced-waypoints
+  DOCS_ADMIN_SPACE: administration
+  DOCS_SOURCE: git:balancedwaypoints
+
+on:
+  push:
+    branches:
+      - test
+    paths:
+      - 'docs/site/**'
+      - 'docs-admin/site/**'
+      - '.gitea/workflows/docs-test.yml'
+
+jobs:
+  docs-sync:
+    runs-on: web-test
+    steps:
+      - name: Sync docs/site to the test docs site
+        run: |
+          work="$(mktemp -d)"
+          git clone --depth 1 --branch test "${{ env.REPO_URL }}" "$work/repo"
+          curl -fsSL "${{ vars.DOCS_TEST_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
+          DOCS_URL="${{ vars.DOCS_TEST_URL }}" DOCS_TOKEN="${{ secrets.DOCS_TEST_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+            node "$work/docs-sync.js" "$work/repo/docs/site" --space "${{ env.DOCS_SPACE }}" --prune
+          rm -rf "$work"
+
+      - name: Sync docs-admin/site to the test docs site
+        run: |
+          work="$(mktemp -d)"
+          git clone --depth 1 --branch test "${{ env.REPO_URL }}" "$work/repo"
+          curl -fsSL "${{ vars.DOCS_TEST_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
+          DOCS_URL="${{ vars.DOCS_TEST_URL }}" DOCS_TOKEN="${{ secrets.ADMIN_DOCS_TEST_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+            node "$work/docs-sync.js" "$work/repo/docs-admin/site" --space "${{ env.DOCS_ADMIN_SPACE }}" --prune
+          rm -rf "$work"

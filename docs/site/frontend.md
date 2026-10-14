@@ -1,4 +1,10 @@
 ---
+title: Frontend
+space: balanced-waypoints
+parent: architecture
+published: true
+app: balanced
+tags: docker, install, self-hosted, hosted
 sidebar_position: 9
 ---
 

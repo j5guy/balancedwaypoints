@@ -1,8 +1,11 @@
 ---
+title: Using the App
+space: balanced-waypoints
+published: true
+app: balanced
+tags: docker, install, self-hosted, hosted
 sidebar_position: 2
 ---
-
-# Using the App
 
 A walkthrough of Balanced Waypoints once you're logged in — accounts, the register, envelope
 budgeting, payees/rules, schedules, bank sync, reports, and the account/admin screens around them. For

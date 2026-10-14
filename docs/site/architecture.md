@@ -1,8 +1,11 @@
 ---
+title: Architecture
+space: balanced-waypoints
+published: true
+app: balanced
+tags: docker, install, self-hosted, hosted
 sidebar_position: 3
 ---
-
-# Architecture
 
 How the codebase is put together: stack, boot sequence, and how a request moves through the app.
 This page is for contributors and self-hosters who want to understand the internals — for what the

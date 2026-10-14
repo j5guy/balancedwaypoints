@@ -1,8 +1,11 @@
 ---
+title: Data Model
+space: balanced-waypoints
+published: true
+app: balanced
+tags: docker, install, self-hosted, hosted
 sidebar_position: 4
 ---
-
-# Data Model
 
 Every Mongoose model, its fields, and how they relate. See [Architecture](architecture.md) for how
 these are used across a request.

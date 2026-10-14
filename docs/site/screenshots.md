@@ -1,6 +1,10 @@
 ---
+title: Screenshots
+space: balanced-waypoints
+published: false
+app: balanced
+tags: docker, install, self-hosted, hosted
 sidebar_position: 3
-draft: true
 ---
 
 # Screenshots

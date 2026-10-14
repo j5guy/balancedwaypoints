@@ -12,7 +12,7 @@ sidebar_position: 3
 How the codebase is put together: stack, boot sequence, and how a request moves through the app.
 This page is for contributors and self-hosters who want to understand the internals — for what the
 app does, see the [Overview](overview.md); for the data itself, see [Data Model](data-model.md); for
-how login/sessions work, see [Auth & Sessions](auth-and-sessions.md).
+how login/sessions work, see [Auth & Sessions](auth-and-sessions.md). 
 
 ## Stack
 

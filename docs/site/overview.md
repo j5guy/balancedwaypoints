@@ -35,6 +35,7 @@ following as `docker-compose.yml` in a new directory (for example `balancedwaypo
 > `sed` line shown right after this file before starting it. A Pi 5 doesn't need this — see
 > [Raspberry Pi](#raspberry-pi) below for why.
 
+::: details Show the docker-compose file
 ```yaml
 services:
   app:
@@ -107,6 +108,7 @@ volumes:
 networks:
   default:
 ```
+:::
 
 **Raspberry Pi 4 or earlier**, run this first — it pins Mongo to a version that runs on your hardware,
 right in the compose file, so every later `docker compose up -d` (including updates) keeps using it:

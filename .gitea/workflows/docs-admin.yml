@@ -1,7 +1,7 @@
-name: Sync documentation to the docs site
+name: Sync admin documentation to the docs site
 
-# Publishes docs/site/*.md to the docs site whenever they change on master. Needs, in this repository's
-# Settings > Actions: the variable DOCS_URL (e.g. https://docs.allthewaypoints.com) and the secret DOCS_TOKEN
+# Publishes docs-admin/site/*.md (the restricted administration space) to the docs site whenever they change on master. Needs, in this repository's
+# Settings > Actions: the variable DOCS_URL (e.g. https://docs.allthewaypoints.com) and the secret ADMIN_DOCS_TOKEN
 # (an API token from the docs app: Docs > Updates > API tokens, allowed to write the space below).
 # The tool pages are created and updated, never deleted; see CLAUDE.md > Documentation.
 
@@ -16,6 +16,7 @@ on:
       - master
     paths:
       - 'docs-admin/site/**'
+      - '.gitea/workflows/docs-admin.yml'
 
 jobs:
   docs-sync:

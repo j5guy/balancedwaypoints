@@ -1,7 +1,7 @@
 ---
 title: Frontend
-space: balanced-waypoints
-parent: architecture
+space: administration
+parent: balanced-waypoints-admin
 published: true
 app: balanced
 tags: docker, install, self-hosted, hosted

@@ -22,6 +22,7 @@ on:
       - 'docs/site/**'
       - 'docs-admin/**'
       - '.gitea/workflows/docs.yml'
+      - '.gitea/workflows/docs-test.yml'
 
 jobs:
   repo-updates:

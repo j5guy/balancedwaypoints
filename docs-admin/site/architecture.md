@@ -1,6 +1,7 @@
 ---
 title: Architecture
 space: administration
+path: balanced-architecture
 parent: balanced-waypoints-admin
 published: true
 app: balanced

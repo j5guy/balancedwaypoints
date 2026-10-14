@@ -1,6 +1,7 @@
 ---
 title: Frontend
 space: administration
+path: balanced-frontend
 parent: balanced-waypoints-admin
 published: true
 app: balanced

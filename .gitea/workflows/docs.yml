@@ -3,11 +3,12 @@ name: Sync documentation to the docs site
 # Publishes docs/site/*.md to the docs site whenever they change on master. Needs, in this repository's
 # Settings > Actions: the variable DOCS_URL (e.g. https://docs.allthewaypoints.com) and the secret DOCS_TOKEN
 # (an API token from the docs app: Docs > Updates > API tokens, allowed to write the space below).
-# The tool pages are created and updated, never deleted; see CLAUDE.md > Documentation.
+# Pages are created and updated, and --prune removes pages whose file is gone (needs "May delete" on the token); see CLAUDE.md > Documentation.
 
 env:
   REPO_URL: git@git.example.lan:/allthewaypoints/balancedwaypoints.git
   DOCS_SPACE: balanced-waypoints
+  DOCS_ADMIN_SPACE: administration
   DOCS_SOURCE: git:balancedwaypoints
 
 on:
@@ -18,7 +19,6 @@ on:
       - 'docs/site/**'
       - '.gitea/workflows/docs.yml'
       - 'docs-admin/site/**'
-      - '.gitea/workflows/docs-admin.yml'
 
 jobs:
   docs-sync:
@@ -28,16 +28,16 @@ jobs:
         run: |
           work="$(mktemp -d)"
           git clone --depth 1 --branch master "${{ env.REPO_URL }}" "$work/repo"
-          curl -fsSL "${{ vars.DOCS_URL }}/tools/docs-sync.js" --prune -o "$work/docs-sync.js"
+          curl -fsSL "${{ vars.DOCS_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
           DOCS_URL="${{ vars.DOCS_URL }}" DOCS_TOKEN="${{ secrets.DOCS_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
-            node "$work/docs-sync.js" "$work/repo/docs/site" --space "${{ env.DOCS_SPACE }}"
+            node "$work/docs-sync.js" "$work/repo/docs/site" --space "${{ env.DOCS_SPACE }}" --prune
           rm -rf "$work"
 
       - name: Sync docs-admin/site to the docs site
         run: |
           work="$(mktemp -d)"
           git clone --depth 1 --branch master "${{ env.REPO_URL }}" "$work/repo"
-          curl -fsSL "${{ vars.DOCS_URL }}/tools/docs-sync.js" --prune -o "$work/docs-sync.js"
+          curl -fsSL "${{ vars.DOCS_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
           DOCS_URL="${{ vars.DOCS_URL }}" DOCS_TOKEN="${{ secrets.ADMIN_DOCS_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
-            node "$work/docs-sync.js" "$work/repo/docs-admin/site" --space "${{ env.DOCS_SPACE }}"
+            node "$work/docs-sync.js" "$work/repo/docs-admin/site" --space "${{ env.DOCS_ADMIN_SPACE }}" --prune
           rm -rf "$work"

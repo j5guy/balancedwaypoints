@@ -18,6 +18,10 @@ on:
   push:
     branches:
       - master
+    paths-ignore:
+      - 'docs/site/**'
+      - 'docs-admin/**'
+      - '.gitea/workflows/docs.yml'
 
 jobs:
   repo-updates:

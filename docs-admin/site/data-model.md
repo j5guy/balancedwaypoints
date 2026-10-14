@@ -1,6 +1,7 @@
 ---
 title: Data Model
 space: administration
+path: balanced-data-model
 parent: balanced-waypoints-admin
 published: true
 app: balanced

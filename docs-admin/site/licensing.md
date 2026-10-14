@@ -1,6 +1,7 @@
 ---
 title: Licensing
 space: administration
+path: balanced-licensing
 parent: balanced-waypoints-admin
 published: true
 app: balanced

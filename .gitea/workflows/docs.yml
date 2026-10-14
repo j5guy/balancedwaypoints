@@ -17,8 +17,9 @@ on:
       - master
     paths:
       - 'docs/site/**'
-      - '.gitea/workflows/docs.yml'
       - 'docs-admin/site/**'
+      - '.gitea/workflows/docs.yml'
+      
 
 jobs:
   docs-sync:

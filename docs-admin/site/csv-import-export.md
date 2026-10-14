@@ -1,6 +1,7 @@
 ---
 title: CSV Import and Export
 space: administration
+path: balanced-csv-import-export
 parent: balanced-waypoints-admin
 published: true
 app: balanced

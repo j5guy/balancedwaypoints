@@ -1,6 +1,7 @@
 ---
 title: Auth and Sessions
 space: administration
+path: balanced-auth-and-sessions
 parent: balanced-waypoints-admin
 published: true
 app: balanced

@@ -37,6 +37,6 @@ jobs:
           work="$(mktemp -d)"
           git clone --depth 1 --branch master "${{ env.REPO_URL }}" "$work/repo"
           curl -fsSL "${{ vars.DOCS_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
-          DOCS_URL="${{ vars.DOCS_URL }}" DOCS_TOKEN="${{ secrets.DOCS_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+          DOCS_URL="${{ vars.DOCS_URL }}" DOCS_TOKEN="${{ secrets.ADMIN_DOCS_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
             node "$work/docs-sync.js" "$work/repo/docs-admin/site" --space "${{ env.DOCS_ADMIN_SPACE }}"
           rm -rf "$work"

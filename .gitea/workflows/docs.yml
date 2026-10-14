@@ -8,7 +8,6 @@ name: Sync documentation to the docs site
 env:
   REPO_URL: git@git.example.lan:/allthewaypoints/balancedwaypoints.git
   DOCS_SPACE: balanced-waypoints
-  DOCS_ADMIN_SPACE: administration
   DOCS_SOURCE: git:balancedwaypoints
 
 on:
@@ -17,6 +16,7 @@ on:
       - master
     paths:
       - 'docs/site/**'
+      - '.gitea/workflows/docs.yml'
 
 jobs:
   docs-sync:

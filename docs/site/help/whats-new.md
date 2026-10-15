@@ -1,0 +1,71 @@
+---
+title: What's new
+summary: Release notes for Balanced Waypoints, newest first.
+order: 145
+---
+
+# What's new
+
+The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
+
+## v1.3.0
+
+- Scheduled items that are **due** now always show in the register, marked **Due**, without expanding the list ([Upcoming scheduled rows](../register/upcoming-scheduled-rows.md)).
+- Automatic posting honors edits and skips of single occurrences and catches up missed ones ([How schedules work](../schedules/how-schedules-work.md)).
+- A payee's **Default category** fills an empty category box in the register; merging or deleting categories also updates schedules, Stripe defaults and invoice lines.
+- For administrators: a unique session secret per install, verified LDAP certificates (`LDAP_TLS_INSECURE`), `DISABLE_SIGNUP`, Admin > Settings kept in a volume, `CURRENCY_SYMBOL` applied on screens, update-check intervals up to 168 hours and rotating logs.
+- **Fixed:** Suggest from rules fills in the category name.
+
+## v1.2.3
+
+- The footer's **What's new** and **Follow us on X** links are now small oval tags.
+- The Discord link was removed.
+
+## v1.2.2
+
+- Balanced Waypoints moves to version 1.x.
+- **No more free trial.** A new install asks for a license key on the License page, with links to buy a Lifetime license and to the live demo. A trial key issued earlier keeps working until it expires.
+- An **X** button in the footer (set `X_URL` to change it or empty to hide it).
+
+## v0.27.1
+
+- **Fixed:** links in emails now work. They include the port, and you can set the address people use: administrators under **Admin > Settings > Email link address**, each person under **My Account > Email notifications > Link address in emails**. Behind a reverse proxy you can also set `APP_BASE_URL`.
+- Notification emails (schedule reminders, weekly summary, backup alerts) now fall back to the **site mail server** when you haven't set up your own.
+- **New:** enter a [transfer *from* another account](../register/transfers.md), not just to one, from the register's full form, including future-dated ones.
+- **New:** **Send test weekly summary** on **My Account > Email notifications**.
+
+## v0.27.0
+
+- **Business mode (paid add-on):** entities, tax lines, [projects](../business/projects.md), [customers and invoices](../business/invoices.md), [Stripe sync](../business/stripe.md) and [business reports](../business/reports.md). See [Business mode](../business/index.md) and [what isn't included yet](../business/limits.md).
+- Rules can **Set project to**; schedules can now be split into categories ([Split schedules](../schedules/split-schedules.md)) and carry a project.
+- **Admin > License** shows whether Business mode is covered, with **Refresh license** and **Buy the Business add-on**.
+
+## v0.26.0
+
+- **Forgot your password?** on the login page, with a one-time emailed link; **Admin > Mail Server** with a test button; administrators can generate a link under **Admin > Users**. See [Signing in and out](../getting-started/signing-in.md).
+- **Download my data**: a readable JSON copy of everything you own. See [Export your data](../import-sync/export-your-data.md).
+- Each person's data is now encrypted under a **key of their own**. Upgrading needs no action; an optional script finishes the conversion ([Data encryption](../administering/data-encryption.md)).
+- **Fixed:** deleting a user now deletes all of their data.
+- Optional `SETTINGS_IN_DATABASE` and `TRUST_PROXY` settings for administrators.
+
+## v0.25.0b
+
+- **Timezone setting** on **My Account > General**, plus an instance default under **Admin > Settings**.
+- **Fixed:** reconcile now includes transactions dated on the statement date.
+
+## v0.24.0b
+
+- **Forecast chart maximum** per account ([The Forecast chart](../register/forecast-chart.md)).
+- **One-time schedules** can be created from the Schedules page ([One-time schedules](../schedules/one-time-schedules.md)).
+
+## v0.23.0b
+
+- **Apply rules** to existing transactions, with a preview and per-row approval ([Apply rules](../register/apply-rules.md)), and **Run rules now** on the Rules page.
+- Future-dated entries become **one-off scheduled transactions** that post on their date ([Future-dated entries](../register/future-dated-entries.md)).
+
+## v0.22.x
+
+- Drag to **resize register columns**; widths follow you across devices; sticky register header ([Table settings](../register/table-settings.md)).
+- **Tags on scheduled transactions**; the Docker image now runs on **Raspberry Pi 4 and 5** (arm64); fixes for plain-HTTP installs rendering unstyled and for CSV files with "Posting Date" / "Effective Date" columns.
+
+Older releases are listed on the project's GitHub releases page.

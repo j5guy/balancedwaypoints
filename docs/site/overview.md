@@ -1,396 +1,177 @@
 ---
-title: Overview
-space: balanced-waypoints
-published: true
-app: balanced
-tags: docker, install, self-hosted, hosted
-sidebar_position: 1
+title: Balanced Waypoints
+summary: Self-hosted envelope budgeting. Give every dollar a job, track every account, automate the boring parts and keep your data on your own server.
+order: 1
 ---
 
+# Balanced Waypoints
+
+Balanced Waypoints is a self-hosted envelope budgeting app. Every dollar you have is assigned to a category before you spend it, with a running balance for each envelope, split transactions, import rules, recurring schedules and optional automatic bank sync doing the bookkeeping. It's your database, your backups and your server. Every person on a server gets their own private budget, with optional sharing of individual accounts.
+
 :::note Best on a desktop browser
-Balanced is designed for a **desktop browser**. Budgets, registers, reports and rules show a lot of information at once,
-and it needs the room of a larger screen. It will open on a tablet or a phone, but it isn't designed for them.
+Balanced is designed for a **desktop browser**. Budgets, registers, reports and rules show a lot of information at once and need the room of a larger screen. It opens on a tablet or phone, but it isn't designed for them.
 :::
-
-Balanced Waypoints is envelope budgeting for people who'd rather self-host their financial data than
-hand it to a subscription service. Every dollar you have gets assigned to a category before you spend
-it — the same discipline as the envelope-in-a-drawer method, just with a rolling balance, split
-transactions, import rules, and optional bank sync doing the bookkeeping for you. It's
-Quicken/Actual-Budget-shaped, but it's your database, your backups, and your server. Every user's data
-is fully isolated by default — one deployment can host any number of separate people, each with their
-own private budget, with optional per-account sharing rather than a shared "household" pool.
-
-You can use it as a hosted subscription (we run it for you — updates, backups, and uptime handled)
-or self-host it yourself; the underlying project is open source under the Elastic License 2.0.
 
 ## Getting started
 
-**Hosted:** sign up from the [Balanced product page](https://allthewaypoints.com/products/balancedwaypoints)
-on allthewaypoints.com. No install required — log in and start budgeting. (Step by step: [signing up and logging in on the hosted version](using-the-app.md#hosted-signing-up-and-logging-in).)
+New to Balanced? Read these in order:
 
-**Self-hosted:** Docker Compose only — one self-contained file, nothing else to install first. Save the
-following as `docker-compose.yml` in a new directory (for example `balancedwaypoints/`):
+1. [Quick start](getting-started/quick-start.md): sign up and build your first budget in about ten minutes.
+2. [Key concepts](getting-started/concepts.md): envelopes, Ready to Assign, on-budget accounts and the other vocabulary.
+3. [Finding your way around](getting-started/navigating.md): the menu, footer and Help.
 
-> **On a Raspberry Pi 4 or earlier?** Mongo crashes on boot with the default image — run the extra
-> `sed` line shown right after this file before starting it. A Pi 5 doesn't need this — see
-> [Raspberry Pi](#raspberry-pi) below for why.
+Running the server yourself? Go straight to [Install with Docker](administering/install-with-docker.md).
 
-::: details Show the docker-compose file
-```yaml
-services:
-  app:
-    image: ghcr.io/j5guy/balancedwaypoints:latest
-    container_name: balancedwaypoints-app
-    pull_policy: always
-    restart: unless-stopped
-    environment:
-      PORT: "5570"
-      WEB_FQDN: localhost
-      WEB_PROTOCOL: http
-      # APP_BASE_URL: https://budget.example.com
-      ADMIN_EMAIL: ""
-      ADMIN_PASSWORD: ""
-      CURRENCY_SYMBOL: "$$"
-      # SMTP_HOST: smtp.example.com
-      # SMTP_PORT: "587"
-      # SMTP_USER: ""
-      # SMTP_PASS: ""
-      # MAIL_FROM: "Balanced Waypoints <noreply@example.com>"
-      # DEFAULT_TIMEZONE: "America/New_York"
-      LDAP_ENABLED: "false"
-      LDAP_URL: ""
-      LDAP_BIND_DN: ""
-      LDAP_BIND_PASSWORD: ""
-      LDAP_SEARCH_BASE: ""
-      LDAP_SEARCH_FILTER: ""
-      mongoHost: mongo
-      mongoPort: "27017"
-      mongoDBName: balancedwaypoints
-      mongoUser: ""
-      mongoPass: ""
-      MONGO_URI: ""
-      LICENSE_SERVER_URL: ""
-      LICENSE_OFFLINE_PUBLIC_KEY_JWK: ""
-    ports:
-      - "5570:5570"
-    depends_on:
-      mongo:
-        condition: service_healthy
-    volumes:
-      - ${UPLOADS_HOST_DIR:-uploads-data}:/app/public/uploads
-      - ${LOGS_HOST_DIR:-logs-data}:/app/logs
-      - ${BACKUP_HOST_DIR:-backups-data}:/app/backups
-      - ${SECRETS_HOST_DIR:-secrets-data}:/app/.secrets
-    networks:
-      - default
+## What you can do
 
-  mongo:
-    image: ${MONGO_IMAGE:-mongo:7}
-    container_name: balancedwaypoints-mongo
-    restart: unless-stopped
-    volumes:
-      - ${MONGO_HOST_DIR:-mongo-data}:/data/db
-    healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping')\" || mongo --quiet --eval \"db.adminCommand('ping')\""]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-    networks:
-      - default
+| I want to... | Go to |
+|---|---|
+| Sign up, log in, or fix a login problem | [Signing in and out](getting-started/signing-in.md) |
+| Give every dollar a job | [Budget](budget/index.md) |
+| Understand Ready to Assign | [Reading the budget](budget/read-the-budget.md) |
+| Add a checking, savings, credit card or loan account | [Add an account](accounts/add-an-account.md) |
+| Track my house or car value | [Home and vehicle accounts](accounts/home-and-vehicle.md) |
+| Enter a purchase or paycheck | [Add a transaction](register/add-a-transaction.md) |
+| Split one receipt across categories | [Split transactions](register/split-transactions.md) |
+| Move money between my accounts | [Transfers](register/transfers.md) |
+| Check my records against a bank statement | [Reconcile an account](register/reconcile.md) |
+| Bring in a bank file | [Import a CSV or OFX file](import-sync/import-csv-or-ofx.md) |
+| Get transactions automatically | [Bank sync with SimpleFIN](import-sync/bank-sync-simplefin.md) |
+| Categorize automatically | [Rules](rules/index.md) |
+| Put bills and paychecks on autopilot | [Schedules](schedules/index.md) |
+| See where my money goes | [Reports](reports/index.md) and the [Dashboard](dashboard/index.md) |
+| Share an account with my partner | [Share an account](accounts/share-an-account.md) |
+| Back up my data | [Back up and restore your data](account/backups.md) |
+| Keep books for a company or rental | [Business mode](business/index.md) |
+| Run and administer the server | [Administering Balanced](administering/index.md) |
+| Fix something that isn't working | [Troubleshooting](help/troubleshooting.md) and the [FAQ](help/faq.md) |
 
-volumes:
-  mongo-data:
-  uploads-data:
-  logs-data:
-  backups-data:
-  secrets-data:
+## Everything in this documentation
 
-networks:
-  default:
-```
-:::
+### Getting started
+- [Quick start](getting-started/quick-start.md)
+- [Key concepts](getting-started/concepts.md)
+- [Signing in and out](getting-started/signing-in.md)
+- [Finding your way around](getting-started/navigating.md)
 
-**Raspberry Pi 4 or earlier**, run this first — it pins Mongo to a version that runs on your hardware,
-right in the compose file, so every later `docker compose up -d` (including updates) keeps using it:
+### Budget
+- [Reading the budget](budget/read-the-budget.md)
+- [Assign money to categories](budget/assign-money.md)
+- [Category groups and categories](budget/groups-and-categories.md)
+- [Copy a budget from another month](budget/copy-budget.md)
+- [Clean up categories](budget/clean-up-categories.md)
 
-```bash
-sed -i 's|:-mongo:7}|:-mongo:4.4.18}|' docker-compose.yml
-```
+### Accounts
+- [Account types](accounts/account-types.md)
+- [Add an account](accounts/add-an-account.md)
+- [Edit, close and delete an account](accounts/edit-close-delete.md)
+- [Account groups](accounts/account-groups.md)
+- [Linked accounts and equity](accounts/linked-accounts.md)
+- [Home and vehicle accounts](accounts/home-and-vehicle.md)
+- [Share an account](accounts/share-an-account.md)
+- [Accounts shared with you](accounts/shared-with-me.md)
 
-Then start it:
+### The register (transactions)
+- [Tour of the register](register/the-register.md)
+- [Add a transaction](register/add-a-transaction.md)
+- [Edit or delete a transaction](register/edit-a-transaction.md)
+- [Split a transaction across categories](register/split-transactions.md)
+- [Transfers between accounts](register/transfers.md)
+- [Cleared, pending and reconciled](register/cleared-and-pending.md)
+- [Reconcile an account](register/reconcile.md)
+- [Set the category for many transactions](register/bulk-set-category.md)
+- [Filter, sort and reorder](register/filter-and-sort.md)
+- [Table settings](register/table-settings.md)
+- [Mask amounts and balances](register/mask-values.md)
+- [Quick account links](register/quick-account-links.md)
+- [Upcoming scheduled rows](register/upcoming-scheduled-rows.md)
+- [Future-dated entries](register/future-dated-entries.md)
+- [The Forecast chart](register/forecast-chart.md)
+- [Create a schedule or a rule from a transaction](register/create-schedule-or-rule.md)
+- [Apply rules to an account](register/apply-rules.md)
 
-```bash
-docker compose up -d && docker compose logs app
-```
-Every setting lives as an `environment:` entry directly in that file — edit it and run
-`docker compose up -d` again to apply changes. The notable ones:
+### Payees and tags
+- [Payees](payees-tags/payees.md)
+- [Tags](payees-tags/tags.md)
 
-- **`WEB_FQDN`/`WEB_PROTOCOL`** — the hostname/IP and scheme this app is reachable at. They set the
-  URL printed in the startup log **and the links in emails** (weekly summary, reminders, password
-  resets). A container can't detect its own host's LAN IP, and `WEB_FQDN` defaults to `localhost`,
-  which only works on the machine running Docker — so **set `WEB_FQDN` to a name or IP your other
-  devices can reach**, and `WEB_PROTOCOL` to `https` once TLS is on (see below). The app's port is
-  added to links automatically (e.g. `http://192.168.1.50:5570`).
-- **`APP_BASE_URL`** — optional full address for links in emails, e.g. `https://budget.example.com`.
-  Wins over the three variables above. Use it behind a reverse proxy, where the port the container
-  listens on isn't the one people use. You can also set it from inside the app — see
-  [Email links and notifications](#email-links-and-notifications).
-- **`ADMIN_EMAIL`/`ADMIN_PASSWORD`** — set both to have an admin account ready before anyone signs up.
-  Leave either blank and nothing is bootstrapped — no default/weak password is ever created; the first
-  account created through `/auth/signup` is always made admin regardless of this setting (see
-  [First account](#first-account) below).
-- **`mongoHost`/`mongoPort`/`mongoDBName`/`mongoUser`/`mongoPass`** — point at the bundled `mongo`
-  service (the default) or an external MongoDB server. Set **`MONGO_URI`** instead of that whole block
-  to use a `mongodb+srv://` connection string (e.g. MongoDB Atlas).
-- **`LDAP_*`** — optional, alongside local accounts, never a replacement — see
-  [Auth & Sessions](auth-and-sessions.md). Can also be configured later from Admin → LDAP without a
-  redeploy.
+### Rules
+- [How rules work](rules/how-rules-work.md)
+- [Create a rule](rules/create-a-rule.md)
+- [Conditions and actions](rules/conditions-and-actions.md)
+- [Run rules now](rules/run-rules-now.md)
 
-The app is standalone: it publishes straight to a host port over plain HTTP by default. Two ways to
-get HTTPS, either or neither:
+### Schedules
+- [How schedules work](schedules/how-schedules-work.md)
+- [Create a schedule](schedules/create-a-schedule.md)
+- [Repeat options](schedules/repeat-options.md)
+- [Auto-enter vs. reminder, and email reminders](schedules/auto-enter-and-reminders.md)
+- [Transfer schedules](schedules/transfer-schedules.md)
+- [Autopay](schedules/autopay.md)
+- [Split schedules](schedules/split-schedules.md)
+- [One-time schedules](schedules/one-time-schedules.md)
+- [Edit, skip or post one occurrence](schedules/edit-one-occurrence.md)
+- [Edit, turn off and delete a schedule](schedules/manage-schedules.md)
 
-1. **Self-service** — once the app is running, go to Admin → Settings and upload a certificate and
-   private key. The app terminates HTTPS itself from then on, on the same port, no container restart
-   needed (it swaps its own listener). Disable it the same way to go back to plain HTTP.
-2. **Your own reverse proxy** — put Traefik, Caddy, nginx, or anything else you already run in front
-   instead, and leave TLS off here — see [Reverse Proxy Setup](/self-hosting/reverse-proxy/overview)
-   for guides per proxy.
+### Import, bank sync and export
+- [Import a CSV or OFX file](import-sync/import-csv-or-ofx.md)
+- [File formats](import-sync/file-formats.md)
+- [Duplicates and rules during import](import-sync/duplicates-and-rules.md)
+- [Bank sync with SimpleFIN](import-sync/bank-sync-simplefin.md)
+- [Export your data](import-sync/export-your-data.md)
 
-Either way, set `WEB_PROTOCOL: https` in `docker-compose.yml` afterward.
+### Dashboard and reports
+- [Dashboard widgets](dashboard/widgets.md)
+- [Customize the dashboard](dashboard/customize.md)
+- [Spending by category](reports/spending-by-category.md)
+- [Income vs. expense](reports/income-vs-expense.md)
+- [Net worth](reports/net-worth.md)
 
-**Updating a self-hosted install:**
+### My Account
+- [General](account/general.md)
+- [Email notifications](account/email-notifications.md)
+- [Your mail server](account/mail-server.md)
+- [API access](account/api-access.md)
+- [Appearance](account/appearance.md)
+- [Back up and restore your data](account/backups.md)
 
-```bash
-docker compose up -d
-```
+### Business mode (paid add-on)
+- [Business mode](business/index.md)
+- [Entities, accounts and tax lines](business/setup.md)
+- [Projects](business/projects.md)
+- [Customers](business/customers.md)
+- [Invoices](business/invoices.md)
+- [Record a payment on an invoice](business/payments.md)
+- [Import Stripe activity](business/stripe.md)
+- [Business reports](business/reports.md)
+- [What isn't included yet](business/limits.md)
 
-The image is pulled with `pull_policy: always`, so re-running `up -d` picks up the latest release —
-no separate update script.
+### Administering Balanced (self-hosted)
+- [Administering Balanced](administering/index.md)
+- [Install with Docker](administering/install-with-docker.md)
+- [Raspberry Pi](administering/raspberry-pi.md)
+- [Persistent storage](administering/persistent-storage.md)
+- [First steps after installing](administering/first-steps.md)
+- [License](administering/license.md)
+- [Manage users](administering/manage-users.md)
+- [Sign in with LDAP](administering/ldap-sign-in.md)
+- [Email and password resets](administering/email-and-password-resets.md)
+- [Reverse proxy and HTTPS](administering/reverse-proxy-and-https.md)
+- [Admin settings](administering/admin-settings.md)
+- [Logging and metrics](administering/logging-and-metrics.md)
+- [Backup and restore](administering/backup-and-restore.md)
+- [Updates](administering/updates.md)
+- [Data encryption and the session secret](administering/data-encryption.md)
+- [Environment variables](administering/environment-variables.md)
+- [Command-line tools](administering/command-line-tools.md)
+- [Demo mode](administering/demo-mode.md)
 
-### Customizing the compose file
+### Help
+- [Troubleshooting](help/troubleshooting.md)
+- [FAQ](help/faq.md)
+- [Glossary](help/glossary.md)
+- [What's new](help/whats-new.md)
+- [Contact support](help/contact-support.md)
 
-Every customization you make — `environment:` values, `volumes:` paths, the Raspberry Pi `sed` edit —
-lives in the `docker-compose.yml` on your machine. **Saving a fresh copy over it wipes all of them**, and you'll need to redo each one. You never need to
-replace it to update: `docker compose up -d` already pulls the latest image (see
-[Updating a self-hosted install](#getting-started)). Only replace it if you specifically want
-compose-file changes from a newer release, and copy your existing file aside first
-(`cp docker-compose.yml docker-compose.yml.bak`) so you can see and reapply what you'd changed.
+## Licensing and source
 
-### Persistent storage
-
-By default every stateful directory — MongoDB's data, uploaded files, logs, backups, and `.secrets`
-(session secret + TLS cert/key) — is a Docker-managed **named volume**. That works, but it lives
-wherever your Docker install keeps its volumes (`/var/lib/docker/volumes/...` on Linux), not somewhere
-you'd think to look for it, back up, or copy to a new machine.
-
-**Recommended:** point each one at a host path instead, so your data is somewhere you control. Create
-the directories first:
-
-```bash
-mkdir -p /opt/balancedwaypoints/data/{mongo,uploads,logs,backups,secrets}
-sudo chown 999:999 /opt/balancedwaypoints/data/mongo   # the mongo image runs as uid 999, not root
-```
-
-Then edit the `volumes:` entries in your `docker-compose.yml` — replace the left side of each entry
-(the part before the colon) with the host path. In the `app` service:
-
-```yaml
-    volumes:
-      - /opt/balancedwaypoints/data/uploads:/app/public/uploads
-      - /opt/balancedwaypoints/data/logs:/app/logs
-      - /opt/balancedwaypoints/data/backups:/app/backups
-      - /opt/balancedwaypoints/data/secrets:/app/.secrets
-```
-
-and in the `mongo` service:
-
-```yaml
-    volumes:
-      - /opt/balancedwaypoints/data/mongo:/data/db
-```
-
-Once nothing references them, the named volumes in the top-level `volumes:` block at the bottom of the
-file (`mongo-data`, `uploads-data`, and the rest) are unused and can be deleted. Then:
-
-```bash
-docker compose up -d
-```
-
-Of these, two matter most:
-
-- **`/opt/balancedwaypoints/data/mongo`** — your actual budget data. Losing it is losing everything.
-- **`/opt/balancedwaypoints/data/secrets`** — holds `sessionSecret`, the key every field under
-  [Data encryption](#data-encryption) is derived from. Losing it doesn't just log everyone out — it
-  makes every already-encrypted field (payee details, every notes/memo field) **permanently
-  unreadable**, independent of whether your Mongo data itself is intact. Back these two up together,
-  and treat it with the same care as a disk encryption key, not as disposable app state.
-
-**Moving to a new Docker host:** stop the stack (`docker compose down`, without `-v`), copy the whole
-`/opt/balancedwaypoints/data` tree and your edited `docker-compose.yml` to the new host, and
-`docker compose up -d` there — no export/import step, no re-bootstrapping. Set this up before you have
-real data in it rather than after — migrating *out of* a named volume later means locating and copying
-`/var/lib/docker/volumes/<project>_mongo-data/_data` (and friends) by hand instead of just `rsync`ing a
-directory you already knew the path to.
-
-### Email links and notifications
-
-Balanced sends a few kinds of email: the **weekly summary**, **schedule reminders**, **backup-failure
-alerts** and **password resets**. Each has a button or link back into the app, and two things have to be
-right for those to work: the **address** the links point at, and a **mail server** to send them.
-
-**The link address** is resolved most-specific first:
-
-1. **The recipient's own** — My Account → Email notifications → *Link address in emails*.
-2. **The admin's** — Admin → Settings → *Email link address*, for the whole instance. Changes apply
-   immediately, no restart.
-3. **The environment** — `APP_BASE_URL` if set, otherwise `WEB_PROTOCOL://WEB_FQDN:PORT` from
-   `docker-compose.yml`.
-
-Enter a full web address with no trailing path, e.g. `https://budget.example.com` or
-`http://192.168.1.50:5570`. If links in your emails go to `localhost` or a page that doesn't load,
-either `WEB_FQDN` was never set or a reverse proxy changed the address — set the admin's address (or
-`APP_BASE_URL`) to what you actually type to open Balanced.
-
-**The mail server** — each person can add their own under My Account → Mail Server (SMTP host, port,
-login). If they haven't, notification emails go out through the **site mail server** instead, which an
-admin sets under Admin → Mail Server (or with the `SMTP_*` variables in `docker-compose.yml`). A
-person's own server always wins. Invoices are the exception: they only go through the sender's own
-server, never the site's. With neither, nothing is sent.
-
-**Check it works.** My Account → Email notifications has a **Send test weekly summary** button. It
-sends your real summary to your notification address right now (whether or not the weekly email is
-switched on), tells you which mail server it used and which address its links point at, and says plainly
-what's missing if it can't send.
-
-### First account
-
-The first person to sign up (`/auth/signup`) always becomes admin, regardless of `ADMIN_EMAIL` —
-signup is always open, and every account gets its own separate, empty set of accounts/categories/
-budget (see [Overview](#overview) above). `ADMIN_EMAIL` only matters for
-making a *later* signup an admin too, or (combined with `ADMIN_PASSWORD`) for having an admin account
-bootstrapped before anyone signs up at all.
-
-There's also a CLI bootstrap for creating an account before the web signup flow is reachable, or for
-recovering admin access:
-
-```bash
-docker compose exec app node scripts/createUser.js <email> --password <password> [--admin]
-```
-
-### Data encryption
-
-Payee name/address/phone/account-number and every notes/memo field are encrypted at rest before
-they're ever written to MongoDB — see [Data Model: Encryption at rest](data-model.md#encryption-at-rest)
-for exactly which fields and how. If you're upgrading an existing install from before this feature
-existed, run the one-time migration after upgrading (back up your database first — this is safe to
-re-run, it only touches documents that still have the old plaintext field):
-
-```bash
-docker compose exec app node scripts/encryptExistingData.js
-```
-
-`sessionSecret` (see [Deployment notes](architecture.md#deployment-notes)) has no rotation path today —
-rotating it, or losing it, makes every already-encrypted field permanently unreadable, since the
-encryption key is derived directly from it. Back it up alongside your database, the same way you'd
-back up a disk encryption key.
-
-### Raspberry Pi
-
-The published `ghcr.io/j5guy/balancedwaypoints` image is multi-arch (amd64 + arm64), so a Pi runs it
-the same way as everyone else — `docker compose up -d` with the `docker-compose.yml` from above. Two
-things are Pi-specific:
-
-- **64-bit OS required.** MongoDB has never shipped an armv7 (32-bit) image, so this needs Raspberry
-  Pi OS (64-bit) or another arm64 Linux — not the 32-bit default some older Pi setups still run.
-- **Pi 4 and earlier need an older, specifically-pinned Mongo image.** MongoDB 5.0+ requires ARMv8.2-A
-  CPU extensions that the Pi 4's Cortex-A72 (and anything older) doesn't have — `mongod` warns
-  `MongoDB requires ARMv8.2-A or higher` and crashes with `Illegal instruction` once it hits an
-  unsupported instruction. **This requirement was later backported into 4.4 too** — `4.4.19` and
-  every patch after it need ARMv8.2-A as well (see
-  [SERVER-71772](https://jira.mongodb.org/browse/SERVER-71772) /
-  [SERVER-55178](https://jira.mongodb.org/browse/SERVER-55178)), so a floating `mongo:4.4` tag isn't
-  safe here — it can silently resolve to an affected patch. Pin the exact last-safe version instead,
-  by editing the compose file you downloaded (the `sed` line from the quick start):
-  ```bash
-  sed -i 's|:-mongo:7}|:-mongo:4.4.18}|' docker-compose.yml
-  docker compose up -d
-  ```
-  Because it's in the file itself, a plain `docker compose up -d` keeps working for every later update
-  — no prefix to remember. Already installed and hit the crash? Run the `sed` line from your install
-  directory, then `docker compose up -d` again. **Saving a fresh copy of `docker-compose.yml` over yours
-  overwrites this edit** and puts `mongo:7` back — see
-  [Customizing the compose file](#customizing-the-compose-file); re-run the `sed` line afterward. If Mongo already
-  started once on a newer image and wrote data, `mongo:4.4.18` can't open it; on a fresh install with
-  nothing worth keeping, `docker compose down -v` (which deletes the volumes) clears that.
-
-  A Pi 5 (Cortex-A76) has the needed extensions and works fine with the default `mongo:7`, no override
-  needed. Note `mongo:4.4.18` itself is past MongoDB's own end-of-life — fine for a home Pi, but not
-  something to lean on long-term; move to a Pi 5 (or an external, actively-supported Mongo) when you
-  can.
-
-## Features
-
-- **Accounts** — checking, savings, credit cards, cash, investments, loans, home/vehicle assets, and
-  a generic "other" type. On-budget accounts count toward envelope math; off-budget/tracking accounts
-  (investments, loans, linked-loan home/vehicle equity) still show a balance but stay out of it.
-- **Transactions** — split a transaction across multiple categories, record transfers between your own
-  accounts, tag transactions, and track cleared/reconciled status per row.
-- **Envelope budgeting** — assign a dollar amount to each category per month, with a rolling balance
-  carried forward and a running "Ready to Assign" figure across every account.
-- **Categories, groups, and cleanup** — organize categories into groups (with archiving), and use the
-  built-in Clean Up Categories tool to merge duplicates or bulk-remove unused ones.
-- **Payees and rules** — payees with a default category and optional "Transfer to &lt;Account&gt;"
-  behavior; auto-categorization/tagging rules evaluated in priority order on import.
-- **Schedules** — recurring bills/paychecks that auto-enter or remind you, with per-occurrence
-  overrides and optional email reminders.
-- **Account sharing** — grant another user read-only or read-write access to one specific account,
-  independent of full budget access.
-- **Import & Bank Sync** — CSV/OFX/QFX import with duplicate detection, or link a
-  [SimpleFIN](https://www.simplefin.org/) bridge for automatic periodic bank sync through the same
-  dedupe and rule pipeline.
-- **Reports & dashboard** — spending by category, income vs. expense, net worth over time, and a
-  customizable, drag-to-reorder widget dashboard with its own forecast/low-balance and
-  spending-breakdown widgets.
-- **Flexible auth** — local accounts, plus optional LDAP/Active Directory, available side by side
-  rather than an exclusive choice (self-hosted only).
-- **Backups** — scheduled or manual, whole-site (Admin) or per-user (My Account), with retention and
-  a reachability/writability check on the destination.
-- **API access** — per-user read-only API keys for hitting reporting endpoints from an external tool
-  (e.g. a Grafana datasource).
-
-## FAQ / Troubleshooting
-
-**Can I switch from hosted to self-hosted, or the other way around?**
-Not automatically today — reach out and we can help you move your data.
-
-**Can multiple people share one deployment?**
-Yes — every account is fully isolated by default (its own accounts/categories/budget), with optional
-per-account read-only/read-write sharing if you want to give a partner visibility into one shared
-account.
-
-**The link in my emails doesn't work (it goes to `localhost`, or the wrong port).**
-Set `WEB_FQDN` in `docker-compose.yml` to a hostname or IP your devices can reach, or — behind a
-reverse proxy — set the real address under Admin → Settings → *Email link address* (or each person's
-own under My Account → Email notifications). Then use *Send test weekly summary* to confirm. See
-[Email links and notifications](#email-links-and-notifications).
-
-**I'm not getting any notification emails.**
-Check there's a mail server: either your own (My Account → Mail Server) or the site's (Admin → Mail
-Server), plus a notification address and, for the weekly summary, the opt-in box under My Account →
-Email notifications. *Send test weekly summary* shows exactly which of these is missing.
-
-**Where do I report a bug or request a feature?**
-Open an issue on the [GitHub repo](https://github.com/j5guy/balancedwaypoints).
-
-**Does this run on a Raspberry Pi?**
-Yes — see [Raspberry Pi](#raspberry-pi) above.
-
-## Learn more
-
-- [Using the App](using-the-app.md) — a full walkthrough of every feature once you're logged in.
-- [Architecture](architecture.md) — tech stack, boot sequence, and how a request flows through the app.
-- [Data Model](data-model.md) — every database model and how they relate.
-- [Auth & Sessions](auth-and-sessions.md) — local vs. LDAP login, sessions, API keys, and account sharing.
-- [Licensing System](licensing.md) — how the self-hosted license gate and offline tokens work.
-- [CSV Import & Export](csv-import-export.md) — the bulk-data import pipeline and the backup system behind admin and self-service data export.
-- [Frontend](frontend.md) — what each client-side script does.
+Balanced Waypoints is source-available under the Elastic License 2.0. A self-hosted install needs a license key (see [License](administering/license.md)). You can try the live demo at `demo-balanced.allthewaypoints.com` first.

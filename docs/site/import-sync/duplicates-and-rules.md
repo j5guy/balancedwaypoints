@@ -1,0 +1,33 @@
+---
+title: Duplicates and rules during import
+summary: How Balanced skips transactions you've already imported and how rules fill in categories.
+order: 83
+---
+
+# Duplicates and rules during import
+
+## How duplicates are detected
+
+Every imported row gets an **import id**:
+
+- **OFX/QFX**: the bank's own `FITID`, prefixed with the account.
+- **CSV**: a fingerprint of the account, date, amount and lowercase payee.
+- **Bank sync**: SimpleFIN's own transaction id.
+
+A row whose id already exists in your data is skipped and counted as a duplicate in the preview, so re-importing an overlapping date range is safe.
+
+CSV fingerprints can't tell two genuinely identical purchases apart (two $5.00 coffees at the same shop on the same day). Both import the first time, but if you import the same file again both are treated as duplicates, which is what you want. A transaction you typed by hand has no import id, so an imported copy of it **isn't** detected as a duplicate; either delete one or import only dates after your manual entries.
+
+## How rules apply
+
+At preview time every active [rule](../rules/index.md) is run on each row in priority order, using the file's payee, notes and amount. A rule can:
+
+- pick the **category**,
+- **rename the payee** (the new name appears in the preview's Payee column and is what gets saved),
+- add **tags**, and (Business mode) set a **project**.
+
+Rule suggestions win over the file's own category column. If no rule picked a category and the file's category name matches one of yours (ignoring case), that one is used. You can override any row's category before importing. Tags and projects suggested by rules are applied when you import; there's no column for them in the preview.
+
+## After importing
+
+If you create rules afterward, use [Apply rules](../register/apply-rules.md) to categorize what's already there.

@@ -16,6 +16,12 @@ async function show(req, res) {
 
 
 async function activate(req, res) {
+    // A fresh or revoked install must be activatable without signing in, but once a license
+    // is active only an administrator may replace the key.
+    const current = await licenseDb.getCachedLicense();
+    if (gate.isLicenseActive(current) && !(req.session && req.session.isAdmin)) {
+        return res.status(403).json({ error: 'Only an administrator can change the license key' });
+    }
     // Not uppercased here (unlike a plain AWP-XXXX key, which the licensing
     // service itself normalizes on lookup) — an offline token's base64url
     // payload/signature are case-sensitive, so folding case client-side

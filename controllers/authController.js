@@ -1,6 +1,6 @@
 const bcrypt = require('bcrypt');
 const usersDb = require('../services/database/users');
-const { adminEmail } = require('../config/config');
+const { adminEmail, signupDisabled } = require('../config/config');
 const { resolveLdapConfig, authenticateLdap } = require('../config/ldapAuth');
 const passwordResetsDb = require('../services/database/passwordResets');
 const systemMailer = require('../services/mail/systemMailer');
@@ -55,6 +55,7 @@ async function signup(req, res) {
     if (existing) return res.status(409).json({ error: 'An account with that email already exists' });
 
     const userCount = await usersDb.count();
+    if (signupDisabled && userCount > 0) return res.status(403).json({ error: 'Sign-up is turned off on this server. Ask an administrator for an account.' });
     const isAdmin = userCount === 0 || email === adminEmail;
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 

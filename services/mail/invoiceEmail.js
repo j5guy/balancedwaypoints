@@ -1,3 +1,4 @@
+const { currencySymbol } = require('../../config/config');
 const { lineTotalCents, totalCents, paidCents, balanceCents } = require('../../utils/invoiceMath');
 
 function esc(value) {
@@ -6,7 +7,7 @@ function esc(value) {
 }
 
 function money(cents) {
-    return `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `${cents < 0 ? '-' : ''}${currencySymbol}${(Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function day(date) {

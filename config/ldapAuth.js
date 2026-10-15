@@ -6,6 +6,9 @@
 const ldap = require('ldapjs');
 const settingsDb = require('../services/database/settings');
 
+// ldaps:// certificates are verified. Set LDAP_TLS_INSECURE=true only for a directory with a self-signed certificate you can't trust properly.
+const TLS_OPTIONS = { rejectUnauthorized: process.env.LDAP_TLS_INSECURE !== 'true' };
+
 // Settings saved from Admin > LDAP (services/database/settings.js) take
 // priority over .env, so an admin can set up or change LDAP without a
 // redeploy; .env remains the bootstrap/fallback path for a fresh install
@@ -42,7 +45,7 @@ function authenticateLdap(config, username, password) {
     return new Promise((resolve, reject) => {
         if (!password) return reject(new Error('Password is required'));
 
-        const adminClient = ldap.createClient({ url: config.url, tlsOptions: { rejectUnauthorized: false } });
+        const adminClient = ldap.createClient({ url: config.url, tlsOptions: TLS_OPTIONS });
         adminClient.on('error', (err) => reject(new Error('LDAP connection error: ' + err.message)));
 
         adminClient.bind(config.bindDN, config.bindPassword, (bindErr) => {
@@ -71,7 +74,7 @@ function authenticateLdap(config, username, password) {
                     if (!entry) return reject(new Error('Invalid username or password'));
 
                     const userDn = entry.objectName || entry.dn;
-                    const userClient = ldap.createClient({ url: config.url, tlsOptions: { rejectUnauthorized: false } });
+                    const userClient = ldap.createClient({ url: config.url, tlsOptions: TLS_OPTIONS });
                     // Without this, a socket/TLS-level error on this second
                     // client (as opposed to one passed into the bind()
                     // callback below) has no listener to catch it — Node
@@ -95,7 +98,7 @@ function authenticateLdap(config, username, password) {
 // the directory is reachable at all, not a specific user's credentials.
 function testBind(config) {
     return new Promise((resolve) => {
-        const client = ldap.createClient({ url: config.url, tlsOptions: { rejectUnauthorized: false }, connectTimeout: 5000 });
+        const client = ldap.createClient({ url: config.url, tlsOptions: TLS_OPTIONS, connectTimeout: 5000 });
         client.on('error', (err) => resolve({ ok: false, message: err.message }));
         client.bind(config.bindDN, config.bindPassword, (err) => {
             client.unbind(() => {});

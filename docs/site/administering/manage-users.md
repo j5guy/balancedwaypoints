@@ -1,0 +1,39 @@
+---
+title: Manage users
+summary: List users, grant admin, edit details, set a password, generate a reset link and delete a user.
+order: 136
+---
+
+# Manage users
+
+Open **Admin > Users**. The table lists every account with **Email**, **Name**, an **Admin** checkbox, **Last login** and the buttons **Edit** and **Delete**.
+
+## Make someone an administrator
+
+Tick or untick the **Admin** checkbox. It saves immediately. You can't remove your own admin access ("You can't remove your own admin access"), so keep at least one other admin before leaving.
+
+## Edit a user
+
+Click **Edit**. In **Edit user** you can change the **Email** and **Display name** and click **Save** (or **Cancel**). The email must be valid and not used by another account. For an LDAP account a note warns that logging in again with a real mail and name set in the directory will overwrite what you save here.
+
+## Set a password directly
+
+In **Edit user**, under **Reset password**, enter and confirm a **New password** (at least 8 characters) and click **Set Password**, then confirm. "Sets this account's password directly — they aren't notified, and nothing here requires knowing the old one." Not available for LDAP accounts, whose password lives in the directory.
+
+## Or send a reset link
+
+Click **Generate Link**. It creates a one-time link valid for **one hour** and shows it under **Link**; copy it and send it to the person. They choose their own password, so you never see it. Making a new link cancels the previous one. The link uses the address configured for that person's emails ([Admin settings](admin-settings.md#email-link-address)). See [Email and password resets](email-and-password-resets.md).
+
+## Delete a user
+
+Click **Delete** and confirm. This removes the login **and everything that person owns**: accounts, transactions, budgets, payees, tags, rules, schedules, bank connections, Business data, shares and their backup history. Accounts they had shared **with others** disappear for those people too, and shares they had received are removed. You can't delete yourself.
+
+Their personal backup **files** on disk are left alone (so you can still restore from one), and their encryption key is discarded, so data that lingers in old database backups stays unreadable once the user is gone.
+
+:::warning Deleting is final
+There is no undo. Download or back up first if there's any doubt. See [Backup and restore](backup-and-restore.md).
+:::
+
+## Creating users
+
+New people sign up themselves at `/auth/signup`, or can be created with `node scripts/createUser.js` ([Command-line tools](command-line-tools.md)). With [LDAP](ldap-sign-in.md), accounts are created at first login.

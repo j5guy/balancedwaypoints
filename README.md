@@ -6,10 +6,9 @@ Envelope budgeting for people who'd rather self-host their financial data than h
 
 Everything — installing with Docker Compose, configuration, updating, using the app, and troubleshooting — is at **[docs.allthewaypoints.com/balanced-waypoints](https://docs.allthewaypoints.com/balanced-waypoints/overview)**.
 
-- [Install guide](https://docs.allthewaypoints.com/balanced-waypoints/overview#getting-started)
+- [Install guide](https://docs.allthewaypoints.com/balanced-waypoints/administering/install-with-docker)
 - [Using the app](https://docs.allthewaypoints.com/balanced-waypoints/using-the-app)
 
-Prefer not to run it yourself? A hosted version is available at [allthewaypoints.com/products/balancedwaypoints](https://allthewaypoints.com/products/balancedwaypoints).
 
 ## License
 

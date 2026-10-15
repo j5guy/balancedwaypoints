@@ -1,0 +1,41 @@
+---
+title: Edit, close and delete an account
+summary: Change an account's details, close it, delete it, or force-delete a closed account with all its history.
+order: 33
+---
+
+# Edit, close and delete an account
+
+## Edit
+
+1. On **Accounts** click **✎** on the account's row. (You can also click **✎ Account settings** at the top of the account's register.)
+2. The form opens titled **Edit** plus the account name, with the same fields as [Add an account](add-an-account.md) plus a **Closed** checkbox.
+3. Change what you need and click **Save**.
+
+Only the owner of an account can edit it. People you've shared it with can't rename, close or delete it.
+
+## Close
+
+Tick **Closed** in the edit form and save. A closed account keeps its history and still counts in net worth, but is marked **(closed)** in the list and is left out of the account pickers used when running rules and for dashboard widgets. Closing is the safe alternative to deleting.
+
+## Delete
+
+1. Click **🗑** on the account's row.
+2. In the **Delete account** window, read the warning and type the account's exact name to confirm.
+3. Click **Delete account**.
+
+You can only delete an account that has **no transactions at all** (including transfer entries that point at it). Otherwise you'll see "Account has transactions and cannot be deleted — close it instead".
+
+## Force delete a closed account
+
+If you really want an account and all of its history gone:
+
+1. **Close** the account first (tick **Closed**, save).
+2. Click **🗑**, type the account's name.
+3. Because the account is closed, the window also shows **Force delete — remove account and all its records**. Click it.
+
+This **permanently** removes the account, **every transaction posted to it** (including the other half of any transfer, so balances in your other accounts change) and every schedule tied to it. It cannot be undone, so [download your data](../account/backups.md#download-my-data) or take a backup first.
+
+:::warning Check transfers first
+Transfers are stored as a pair. Force-deleting an account removes the matching entry in the other account, so that account's balance changes too.
+:::

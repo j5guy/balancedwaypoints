@@ -1,0 +1,36 @@
+---
+title: Command-line tools
+summary: "The helper scripts in the container: create users, migrate data and repair settings."
+order: 146
+---
+
+# Command-line tools
+
+The scripts live in `/app/scripts`. Run them against the running container with `exec`:
+
+```bash
+docker compose exec app node scripts/<name>.js [arguments]
+```
+
+Scripts that read or write encrypted data need the session secret in their environment. A shell started with `exec` doesn't have it (the container's start-up script reads it from `/app/.secrets/session-secret` and exports it only for the server). Use `run` instead, which goes through the same start-up script, or pass the value yourself:
+
+```bash
+docker compose run --rm app node scripts/migrateToOwnerKeys.js
+# or, against the running container:
+docker compose exec app sh -c 'sessionSecret="$(cat /app/.secrets/session-secret)" node scripts/migrateToOwnerKeys.js'
+```
+
+(If you set the `sessionSecret` variable in the compose file you don't need either trick.) **Back up the database before any script that changes data.**
+
+| Script | What it does |
+|---|---|
+| `createUser.js <email> --password <pw> [--admin]` | Creates a local account, or promotes an existing one with `--admin`. Handy before anyone can reach the sign-up page, or to recover admin access. |
+| `bootstrapAdmin.js` | Run automatically at every start: creates or promotes the `ADMIN_EMAIL` account when both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set. |
+| `encryptExistingData.js` | One-time: encrypts notes and payee details written before field encryption existed. Safe to re-run. |
+| `migrateToOwnerKeys.js [--apply]` | Moves data from the shared encryption key to per-person keys. Dry run without `--apply`. **Stop the app first** when applying. |
+| `migrateToOwnership.js <owner-email>` | One-time, for installs that predate per-person data: assigns every existing document to one user. |
+| `convertToTransfers.js "<category A>" "<category B>" "<account A>" "<account B>" [--apply]` | Pairs transactions that were categorized as stand-ins for transfers (for example "To Savings" and "From Savings") into real transfers. Dry run unless `--apply`; names must match exactly. |
+| `fixCategoryGroupIndex.js` | One-time repair: drops old unique indexes that weren't scoped by owner. |
+| `clearLdapBindPassword.js` | Clears an LDAP bind password that can't be decrypted (copied from another server) so the LDAP page loads again; re-enter the password afterward. |
+
+Most installs only ever need `createUser.js`.

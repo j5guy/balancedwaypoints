@@ -1,0 +1,93 @@
+---
+title: Troubleshooting
+summary: Symptoms and fixes for sign-in, budgeting, importing, email, backups and server problems.
+order: 141
+---
+
+# Troubleshooting
+
+## Signing in and access
+
+**Every page sends me to License.** The install has no active license. An administrator must enter a key on that page, or fix a revoked one under **Admin > License**. See [License](../administering/license.md).
+
+**"Too many requests".** Login attempts are limited to 10 per 15 minutes per IP address, sign-ups to 10 per hour, password-reset requests to 5 per hour. Wait and try again. If everyone is blocked at once, the server sees all visitors as one address; see [Reverse proxy and HTTPS](../administering/reverse-proxy-and-https.md).
+
+**I was signed out.** Sessions last 12 hours since last use and live in server memory, so a restart or update signs everyone out. Log in again.
+
+**"Invalid or missing CSRF token".** The form-protection cookie was blocked or the page was open too long. Reload the page; behind a proxy, make sure cookies aren't stripped or cached.
+
+**I forgot my password and no email arrives.** The server may have no mail server. Ask an administrator for a one-time link (**Admin > Users > Edit > Generate Link**). See [Signing in and out](../getting-started/signing-in.md).
+
+**An LDAP user can't reset a password.** It lives in the directory. See [Sign in with LDAP](../administering/ldap-sign-in.md).
+
+## The page looks wrong
+
+**No styling, nothing works.** The server is told to upgrade requests to HTTPS (`WEB_PROTOCOL: https`) but you opened it over plain HTTP. Use HTTPS, or set `WEB_PROTOCOL` back to `http`.
+
+**Everything is tiny or cramped.** Balanced is built for a desktop browser.
+
+## Budget and register
+
+**Ready to Assign doesn't match my bank.** Only on-budget accounts count; check each account's **On budget** setting and starting balance. Transfers to an off-budget account lower Ready to Assign. See [Reading the budget](../budget/read-the-budget.md).
+
+**A category shows red (negative) but I didn't overspend.** Earlier months carry forward. Filter the register by that category to find the cause.
+
+**A transaction I just entered isn't in the register.** If its date is after today it was saved as a one-time scheduled item and appears in the upcoming rows instead. See [Future-dated entries](../register/future-dated-entries.md). Check your timezone under **My Account > General** if "today" is wrong.
+
+**A new category was created in the wrong group.** The quick-add row creates unknown categories in your first group. Create categories on the Budget page first.
+
+**I can't delete an account, payee, category or group.** Accounts and payees with transactions can't be deleted (close an account instead; for a category choose where to move its transactions). A category group must be empty. See [Edit, close and delete an account](../accounts/edit-close-delete.md).
+
+**Reconcile won't finish.** The difference must be exactly $0.00. See [Reconcile an account](../register/reconcile.md#if-it-doesnt-balance).
+
+**A transaction shows in both accounts.** That's a transfer: two linked entries. See [Transfers](../register/transfers.md).
+
+**The register balance doesn't match my bank.** Check the account's **Starting balance**, look for pending items and run a [reconcile](../register/reconcile.md).
+
+## Schedules
+
+**My schedule didn't post.** Posting happens only for schedules with **Auto-enter** ticked, once a day just after midnight server time (and at start-up), catching up any missed occurrences. Reminder-only schedules never post by themselves. See [How schedules work](../schedules/how-schedules-work.md).
+
+**A monthly schedule drifted to the 2nd or 3rd.** "Every 1 month" counts from the previous date. Use **A specific day of the month**. See [Repeat options](../schedules/repeat-options.md).
+
+**No reminder email.** Email is sent only if the schedule's email box is ticked, you have a notification address and there's a mail server (yours or the site's). See [Auto-enter vs. reminder](../schedules/auto-enter-and-reminders.md).
+
+## Importing and bank sync
+
+**"No usable rows found".** No date or amount column was recognized; see [File formats](../import-sync/file-formats.md).
+
+**All amounts have the wrong sign.** Your bank exports spending as positive. Edit the file, or use OFX/QFX.
+
+**An amount is 100 times too big.** Your file uses a decimal comma (`12,50`). Convert it to a decimal point.
+
+**"File is too large".** Bank files are limited to 10 MB; restore uploads to 250 MB. Export a shorter range.
+
+**Import says everything is a duplicate.** You've imported it before. See [Duplicates](../import-sync/duplicates-and-rules.md).
+
+**A bank sync shows an error or warning.** Hover the status on **My Account > Bank Sync**. A "not returned by SimpleFIN" warning means the bank no longer lists that account. Generate a new setup token if the connection was removed. See [Bank sync](../import-sync/bank-sync-simplefin.md).
+
+## Email
+
+**Links in emails go to `localhost` or the wrong port.** Set the address under **Admin > Settings > Email link address**, or `APP_BASE_URL`. See [Email and password resets](../administering/email-and-password-resets.md).
+
+**Test says the mail server rejected the message.** Check host, port, TLS, and use an app password with providers such as Gmail.
+
+## Server and data
+
+**The app won't start / keeps restarting.** Run `docker compose logs app`. A MongoDB connection failure ends the process. Check the `mongo*` variables and that the `mongo` container is healthy.
+
+**MongoDB crashes with "Illegal instruction" on a Raspberry Pi.** Pin MongoDB to `4.4.18`. See [Raspberry Pi](../administering/raspberry-pi.md).
+
+**After an update HTTPS, log export or metrics reset.** `/app/.data` wasn't persisted. See [Persistent storage](../administering/persistent-storage.md#where-the-admin-settings-are-stored).
+
+**"Cannot decrypt" errors, or notes and payee names missing after a restore or move.** The session secret changed. Put the original `.secrets/session-secret` (or `sessionSecret`) back. See [Data encryption](../administering/data-encryption.md).
+
+**The LDAP admin page won't load.** Run `clearLdapBindPassword.js`; see [Command-line tools](../administering/command-line-tools.md).
+
+**A backup failed.** The message on **Admin > Backups > Recent runs** says why (usually the destination isn't mounted or isn't writable). Use **Check location**.
+
+**TLS upload fails.** The certificate and key must be a matching PEM pair, each under 64 KB.
+
+## Still stuck?
+
+[Contact support](contact-support.md).

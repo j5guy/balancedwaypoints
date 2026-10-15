@@ -196,7 +196,7 @@
         const dueSoonStyle = window.BWBadgeColor.badgeStyle(badgeColors.due);
         const autopayStyle = window.BWBadgeColor.badgeStyle(badgeColors.autopay);
         tr.innerHTML = `
-            <td>${schedule.name}${schedule.dueSoon ? ` <span class="badge badge-warn" style="${dueSoonStyle}">Due soon</span>` : ''}${schedule.notifyByEmail ? ' <span class="badge" title="Emails everyone with a mail server configured when due">✉</span>' : ''}${schedule.autopay ? ` <span class="badge" style="${autopayStyle}" title="${autopayTitle}">⟳ Autopay</span>` : ''}</td>
+            <td>${schedule.name}${schedule.dueSoon ? ` <span class="badge badge-warn" style="${dueSoonStyle}">Due soon</span>` : ''}${schedule.notifyByEmail ? ' <span class="badge" title="Emails you when this is coming due">✉</span>' : ''}${schedule.autopay ? ` <span class="badge" style="${autopayStyle}" title="${autopayTitle}">⟳ Autopay</span>` : ''}</td>
             <td>${account ? account.name : ''}</td>
             <td>${payeeCell}</td>
             <td class="money ${amountClass}">${window.BWMoney.formatCents(schedule.amountCents)}</td>

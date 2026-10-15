@@ -12,6 +12,11 @@ const cron = require('node-cron');
 const schedulesDb = require('../database/schedules');
 const transactionsDb = require('../database/transactions');
 const nextOccurrence = require('./nextOccurrence');
+const { resolve: resolveOverride, resolvedDate } = require('./occurrenceOverrides');
+const { advanceNextDatePastPosted } = require('./occurrenceProjection');
+
+// Safety cap on how many missed occurrences one schedule can catch up in one run.
+const MAX_CATCH_UP = 400;
 const runScheduleReminderEmails = require('../jobs/scheduleReminderEmailJob');
 const runWeeklyReportEmails = require('../jobs/weeklyReportEmailJob');
 const logger = require('../../utils/logger');
@@ -25,55 +30,69 @@ async function runDueSchedules() {
     const due = await schedulesDb.findDue();
     for (const schedule of due) {
         try {
-            if (schedule.transferAccount) {
-                await transactionsDb.createTransfer({
-                    owner: schedule.owner,
-                    fromAccount: schedule.account,
-                    toAccount: schedule.transferAccount,
-                    date: schedule.nextDate,
-                    amountCents: schedule.amountCents,
-                    notes: schedule.notes,
-                    schedule: schedule._id
-                });
-            } else if (schedule.autopay && schedule.autopayFromAccount) {
-                await transactionsDb.createAutopayOccurrence({
-                    owner: schedule.owner,
-                    account: schedule.account,
-                    autopayFromAccount: schedule.autopayFromAccount,
-                    date: schedule.nextDate,
-                    amountCents: schedule.amountCents,
-                    payee: schedule.payee,
-                    category: schedule.category,
-                    project: schedule.project,
-                    splits: schedule.splits,
-                    tags: schedule.tags,
-                    notes: schedule.notes,
-                    schedule: schedule._id
-                });
-            } else {
-                await transactionsDb.create({
-                    owner: schedule.owner,
-                    account: schedule.account,
-                    date: schedule.nextDate,
-                    payee: schedule.payee,
-                    amountCents: schedule.amountCents,
-                    category: schedule.category,
-                    project: schedule.project,
-                    splits: schedule.splits,
-                    tags: schedule.tags || [],
-                    notes: schedule.notes,
-                    schedule: schedule._id,
-                    autopay: !!schedule.autopay
-                });
+            // Moves nextDate past occurrences already posted by hand or skipped
+            // (deleted) from a register, so neither is posted again.
+            await advanceNextDatePastPosted(schedule);
+            let date = new Date(schedule.nextDate);
+            const now = new Date();
+            let active = schedule.active;
+            // Catches up every occurrence that has come due (e.g. after downtime).
+            for (let i = 0; i < MAX_CATCH_UP && active && date <= now; i++) {
+                const override = resolveOverride(schedule.occurrenceOverrides, date, schedule.frequency);
+                if (!(override && override.skip)) {
+                    // A per-occurrence edit replaces the schedule's own details.
+                    const fields = override || schedule;
+                    const postDate = resolvedDate(override, date);
+                    if (schedule.transferAccount) {
+                        await transactionsDb.createTransfer({
+                            owner: schedule.owner,
+                            fromAccount: schedule.account,
+                            toAccount: schedule.transferAccount,
+                            date: postDate,
+                            amountCents: fields.amountCents,
+                            notes: fields.notes,
+                            schedule: schedule._id,
+                            scheduleOccurrenceDate: date
+                        });
+                    } else if (schedule.autopay && schedule.autopayFromAccount) {
+                        await transactionsDb.createAutopayOccurrence({
+                            owner: schedule.owner,
+                            account: schedule.account,
+                            autopayFromAccount: schedule.autopayFromAccount,
+                            date: postDate,
+                            amountCents: fields.amountCents,
+                            payee: fields.payee,
+                            category: fields.category,
+                            project: fields.project,
+                            splits: fields.splits,
+                            tags: fields.tags,
+                            notes: fields.notes,
+                            schedule: schedule._id,
+                            scheduleOccurrenceDate: date
+                        });
+                    } else {
+                        await transactionsDb.create({
+                            owner: schedule.owner,
+                            account: schedule.account,
+                            date: postDate,
+                            payee: fields.payee,
+                            amountCents: fields.amountCents,
+                            category: fields.category,
+                            project: fields.project,
+                            splits: fields.splits,
+                            tags: fields.tags || [],
+                            notes: fields.notes,
+                            schedule: schedule._id,
+                            scheduleOccurrenceDate: date,
+                            autopay: !!schedule.autopay
+                        });
+                    }
+                    logger.info(`Auto-entered schedule "${schedule.name}" for ${date.toISOString().slice(0, 10)}`);
+                }
+                date = nextOccurrence(date, schedule.frequency);
+                active = !schedule.endDate || date <= schedule.endDate;
+                await schedulesDb.update(schedule._id, { nextDate: date, active }, schedule.owner);
             }
-
-            const next = nextOccurrence(schedule.nextDate, schedule.frequency);
-            const stillActive = !schedule.endDate || next <= schedule.endDate;
-            await schedulesDb.update(schedule._id, {
-                nextDate: next,
-                active: stillActive
-            }, schedule.owner);
-            logger.info(`Auto-entered schedule "${schedule.name}" for ${schedule.nextDate.toISOString().slice(0, 10)}`);
         } catch (err) {
             logger.error(`Failed to auto-enter schedule "${schedule.name}": ${err.message}`);
         }

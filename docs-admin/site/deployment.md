@@ -60,4 +60,4 @@ Operator instructions (install, update, backup, restore, TLS, proxy) are in the 
 
 ## Node and database requirements
 
-Node 20. MongoDB 4.4.18 (Raspberry Pi 4 and earlier) through 7 is used in practice; Mongoose 9 is the client. There are no migrations framework: schema changes rely on Mongoose defaults, `autoIndex`, one start-up repair in `config/mongoose.js`, and one-off scripts in `scripts/`.
+Node 20 or newer (nodemailer 10 and node-cron 4 need it). The image installs from the committed `package-lock.json` (the Dockerfile copies it next to `package.json`), so builds are repeatable and `npm audit` reports what ships; refresh it with `npm install --package-lock-only` and re-run `npm audit` after changing a dependency. MongoDB 4.4.18 (Raspberry Pi 4 and earlier) through 7 is used in practice; Mongoose 9 is the client. There are no migrations framework: schema changes rely on Mongoose defaults, `autoIndex`, one start-up repair in `config/mongoose.js`, and one-off scripts in `scripts/`.

@@ -2,6 +2,10 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const buildMongoUri = require('./mongoUri');
 
+// Run the schema validators (name lengths, whole-number cents, enums) on update queries too, not only on save(): most
+// of this app writes through findOneAndUpdate, which skips them by default.
+mongoose.set('runValidators', true);
+
 // One-time repair for accounts that saved preferences.dashboard.widgets
 // back when it was a plain array of type strings (e.g. "summary"), before
 // it became an array of {id, type, accountId} instances (see

@@ -41,6 +41,12 @@
             <input type="text" id="ldap-search-filter" placeholder="(sAMAccountName={{username}})">
             <p class="form-hint">Must contain the literal <code>{{username}}</code> placeholder — e.g. <code>(sAMAccountName={{username}})</code> for Active Directory, <code>(uid={{username}})</code> for OpenLDAP.</p>
         </div>
+        <div class="checkbox-row form-group">
+            <input type="checkbox" id="ldap-verify-cert" checked>
+            <label for="ldap-verify-cert">Verify the directory's certificate (ldaps://)</label>
+            <p class="form-hint" id="ldap-verify-hint">Leave this on whenever your directory's certificate is valid or its authority is trusted by this server. Untick it only for a directory with a self-signed certificate: with it off, anyone on the network path could impersonate your directory and read the passwords people type. Only matters for <code>ldaps://</code> addresses. Takes effect on the next login.</p>
+            <p class="form-hint" id="ldap-verify-locked" hidden>Set by the <code>LDAP_TLS_INSECURE</code> environment variable, which overrides this box. Remove the variable to control it here.</p>
+        </div>
         <div class="btn-row">
             <button type="button" class="btn btn-primary" id="save-ldap-btn">Save</button>
             <button type="button" class="btn btn-secondary" id="test-ldap-btn">Test connection</button>

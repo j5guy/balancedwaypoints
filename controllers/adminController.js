@@ -11,7 +11,7 @@ const backupService = require('../services/backup/backupService');
 const backupScheduler = require('../services/backup/backupScheduler');
 const { checkForUpdates, getUpdateStatus } = require('../services/updates/checkForUpdates');
 const updateCheckScheduler = require('../services/updates/updateCheckScheduler');
-const { resolveLdapConfig, testBind } = require('../config/ldapAuth');
+const { resolveLdapConfig, testBind, ldapTlsState } = require('../config/ldapAuth');
 const logExportSettingsStore = require('../services/settings/store');
 const tlsCerts = require('../services/settings/tlsCerts');
 const exportTransports = require('../services/logging/exportTransports');
@@ -160,6 +160,8 @@ function parseMailInput(body) {
     const portRaw = (body || {}).port;
     const port = portRaw === '' || portRaw === undefined || portRaw === null ? 587 : Number(portRaw);
     const secure = (body || {}).secure === undefined || (body || {}).secure === null ? port === 465 : !!body.secure;
+    const tooLongMail = firstProblem(checkText('host', host, { max: LIMITS.name }), checkText('from', from, { max: LIMITS.email }), checkText('user', user, { max: LIMITS.email }), checkText('pass', pass, { max: LIMITS.text }));
+    if (tooLongMail) return { error: tooLongMail };
     if (!host) return { error: 'host is required' };
     if (!from) return { error: 'A From address is required' };
     if (!Number.isInteger(port) || port < 1 || port > 65535) return { error: 'port must be between 1 and 65535' };
@@ -230,6 +232,8 @@ function parseLdapInput(body) {
     const bindPassword = typeof (body || {}).bindPassword === 'string' ? (body || {}).bindPassword : '';
     const searchBase = String((body || {}).searchBase || '').trim();
     const searchFilter = String((body || {}).searchFilter || '').trim();
+    const tooLongLdap = firstProblem(checkText('url', url, { max: LIMITS.text }), checkText('bindDN', bindDN, { max: LIMITS.text }), checkText('bindPassword', bindPassword, { max: LIMITS.text }), checkText('searchBase', searchBase, { max: LIMITS.text }), checkText('searchFilter', searchFilter, { max: LIMITS.text }));
+    if (tooLongLdap) return { error: tooLongLdap };
 
     if (enabled) {
         if (!url) return { error: 'url is required' };
@@ -239,12 +243,16 @@ function parseLdapInput(body) {
         if (!searchFilter.includes('{{username}}')) return { error: 'searchFilter must contain the {{username}} placeholder' };
     }
 
-    return { enabled, url, bindDN, bindPassword, searchBase, searchFilter };
+    // Anything but an explicit false keeps the certificate check on.
+    const verifyCertificate = (body || {}).verifyCertificate !== false;
+
+    return { enabled, url, bindDN, bindPassword, searchBase, searchFilter, verifyCertificate };
 }
 
 // Never echoes the stored bind password back — only whether one exists.
 function serializeLdap(cfg) {
-    if (!cfg) return { configured: false, enabled: false, url: null, bindDN: null, searchBase: null, searchFilter: null, hasBindPassword: false };
+    const tls = ldapTlsState(cfg);
+    if (!cfg) return { configured: false, enabled: false, url: null, bindDN: null, searchBase: null, searchFilter: null, hasBindPassword: false, verifyCertificate: tls.verify, verifyLockedByEnv: tls.lockedByEnv };
     return {
         configured: true,
         enabled: cfg.enabled,
@@ -252,7 +260,10 @@ function serializeLdap(cfg) {
         bindDN: cfg.bindDN,
         searchBase: cfg.searchBase,
         searchFilter: cfg.searchFilter,
-        hasBindPassword: !!cfg.bindPassword
+        hasBindPassword: !!cfg.bindPassword,
+        // What is actually in force (the environment variable can override the saved choice), and whether it did.
+        verifyCertificate: tls.verify,
+        verifyLockedByEnv: tls.lockedByEnv
     };
 }
 
@@ -269,6 +280,9 @@ async function updateLdapSettings(req, res) {
     // fall back to); afterwards an admin can omit it to keep the one
     // already stored, same as the SMTP settings pattern this mirrors.
     const existing = await settingsDb.getLdapSettings();
+    // When LDAP_TLS_INSECURE decides the certificate check, the checkbox just mirrors it: keep the saved choice instead of
+    // storing the variable's value as if an admin had picked it.
+    if (ldapTlsState(existing).lockedByEnv) parsed.verifyCertificate = !existing || existing.verifyCertificate !== false;
     if (parsed.enabled && !parsed.bindPassword && !(existing && existing.bindPassword)) {
         return res.status(400).json({ error: 'bindPassword is required' });
     }

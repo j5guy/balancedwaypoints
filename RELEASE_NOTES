@@ -1,3 +1,40 @@
+v1.3.7
+------
+New: Admin > LDAP has a "Verify the directory's certificate (ldaps://)" checkbox (settings.ldap.verifyCertificate, default on), so a directory with a
+self-signed certificate no longer needs an environment variable. LDAP_TLS_INSECURE=true|false still works and now overrides the checkbox (it is then
+read-only with a note). The setting is read on every connection (config/ldapAuth.js ldapTlsState), so it takes effect at the next login without a
+restart. Test connection uses the box as ticked, before saving. A login that fails because the certificate can't be verified now says so (503)
+instead of "Invalid username or password", and doesn't count toward the account's sign-in delay.
+Upgrade: nothing to do. Existing installs keep verifying certificates; if you rely on LDAP_TLS_INSECURE=true it keeps working.
+
+v1.3.6
+------
+New: CSRF protection for the form posts outside /api (POST /admin/settings/tls, /admin/settings/tls/disable, /help, /demo/start). They relied on
+SameSite=Lax alone. The forms now carry a hidden _csrf field (<%= csrfToken() %>, a view local set in server.js), middleware/csrf.js reads the
+token from the x-csrf-token header or req.body._csrf, and the routes use doubleCsrfProtection (after multer for the certificate upload, so the
+_csrf input comes first in that form). A failed check on a page shows "Your session expired or this page was open too long" (403) instead of JSON.
+New: remaining length and shape checks. mongoose.set('runValidators', true) (config/mongoose.js) runs the schema validators (name maxlength 150,
+whole-number cents, enums) on update queries too (findOneAndUpdate skipped them before). middleware/limitStrings.js refuses a body with any
+single string over 20,000 characters. Rules (name, up to 20 conditions and 20 actions, values up to 500), budget amounts (whole cents), the mail
+server, SMTP and LDAP settings (field lengths), the notification email (format), the SimpleFIN label and the CSV import (payee 150, notes 2000,
+truncated) are checked on the server. Customers, invoices, entities and projects already were.
+Upgrade: nothing to do. Test the TLS settings forms (enable with a certificate, disable), the Help form, the demo start button (if demo mode is on),
+a rule save, and a budget edit. A stale open page now says its session expired on submit; reload and retry.
+
+v1.3.5
+------
+Changed: dependency security updates. `npm audit` now reports 0 vulnerabilities (it reported 9, one critical). nodemailer 6 -> 10, csv-parse
+5 -> 7 and node-cron 3 -> 4 (all need Node 20 or newer, which the image already uses); express's own dependencies (proxy-addr, qs,
+brace-expansion, morgan, source-map-js) updated within their ranges. proxy-addr matters here: it decides which proxy hops to trust, and the
+per-IP limits and the sign-in delay depend on that. Code changes: the schedulers that rebuild a cron task on a settings change now call
+task.destroy() instead of task.stop() (node-cron 4 keeps stopped tasks in a registry). The code used none of the options node-cron 4
+removed (scheduled, runOnInit, recoverMissedExecutions), the SMTP paths nodemailer changed, or any csv-parse option that went away.
+The Dockerfile now copies package-lock.json together with package.json, so the image installs exactly what was audited (before, the
+lockfile was ignored by the build).
+Upgrade: run `npm install` (or rebuild the image) and test: sending a test email (Admin > Mail Server and My Account), a CSV import, and the
+scheduled jobs (backup schedule save, update check). node-cron 4 doesn't replay runs missed while the app was down; the jobs here
+already look at what is due when they run.
+
 v1.3.4
 ------
 New: input sanitization and an OWASP Top 10 pass.
@@ -13,7 +50,7 @@ New: input sanitization and an OWASP Top 10 pass.
 - SSRF: SimpleFIN claim and access URLs must be https and resolve to a public address (utils/safeUrl.js). New ALLOW_PRIVATE_OUTBOUND=true
   switches the check off for a bridge on a private network.
 Upgrade: nothing to do unless you run your SimpleFIN bridge on a private network (set ALLOW_PRIVATE_OUTBOUND=true). Docs: Security notes now
-has an OWASP Top 10 coverage table listing what is not done (MFA, audit log, npm audit and multer 2.x, CSRF outside /api).
+has an OWASP Top 10 coverage table listing what is not done (MFA, audit log, CSRF outside /api).
 
 v1.3.3
 ------

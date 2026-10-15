@@ -18,7 +18,7 @@ order: 141
 
 **I was signed out.** Sessions last 12 hours since last use and live in server memory, so a restart or update signs everyone out. Your sessions also end at once when your password is reset, when an administrator changes your admin access or clicks **Sign Out All Sessions** on your account, or when you click **Sign out other devices** on another browser. Log in again.
 
-**"Invalid or missing CSRF token".** The form-protection cookie was blocked or the page was open too long. Reload the page; behind a proxy, make sure cookies aren't stripped or cached.
+**"Invalid or missing CSRF token" or "Your session expired or this page was open too long".** The form-protection cookie was blocked or the page was open too long. This covers the Help form, the demo start button and the TLS settings forms too. Reload the page and try again; behind a proxy, make sure cookies aren't stripped or cached.
 
 **I forgot my password and no email arrives.** The server may have no mail server. Ask an administrator for a one-time link (**Admin > Users > Edit > Generate Link**). See [Signing in and out](../getting-started/signing-in.md).
 

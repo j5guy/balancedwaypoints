@@ -43,7 +43,7 @@ sidebar_position: 4
 | `GET /auth/login`, `/signup`, `/forgot-password`, `/reset-password` | none (redirect home if signed in) | |
 | `GET /admin`, `/admin/license`, `/users`, `/mail`, `/ldap`, `/backups`, `/settings`, `/updates` | `requireAdmin` | |
 | `GET /admin/license/addon-checkout` | `requireAdmin` | Redirects to the licensing service's checkout. |
-| `POST /admin/settings/tls`, `POST /admin/settings/tls/disable` | `requireAdmin` | Multipart form posts; **not** behind CSRF middleware (see [Security notes](security.md)). |
+| `POST /admin/settings/tls`, `POST /admin/settings/tls/disable` | `requireAdmin` | Multipart and plain form posts with a hidden `_csrf` field, checked by `doubleCsrfProtection` (after multer for the upload); see [Auth and sessions](auth-and-sessions.md#csrf). |
 | `GET /license`, `GET /license/checkout` | none (exempt from the license gate) | |
 | `GET /help`, `POST /help` | none | POST forwards a ticket to the support service. |
 | `GET /demo`, `POST /demo/start` | demo mode only | |
@@ -104,7 +104,7 @@ Users (`GET /users`, `PUT /users/:id`, `PUT /users/:id/admin`, `PUT /users/:id/p
 
 ## Error handling
 
-`doubleCsrfProtection` failures become `403 {"error":"Invalid or missing CSRF token"}`. A Multer file-size error becomes `413` with a message listing the limits (10 MB bank files, 250 MB restores, 64 KB certificates). Other exceptions are logged and returned as `500 {"error":"An unexpected error occurred"}` (JSON for `/api`, a rendered error page otherwise).
+`doubleCsrfProtection` failures become `403 {"error":"Invalid or missing CSRF token"}` under `/api`, and a `403` error page ("Your session expired or this page was open too long") for the form posts outside it. A Multer file-size error becomes `413` with a message listing the limits (10 MB bank files, 250 MB restores, 64 KB certificates). Other exceptions are logged and returned as `500 {"error":"An unexpected error occurred"}` (JSON for `/api`, a rendered error page otherwise).
 
 ## Input validation
 
@@ -121,4 +121,4 @@ Nothing in the browser is trusted. `utils/validate.js` holds the shared checks (
 | Schemas | `name` fields `maxlength` 150 on account, account group, category, category group, customer, entity, project, rule, schedule and tag; every `amountCents` on transactions, splits, schedules and invoices uses `centsField()` (whole number, within ±1e12) |
 | `server.js` error handler | Mongoose `ValidationError` and `CastError` become `400` with `friendlyError(err)` (JSON for `/api`, the error page otherwise) |
 
-Gaps: other controllers still rely on the schema checks above rather than their own (budgets, rules, tags, categories, projects, customers, invoices), and encrypted text fields not listed are not length-capped. Add a check when you touch one. The cross-app checklist is `SECURITY_CHECKLIST.md` at the repository root.
+Gaps: tags, categories, groups and account groups rely on the schema `maxlength` (enforced on updates by `runValidators`) and on `limitStrings` instead of a route check. Add a check when you touch one. The cross-app checklist is `SECURITY_CHECKLIST.md` at the repository root.

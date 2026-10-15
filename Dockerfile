@@ -4,7 +4,7 @@ FROM node:20-bookworm-slim
 
 WORKDIR /app
 
-COPY package.json ./
+COPY package.json package-lock.json ./
 # build-essential/python3 are a fallback for platforms without a prebuilt
 # bcrypt binary so npm can compile it from source instead of failing
 # outright. Installed and purged within this one layer so they don't end up

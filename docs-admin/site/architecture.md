@@ -21,7 +21,7 @@ sidebar_position: 3
 | Database | MongoDB (bundled `mongo:7` in the sample compose file) through Mongoose 9 |
 | Sessions | `express-session` with the **default in-memory store** (12-hour rolling cookie) |
 | Auth | Local email + password (bcrypt, 12 rounds), optional LDAP (`ldapjs`), per-user API keys for report endpoints |
-| CSRF | `csrf-csrf` double-submit cookie, enforced on the `/api` router |
+| CSRF | `csrf-csrf` double-submit cookie, enforced on the `/api` router and on the TLS, Help and demo-start form posts |
 | Security headers | Helmet with a nonce-based Content Security Policy |
 | Scheduling | `node-cron` inside the web process |
 | Mail | Nodemailer |
@@ -47,14 +47,14 @@ Everything in `server.js`, top to bottom:
 2. A per-request CSP nonce, then Helmet (CSP allows `'self'`, nonce'd inline scripts/styles, `data:` images, no framing, `upgrade-insecure-requests` only when `WEB_PROTOCOL=https`).
 3. Static files from `public/`.
 4. `middleware/metrics.js` and the `/metrics` route (always mounted; the handler checks the stored setting).
-5. Body parsers (`urlencoded`, `json` with a 2 MB limit), `method-override`, `cookie-parser`, then `rejectOperators` (refuses `$` and prototype-pollution keys in the body and query).
+5. Body parsers (`urlencoded`, `json` with a 2 MB limit), `method-override`, `cookie-parser`, then `rejectOperators` (refuses `$` and prototype-pollution keys in the body and query), then `limitStrings` (no single string over 20,000 characters).
 6. Morgan "combined" access log into Winston.
 7. The session, then the session guard (`middleware/sessionGuard.js`), which ends sessions older than the account's `sessionsValidAfter`.
 8. A locals middleware: app name, build info, update status, admin flag, theme colors, effective timezone, demo flags. It also wraps `res.render` so the one-time demo credentials are cleared only when a page actually renders.
 9. **`accessGate`** (`middleware/accessGate.js` → `middleware/license.js`): redirects to `/license` (or answers 402 for `/api`) when no active license exists. Only `/license`, `/api/license` and `/api/auth/csrf-token` are exempt.
 10. `attachBusiness`: sets `businessAvailable` and `businessEnabled` for views and routes.
 11. Routers (see [Request flow and routes](request-flow-and-routes.md)): `/license`, `/` pages, `/auth`, `/admin`, `/help`, `/demo` (demo mode only), `/api`.
-12. A 404 renderer and the central error handler (CSRF failures → 403 JSON, oversized uploads → 413, anything else logged and returned as a generic 500).
+12. A 404 renderer and the central error handler (CSRF failures → 403 JSON or an error page, oversized uploads → 413, anything else logged and returned as a generic 500).
 
 `trust proxy` is `true`, or a number when `TRUST_PROXY` is a whole number.
 

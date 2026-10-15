@@ -159,6 +159,11 @@ async function loginLdap(req, res) {
         entry = await authenticateLdap(config, username, password);
     } catch (err) {
         logger.info(`LDAP login failed for "${username}": ${err.message}`);
+        // A certificate the server can't verify is not the person's mistake: don't count it against them, and say so, since an
+        // administrator can fix it on Admin > LDAP (and nothing here helps an attacker: the bind never reached the password).
+        if (/connection error/i.test(err.message) && /cert|self[- ]signed|unable to verify/i.test(err.message)) {
+            return res.status(503).json({ error: 'The directory\'s certificate couldn\'t be verified. Log in with your email instead, and ask an administrator to change this on Admin > LDAP.' });
+        }
         noteFailure('ldap', username, req);
         return res.status(401).json({ error: 'Invalid username or password' });
     }
@@ -551,7 +556,11 @@ async function updatePreferences(req, res) {
     // notification-settings card can save it independent of the SMTP
     // card's fields (see controllers/accountController.js for those) — it
     // shouldn't require a valid mail server to already be configured.
-    if (notifyEmail !== undefined) user.notifyEmail = String(notifyEmail).toLowerCase().trim() || null;
+    if (notifyEmail !== undefined) {
+        const notifyProblem = checkEmail(typeof notifyEmail === 'string' ? notifyEmail : '', { required: false });
+        if (notifyProblem) return res.status(400).json({ error: notifyProblem });
+        user.notifyEmail = String(notifyEmail).toLowerCase().trim() || null;
+    }
     if (themeColors) {
         if (themeColors.light) user.themeColors.light = sanitizeThemeColorGroup(themeColors.light, user.themeColors.light);
         if (themeColors.dark) user.themeColors.dark = sanitizeThemeColorGroup(themeColors.dark, user.themeColors.dark);

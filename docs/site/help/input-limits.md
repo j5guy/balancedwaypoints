@@ -19,6 +19,10 @@ Balanced checks everything you enter on the server, not only in the form, so the
 | Amounts | Stored as whole cents, up to 10 billion dollars either way |
 | Dates | A real calendar date |
 | Splits | Up to 200 per transaction or schedule, and they must add up to the total |
+| Rules | Name up to 150 characters; up to 20 conditions and 20 actions, each value up to 500 characters |
+| Budget amounts | Whole cents within the same range as other amounts |
+| Mail server and sign-in (LDAP) settings | Host, user and address fields up to 254 characters, passwords and filters up to 2000 |
+| Anything else | No single text value may be longer than 20,000 characters |
 
 ## Messages you might see
 

@@ -17,6 +17,7 @@ const { resolveUserSmtp, testUserSmtp, sendMailAsUserDetailed } = require('../se
 const weeklyReportEmail = require('../services/mail/weeklyReportEmail');
 const appUrl = require('../services/settings/appUrl');
 const logger = require('../utils/logger');
+const { LIMITS, firstProblem, checkText } = require('../utils/validate');
 const { revokeSessions } = require('../middleware/sessionGuard');
 
 const VALID_PORT = (port) => Number.isInteger(port) && port > 0 && port <= 65535;
@@ -30,6 +31,8 @@ function parseSmtpInput(body) {
     const from = String((body || {}).from || '').trim();
     const pass = typeof (body || {}).pass === 'string' ? (body || {}).pass : '';
 
+    const tooLong = firstProblem(checkText('host', host, { max: LIMITS.name }), checkText('user', user, { max: LIMITS.email }), checkText('from', from, { max: LIMITS.email }), checkText('pass', pass, { max: LIMITS.text }));
+    if (tooLong) return { error: tooLong };
     if (!host) return { error: 'host is required' };
     if (port === null || !VALID_PORT(port)) return { error: 'port must be between 1 and 65535' };
     if (!user) return { error: 'user is required' };

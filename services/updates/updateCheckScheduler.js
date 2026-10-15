@@ -11,7 +11,7 @@ let task = null;
 
 async function reload() {
     if (task) {
-        task.stop();
+        task.destroy();
         task = null;
     }
 

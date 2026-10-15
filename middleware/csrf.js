@@ -14,6 +14,9 @@ const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
         secure: protocol === 'https',
         httpOnly: true
     },
+    // The token comes from the x-csrf-token header (page scripts, apiClient.js) or, for plain HTML form posts, a hidden
+    // _csrf field (the TLS settings, Help and demo-start forms). For multipart forms the field must come before the file.
+    getCsrfTokenFromRequest: (req) => req.headers['x-csrf-token'] || (req.body && req.body._csrf),
     // Deliberately NOT tied to req.session.id — see middleware/session.js
     // (saveUninitialized: false means an anonymous request that never
     // touches req.session gets a fresh session id every time). The

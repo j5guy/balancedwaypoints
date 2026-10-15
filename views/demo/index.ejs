@@ -17,6 +17,7 @@
             account, so don't put anything in here you want to keep.
         </p>
         <form action="/demo/start" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
             <button type="submit" class="btn btn-primary btn-block">Start the demo</button>
         </form>
     </div>

@@ -75,7 +75,7 @@ The in-memory store can't be searched by user, so sessions are ended by comparis
 
 ## CSRF
 
-`csrf-csrf` double-submit cookie `bwp.csrf` (httpOnly, `sameSite: lax`, secure on HTTPS). The token comes from `GET /api/auth/csrf-token` and must be sent in the `x-csrf-token` header on every non-GET `/api` request (`public/js/apiClient.js` does this and caches the token). The protection is mounted on the `/api` router only; the two TLS form posts and `POST /help` and `POST /demo/start` are outside it and rely on the `SameSite=Lax` cookie ([Security notes](security.md)).
+`csrf-csrf` double-submit cookie `bwp.csrf` (httpOnly, `sameSite: lax`, secure on HTTPS). The token comes from `GET /api/auth/csrf-token` and must be sent in the `x-csrf-token` header on every non-GET `/api` request (`public/js/apiClient.js` does this and caches the token). The protection is mounted on the `/api` router, and also on the four plain HTML form posts outside it: `POST /admin/settings/tls` (after multer has read the fields), `POST /admin/settings/tls/disable`, `POST /help` and `POST /demo/start`. Those forms carry the token in a hidden `_csrf` field, filled by `<%= csrfToken() %>` (a view local set in `server.js` that calls `generateCsrfToken`; call it only on pages that need it, because each call sets the cookie). `getCsrfTokenFromRequest` in `middleware/csrf.js` reads the header first, then `req.body._csrf`. On a multipart form the `_csrf` input must come before the file inputs. A failure on a page route renders "Your session expired or this page was open too long" (`403`); under `/api` it is `403` JSON. The token is deliberately not tied to the session id (anonymous visitors have no session). A new form post outside `/api` needs the hidden field and `doubleCsrfProtection` on its route.
 
 ## Password reset
 
@@ -83,7 +83,7 @@ The in-memory store can't be searched by user, so sessions are ended by comparis
 
 ## LDAP
 
-`config/ldapAuth.js`: `resolveLdapConfig()` returns the MongoDB settings if an LDAP URL is saved there, otherwise the `LDAP_*` variables. A login does a service-account bind, a subtree search with the filter (`{{username}}` replaced by an escaped username), then a bind as the found DN with the typed password. Certificates are verified (`TLS_OPTIONS` in `config/ldapAuth.js`) unless `LDAP_TLS_INSECURE=true`. On first login a local `User` row is created with `authSource: 'ldap'`; later logins refresh email and display name unless that would collide with another account.
+`config/ldapAuth.js`: `resolveLdapConfig()` returns the MongoDB settings if an LDAP URL is saved there, otherwise the `LDAP_*` variables. A login does a service-account bind, a subtree search with the filter (`{{username}}` replaced by an escaped username), then a bind as the found DN with the typed password. Certificate checking is decided per connection by `ldapTlsState(config)` in `config/ldapAuth.js`: `LDAP_TLS_INSECURE=true|false` wins when set (`true` skips the check; the Admin > LDAP checkbox is then read-only), otherwise the saved `ldap.verifyCertificate` (checkbox "Verify the directory's certificate", default on) applies, so a change takes effect at the next login with no restart. A connection error that mentions a certificate returns `503` with a message pointing at the setting and is not counted as a failed password. On first login a local `User` row is created with `authSource: 'ldap'`; later logins refresh email and display name unless that would collide with another account.
 
 ## API keys
 

@@ -63,7 +63,7 @@ async function create(req, res) {
     const { iv, ciphertext } = encrypt(accessUrl, req.session.userId);
     const connection = await connectionsDb.create({
         owner: req.session.userId,
-        label: String(label || '').trim() || 'Bank connection',
+        label: String(label || '').trim().slice(0, 150) || 'Bank connection',
         accessUrlIv: iv,
         accessUrlCiphertext: ciphertext
     });

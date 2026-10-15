@@ -8,6 +8,19 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.3.7
+
+- **Verify the directory's certificate (ldaps://)** is now a checkbox on **Admin > LDAP**, so you no longer need an environment variable to turn the check off for a self-signed directory. It takes effect at the next login. A login that fails on the certificate now says so. See [LDAP sign-in](../administering/ldap-sign-in.md).
+
+## v1.3.6
+
+- The Help form, the demo start button and the TLS settings forms now carry a security token like the rest of the app. If one of those pages was open for a long time you may see "Your session expired or this page was open too long" on submit; reload and try again.
+- More checks on what you can save: rules, budget amounts, mail server and sign-in settings, the notification email and imported bank files, and changes to existing items follow the same limits as new ones. See [Input limits and error messages](input-limits.md).
+
+## v1.3.5
+
+- Security updates to the libraries Balanced is built on: email sending, CSV reading and the scheduler moved to newer major versions, and a critical flaw in a library that decides which proxy addresses to trust is fixed. After updating, send a test email and run a CSV import. See [Updates](../administering/updates.md).
+
 ## v1.3.4
 
 - Names, notes, emails and display names you type are now escaped everywhere they are shown, in the app and in emails, so text containing HTML can't change a page.

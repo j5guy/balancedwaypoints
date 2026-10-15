@@ -65,7 +65,7 @@ Singletons: Settings, License
 `Entity`: `name`, `kind` (`business|rental`), `archived`. `Project`: `name`, `archived`. `Customer`: `name`, `email|address|phone|notes` *(enc)*, `archived`. `Invoice`: `entity`, `customer`, `number` (unique per owner), `status` (`draft|sent|void`; paid, partial and overdue are derived), `issueDate`, `dueDate`, `lines[{description(enc), quantity, unitPriceCents, category, project}]`, `payments[{date, amountCents, method, transaction}]`, `notes` *(enc)*, `sentAt`.
 
 ### Settings (`settings`, singleton `_id: 'singleton'`)
-`ldap{enabled,url,bindDN,bindPass(enc),searchBase,searchFilter}`, `mail{host,port,secure,user,from,pass(enc)}`, `backup{...}`, `timezone`, `appBaseUrl`, `updateCheck{intervalHours}`, plus the actor ids that last changed LDAP and backup settings.
+`ldap{enabled,url,bindDN,bindPass(enc),searchBase,searchFilter,verifyCertificate}`, `mail{host,port,secure,user,from,pass(enc)}`, `backup{...}`, `timezone`, `appBaseUrl`, `updateCheck{intervalHours}`, plus the actor ids that last changed LDAP and backup settings.
 
 ### License (`licenses`, singleton)
 `instanceId`, `key`, `type` (`lifetime|admin`), `status`, `email`, `expiresAt`, `addons[]`, `lastValidatedAt`, `lastValidationReachable`.

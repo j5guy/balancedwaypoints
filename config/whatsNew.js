@@ -11,6 +11,48 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.3.7',
+        highlights: [
+            'Turn the ldaps:// certificate check off from the Admin > LDAP page',
+            'A clearer message when the directory\'s certificate can\'t be verified'
+        ],
+        notes: [
+            {
+                title: 'LDAP certificate setting',
+                text: 'Admin > LDAP now has a "Verify the directory\'s certificate (ldaps://)" checkbox. It is on by default; untick it for a directory with a self-signed certificate. It takes effect at the next login with no restart, and Test connection uses the box as it is ticked. The LDAP_TLS_INSECURE environment variable still works and overrides the box when it is set.'
+            }
+        ]
+    },
+    {
+        version: 'v1.3.6',
+        highlights: [
+            'The TLS settings, Help and demo forms are now protected against cross-site requests',
+            'More checks on what you can save: rules, budgets, mail settings and imports'
+        ],
+        notes: [
+            {
+                title: 'Form protection',
+                text: 'The Help form, the demo start button and the two TLS settings forms now carry a security token, like the rest of the app. If you leave one of those pages open for a long time you may see "Your session expired or this page was open too long" when you submit; reload the page and try again.'
+            },
+            {
+                title: 'More checks',
+                text: 'Rules, budget amounts, mail server and sign-in settings, the notification email and imported bank files are now checked on the server, and updates to existing items follow the same length and amount rules as new ones. Help > Input limits and error messages lists them.'
+            }
+        ]
+    },
+    {
+        version: 'v1.3.5',
+        highlights: [
+            'Security updates to the libraries Balanced is built on'
+        ],
+        notes: [
+            {
+                title: 'For administrators',
+                text: 'Email sending (nodemailer), CSV reading (csv-parse) and the scheduler (node-cron) moved to newer major versions, and a critical flaw in a library that decides which proxy addresses to trust is fixed. Updates now install from the checked lock file. Send a test email and run a CSV import after updating.'
+            }
+        ]
+    },
+    {
         version: 'v1.3.4',
         highlights: [
             'Names, notes and emails you type are now shown safely everywhere, including in emails',

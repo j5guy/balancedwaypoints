@@ -11,6 +11,37 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.3.0',
+        highlights: [
+            'Scheduled items that are due now always show in the register, marked Due, without expanding the list',
+            'Safer defaults: unique session secret per install, verified LDAP certificates, optional closed sign-up',
+            'Scheduled transactions now respect single-occurrence edits and catch up after downtime',
+            'The default category set on a payee now fills in the category in the register'
+        ],
+        notes: [
+            {
+                title: 'Due items stay visible',
+                text: 'Scheduled transactions dated today or earlier that have not been posted now show in the register by default, marked Due, next to your real transactions. Future items still sit behind the collapsible list.'
+            },
+            {
+                title: 'Schedules',
+                text: 'Automatic posting now uses any edits you made to a single occurrence, skips occurrences you deleted and catches up every missed occurrence after downtime.'
+            },
+            {
+                title: 'Categories and payees',
+                text: 'A payee Default category fills in an empty category box in the register. Merging or deleting a category now also updates schedules, Stripe defaults, invoice lines and rules. Quick add no longer creates new categories in an income group.'
+            },
+            {
+                title: 'For administrators',
+                text: 'Each new install generates its own session secret. LDAP over TLS verifies certificates (set LDAP_TLS_INSECURE=true to opt out). DISABLE_SIGNUP=true closes sign-up after the first account. The compose file now keeps Admin > Settings in a volume so they survive updates. CURRENCY_SYMBOL now applies on screens, the update-check interval works beyond 23 hours and logs rotate.'
+            },
+            {
+                title: 'Fixed',
+                text: 'Suggest from rules now fills in the category name instead of an internal id.'
+            }
+        ]
+    },
+    {
         version: 'v1.2.3',
         highlights: [
             'The footer links for What is new and Follow us on X are now small oval tags',

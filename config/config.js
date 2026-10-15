@@ -22,6 +22,10 @@ module.exports = {
     // ever flips a boolean on that one account.
     adminEmail: (process.env.ADMIN_EMAIL || '').toLowerCase().trim() || null,
 
+    // true: /auth/signup only works for the very first account; everyone else needs an
+    // administrator-created account (scripts/createUser.js) or LDAP. Default: open sign-up.
+    signupDisabled: process.env.DISABLE_SIGNUP === 'true',
+
     // Turns this instance into a public demo box: adds a /demo link that
     // generates a throwaway account with its own private starter dataset
     // (see services/demo/seedDemoUserData.js), and wipes the ENTIRE DATABASE

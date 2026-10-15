@@ -1,0 +1,62 @@
+---
+title: Services
+summary: "What each folder under services/ does and the functions worth knowing."
+space: administration
+path: balanced-services
+parent: balanced-waypoints-admin
+published: true
+app: balanced
+tags: balanced, architecture, services
+sidebar_position: 8
+---
+
+# Services
+
+Controllers stay thin; the domain logic is in `services/`. Everything that reads or writes MongoDB goes through `services/database/*`.
+
+## `services/database/` (data access)
+
+One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`, `categories`, `categoryBudgets`, `categoryGroups`, `customers`, `entities`, `invoices`, `license`, `passwordResets`, `payees`, `projects`, `rules`, `schedules`, `settings`, `simplefinConnections`, `stripeConnections`, `tags`, `transactions`, `users`, plus:
+
+- `notesCrypto.js`: `encryptNotes`, `decryptNotes`, and split/override variants. Shared by transactions, schedules and accounts.
+- `categoryCleanup.js`: duplicate detection, merging (re-points transactions, splits, budgets, payee defaults, rule actions and dashboard selections) and bulk delete of unused categories.
+- `userData.js`: `deleteUserAndData(userId)` deletes every document with an `owner` field, shares received, backup runs and reset tokens, then the user, and forgets the key salt.
+
+Conventions: queries always include `owner`; writes go through `prepareWrite()` and reads through `decorate()` when a model has encrypted fields; payees are matched by a blind index (`nameHash`), never by decrypting.
+
+Notable behavior in `transactions.js`: `SORTS` (newest, oldest, manual), `manualSortOrderFor()` (slots a new row into manual order by date), `createTransfer()` (two cleared legs sharing a `transferId`), `createAutopayOccurrence()` (a bill leg and a draft leg), `updateTransferPair()`, `markReconciled()` / `unreconcile()` (also adjusts the account's reconcile checkpoint).
+
+## `services/budget/envelope.js`
+
+`summary(month, ownerId)` returns Ready to Assign and per-category `assigned`, `activity` and `balance`. All figures are "as of the end of the month": balance = assigned through the month + activity through the month; Ready to Assign = on-budget account balances through the month − the sum of category balances. Income categories only get activity. Nothing is stored.
+
+## `services/schedules/`
+
+- `nextOccurrence.js`: stepping for interval (`days/weeks/months/years` using UTC setters), ordinal weekday (1st–4th, last, multiple) and day-of-month (clamped to the month's last day; `-1` = last day) recurrences; `firstOccurrenceOnOrAfter`.
+- `occurrenceOverrides.js`: `reconcile()` merges a new override range into existing ones without overlap; `resolve()` finds the override for a date; `resolvedDate()` shifts by the move delta.
+- `occurrenceProjection.js`: `projectSchedule()` lists future occurrences (honoring overrides, skips, already-posted occurrences and the end date; capped at 1000 steps); `advanceNextDatePastPosted()` is also a side effect: it moves a schedule's `nextDate` forward past posted or skipped occurrences and deactivates one-off schedules that have run out.
+- `scheduler.js`: the cron jobs, see [Background jobs](background-jobs.md).
+
+## `services/reports/`
+
+`spendingByCategory`, `incomeVsExpense` (transfers and off-budget accounts excluded), `summary` (same rules, collapsed to one period, optional single account), `netWorth`, `forecast` (past from today's balance backwards, future from projected schedules; the past window is capped at 3650 days) and `business` (profit and loss, by project, tax summary, CSV).
+
+## `services/import/`
+
+`csvImport.js` (header sniffing, signed or debit/credit amounts), `ofxImport.js` (regex parse of `STMTTRN`), `simplefinImport.js`, `dedupe.js` (import-id construction and `partitionNewRows`). See [CSV import and export](csv-import-export.md).
+
+## `services/simplefin/` and `services/stripe/`
+
+`simplefinClient.js` claims setup tokens and fetches accounts; `syncService.js` links remote to local accounts, de-duplicates and runs rules (initial backfill 90 days, overlap 7 days). `stripe/` maps balance transactions to entries (`mapping.js`), imports them and pairs payouts with bank deposits (`syncService.js`).
+
+## `services/mail/`
+
+`systemMailer.js` (environment `SMTP_*` wins over the saved site settings), `userMailer.js` (a person's own SMTP, with an optional fallback to the system server), plus templates: password reset, schedule reminder, weekly report, backup failure and invoice (shared layout in `emailLayout.js`).
+
+## `services/settings/`
+
+`store.js` (JSON file at `.data/logExportSettings.json`: TLS flag, log export, metrics), `databaseCopy.js` (AES-GCM copy of that file in MongoDB when enabled), `tlsCerts.js` (validate/save/load certificate and key), `timezone.js`, `appUrl.js` (link-address resolution, person → admin → environment).
+
+## Others
+
+`rules/applyRules.js` (match and apply, see [Extending](extending.md)), `licensing/*` ([Licensing](licensing.md)), `backup/*` ([Backup internals](backup-internals.md)), `updates/*` (GHCR tag check, `0 */N * * *`), `logging/exportTransports.js` and `metrics/*` ([Observability](observability.md)), `demo/*`, `bootstrap/createInitialAdmin.js`, `export/personalExport.js`.

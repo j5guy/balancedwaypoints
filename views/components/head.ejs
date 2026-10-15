@@ -8,6 +8,7 @@
     <meta name="description" content="Envelope budgeting for your whole household.">
     <meta name="theme-color" content="#0A0A0A">
     <% if (typeof timezone !== 'undefined' && timezone) { %><meta name="bw-timezone" content="<%= timezone %>"><% } %>
+    <meta name="bw-currency" content="<%= typeof currencySymbol !== 'undefined' ? currencySymbol : '$' %>">
     <% if (typeof businessEnabled !== 'undefined' && businessEnabled) { %><meta name="bw-business" content="1"><% } %>
 
     <link rel="icon" href="/favicon.ico" sizes="any">

@@ -9,6 +9,7 @@ const categoriesDb = require('../services/database/categories');
 const projectsDb = require('../services/database/projects');
 const categoryGroupsDb = require('../services/database/categoryGroups');
 const { applyRules } = require('../services/rules/applyRules');
+const accountsDb = require('../services/database/accounts');
 const logger = require('../utils/logger');
 
 // Parses the uploaded file and returns rows enriched with a duplicate flag
@@ -51,6 +52,7 @@ async function commit(req, res) {
     if (!Array.isArray(rows) || rows.length === 0) return res.status(400).json({ error: 'rows must be a non-empty array' });
 
     const ownerId = req.session.userId;
+    if (!(await accountsDb.findById(accountId, ownerId))) return res.status(404).json({ error: 'Account not found' });
 
     // Every imported row would otherwise get the schema's default sortOrder
     // (Date.now() at the moment it's created) — since this loop creates rows

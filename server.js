@@ -14,7 +14,7 @@ const crypto = require('crypto');
 global.appRoot = path.resolve(__dirname);
 
 const app = express();
-const { webFQDN, webPort, appName, demoMode, protocol: webProtocol } = require('./config/config');
+const { webFQDN, webPort, appName, demoMode, signupDisabled, protocol: webProtocol } = require('./config/config');
 const tlsCerts = require('./services/settings/tlsCerts');
 const logger = require('./utils/logger');
 const ownerKeys = require('./utils/ownerKeys');
@@ -181,6 +181,8 @@ app.use((req, res, next) => {
     res.locals.timezone = timezoneSettings.resolveTimezone(req.session.timezone);
     res.locals.themeColorFields = themeColorFields;
     res.locals.demoMode = demoMode;
+    res.locals.signupDisabled = signupDisabled;
+    res.locals.currencySymbol = require('./config/config').currencySymbol;
     // One-shot — set by controllers/demoController.js right after a demo
     // account is created, meant to surface exactly once on whatever page
     // the post-signup redirect eventually lands on (see components/nav.ejs).
@@ -291,7 +293,7 @@ app.use((err, req, res, next) => {
         return res.status(403).json({ error: 'Invalid or missing CSRF token' });
     }
     if (err && err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(413).json({ error: 'File is too large (25MB limit)' });
+        return res.status(413).json({ error: 'File is too large (limits: 10MB bank files, 250MB backup restores, 64KB certificates)' });
     }
     logger.error('Unhandled error: ' + err.message);
     if (req.path.startsWith('/api/')) {
@@ -335,6 +337,8 @@ const restartServer = () => new Promise((resolve) => {
     });
 });
 
-startServer();
+// Listen only once the database is connected, owner keys are loaded and any saved
+// settings have been restored, so no request (and no TLS choice) is handled too early.
+dbReady.then(startServer);
 
 module.exports = { restartServer };

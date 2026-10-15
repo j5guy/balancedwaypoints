@@ -14,7 +14,7 @@
 # WEB_PROTOCOL to "https" below once one of those is actually true, so
 # links this app generates itself (e.g. in emails) use the right scheme.
 #
-# The session secret is baked into the image at build time and the initial
+# A unique session secret is generated on first start and the initial
 # admin account is bootstrapped on first boot from ADMIN_EMAIL/ADMIN_PASSWORD
 # below — both persisted in the secrets-data volume — nothing to invent by
 # hand for a basic run beyond those two values (or just sign up normally at
@@ -124,13 +124,15 @@ services:
       # volume by setting BACKUP_HOST_DIR to a host path — see Admin >
       # Backups' destination field, which is relative to this mount.
       - ${BACKUP_HOST_DIR:-backups-data}:/app/backups
-      # Holds the image-baked session secret (the encryption key every
+      # Holds the session secret (generated on first start) (the encryption key every
       # encrypted-at-rest field — see Data Model: Encryption at rest — is
       # derived from), plus the TLS cert/key if you enable self-service
       # HTTPS. Losing this is NOT recoverable — see the Installation Guide's
       # Persistent storage section before relying on the default named
       # volume long-term.
       - ${SECRETS_HOST_DIR:-secrets-data}:/app/.secrets
+      # Admin > Settings values (HTTPS on/off, log export, metrics) live here.
+      - ${DATA_HOST_DIR:-appdata-data}:/app/.data
     networks:
       - default
 
@@ -159,6 +161,7 @@ volumes:
   logs-data:
   backups-data:
   secrets-data:
+  appdata-data:
 
 networks:
   default:

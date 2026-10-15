@@ -1060,6 +1060,8 @@
         const s = occurrence.schedule;
         const tr = document.createElement('tr');
         tr.className = 'upcoming-row';
+        // Due (today or earlier, not yet posted) rows stay visible even when the upcoming list is collapsed.
+        if (occurrence.isDue) tr.dataset.due = '1';
         // Mirrors transactionRow()'s own transfer handling — a transfer
         // schedule has no payee/category (server clears them, see
         // controllers/schedulesController.js), so the Payee column shows
@@ -1146,7 +1148,7 @@
             // above already counts everything before them) — hide everything
             // else outside the horizon, and everything recurring when
             // upcoming display is off, but keep every one-off.
-            occurrences = occurrences.filter(o => o.oneOff || (enabled && o.date <= cutoff));
+            occurrences = occurrences.filter(o => o.oneOff || o.isDue || (enabled && o.date <= cutoff));
 
             // ...then re-sorted for display to match the chosen direction —
             // furthest-first for 'newest'/'manual' (reads top-to-bottom the
@@ -1661,7 +1663,7 @@
     function upcomingDividerRow() {
         const tr = document.createElement('tr');
         tr.className = 'upcoming-divider-row';
-        const count = currentUpcomingRows.length;
+        const count = currentUpcomingRows.filter(r => !r.dataset.due).length;
         const label = `${upcomingCollapsed ? '▸' : '▾'} ${count} upcoming transaction${count === 1 ? '' : 's'} — click to ${upcomingCollapsed ? 'show' : 'hide'}`;
         tr.innerHTML = `<td colspan="11"><button type="button" class="upcoming-toggle-btn" id="toggle-upcoming-rows-btn">${label}</button></td>`;
         tr.querySelector('#toggle-upcoming-rows-btn').addEventListener('click', () => {
@@ -1673,8 +1675,18 @@
 
     function appendUpcomingRows(tbody) {
         if (currentUpcomingRows.length === 0) return;
-        tbody.appendChild(upcomingDividerRow());
-        if (!upcomingCollapsed) currentUpcomingRows.forEach(row => tbody.appendChild(row));
+        const dueRows = currentUpcomingRows.filter(r => r.dataset.due);
+        const futureRows = currentUpcomingRows.filter(r => !r.dataset.due);
+        // Newest-first: future rows (collapsible) on top, due rows next to the real transactions.
+        // Oldest-first: due rows first, then the collapsible future rows at the bottom.
+        const newestFirst = (preferences.registerSort || 'newest') !== 'oldest';
+        const appendFuture = () => {
+            if (futureRows.length === 0) return;
+            tbody.appendChild(upcomingDividerRow());
+            if (!upcomingCollapsed) futureRows.forEach(row => tbody.appendChild(row));
+        };
+        const appendDue = () => dueRows.forEach(row => tbody.appendChild(row));
+        if (newestFirst) { appendFuture(); appendDue(); } else { appendDue(); appendFuture(); }
     }
 
     // Re-renders #register-tbody from the cached currentTransactions /
@@ -1817,7 +1829,9 @@
                 method: 'POST',
                 body: { payee: payeeName, notes: document.getElementById('txn-notes').value, amountCents, account: accountId }
             });
-            if (suggestion.categoryId) document.getElementById('txn-category').value = suggestion.categoryId;
+            // The category box takes a category NAME (resolveCategory looks it up by name), not an id.
+            const suggestedCategory = suggestion.categoryId && categories.find(c => String(c.id) === String(suggestion.categoryId));
+            if (suggestedCategory) document.getElementById('txn-category').value = suggestedCategory.name;
             if (suggestion.payeeName) document.getElementById('txn-payee').value = suggestion.payeeName;
             if (suggestion.tagNames && suggestion.tagNames.length) document.getElementById('txn-tags').value = suggestion.tagNames.join(', ');
         } catch (err) {
@@ -2762,7 +2776,7 @@
             // specific group for a new category still needs the full form.
             const categoryId = await resolveCategory(
                 document.getElementById('qa-category').value.trim(),
-                categoryGroups.length ? categoryGroups[0].id : null
+                (categoryGroups.find(g => !g.isIncome) || categoryGroups[0] || {}).id || null
             );
 
             const qaBody = {
@@ -2795,6 +2809,21 @@
             showError(err);
         }
     });
+
+    // When a known payee with a default category is typed and the category box is
+    // still empty, fill the category in (the Payees page's "Default category").
+    function applyPayeeDefaultCategory(payeeInputId, categoryInputId) {
+        document.getElementById(payeeInputId).addEventListener('change', (e) => {
+            const categoryInput = document.getElementById(categoryInputId);
+            if (categoryInput.value.trim()) return;
+            const name = e.target.value.trim().toLowerCase();
+            const payee = name && payees.find(p => p.name.toLowerCase() === name);
+            const category = payee && payee.defaultCategory && categories.find(c => String(c.id) === String(payee.defaultCategory));
+            if (category) categoryInput.value = category.name;
+        });
+    }
+    applyPayeeDefaultCategory('qa-payee', 'qa-category');
+    applyPayeeDefaultCategory('txn-payee', 'txn-category');
 
     (async function init() {
         document.getElementById('qa-date').value = window.BWDate.todayDateInputValue();

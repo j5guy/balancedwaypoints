@@ -1,6 +1,7 @@
 const Category = require('../../models/category');
 const Transaction = require('../../models/transaction');
 const CategoryBudget = require('../../models/categoryBudget');
+const { repointOtherReferences } = require('./categoryCleanup');
 
 const list = (ownerId, { includeArchived = false } = {}) => {
     const query = { owner: ownerId, ...(includeArchived ? {} : { archived: false }) };
@@ -56,6 +57,7 @@ const reassignAndRemove = async (id, toCategoryId, ownerId) => {
             { arrayFilters: [{ 'elem.category': id }] }
         ).exec();
     }
+    await repointOtherReferences(id, toCategoryId, ownerId);
     await CategoryBudget.deleteMany({ owner: ownerId, category: id }).exec();
     return Category.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 };

@@ -10,7 +10,7 @@
             for you, and reports that show where the money actually goes.
         </p>
         <div class="hero-actions">
-            <a href="/auth/signup" class="btn btn-primary">Get started</a>
+            <% if (!locals.signupDisabled) { %><a href="/auth/signup" class="btn btn-primary">Get started</a><% } %>
             <a href="/auth/login" class="btn btn-secondary">Log in</a>
         </div>
     </section>

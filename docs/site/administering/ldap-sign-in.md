@@ -1,0 +1,51 @@
+---
+title: Sign in with LDAP
+summary: Let people log in with an Active Directory or OpenLDAP account alongside local accounts.
+order: 137
+---
+
+# Sign in with LDAP
+
+LDAP login is **in addition to** local accounts: nobody's local login stops working when you turn it on.
+
+## Configure
+
+Open **Admin > LDAP**.
+
+| Field | Example |
+|---|---|
+| **Enable LDAP login** | Tick to turn it on |
+| **Server URL** | `ldap://dc.example.com:389` or `ldaps://dc.example.com:636` |
+| **Bind DN** | The service account used to look users up, e.g. `CN=svc-balanced,OU=Service,DC=example,DC=com` |
+| **Bind password** | That account's password. Stored encrypted. Leave blank later to keep the saved one. |
+| **Search base** | Where to look, e.g. `OU=Users,DC=example,DC=com` |
+| **Search filter** | Must contain `{{username}}`, e.g. `(sAMAccountName={{username}})` for Active Directory or `(uid={{username}})` for OpenLDAP |
+
+Click **Save**. **Test connection** checks that the server is reachable and the service account's bind works (it doesn't test a particular user's login); you can test before saving. **Disable & clear** removes the saved configuration.
+
+When enabled, the login page shows the **Log in with LDAP** form (**Username**, **Password**) with a link to switch to email login.
+
+You can also configure LDAP with the `LDAP_*` variables in the compose file. Once settings are **saved on the Admin > LDAP page they win** over the variables. Clearing them with **Disable & clear** makes the variables apply again.
+
+## How a login works
+
+1. Balanced binds as the service account and searches for the entered username with your filter.
+2. It then tries to bind as the user's own DN with the entered password. Success logs them in.
+3. On the **first** login an account is created automatically: the email comes from the directory's `mail` attribute (or `username@ldap.local` if there is none) and the display name from `displayName`, `cn` or the username. The first account created on the server (or an email equal to `ADMIN_EMAIL`) becomes an admin.
+4. On every later login the email and display name are refreshed from the directory.
+
+Things to know:
+
+- LDAP accounts have **no password in Balanced**: they can't use the forgot-password flow and an admin can't set their password. They should set **My Account > Email notifications** to a real address if their directory has no `mail`.
+- A user whose directory email matches an existing local account gets an error: "An account with this email already exists — ask an admin to resolve this".
+- Usernames are matched case-insensitively.
+- Admin rights are granted in **Admin > Users**, never by the directory.
+
+:::warning Certificate checking
+Certificates of `ldaps://` servers are verified. For a directory with a self-signed certificate you can't install, set `LDAP_TLS_INSECURE: "true"`. See [Security notes](../help/faq.md#is-balanced-secure).
+:::
+
+## Troubleshooting
+
+- **The LDAP admin page won't load after copying a database from another server.** The stored bind password was encrypted with a different session secret. Run `node scripts/clearLdapBindPassword.js` ([Command-line tools](command-line-tools.md)) and enter the password again.
+- **"Invalid username or password".** Check the search base and filter. Test with the service account in an LDAP browser first.

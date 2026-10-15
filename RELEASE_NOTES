@@ -1,3 +1,41 @@
+v1.3.0
+------
+New: the register always shows scheduled items that are due (dated today or earlier, not yet posted), marked "Due", next to the
+real transactions, even with "Show upcoming" off and the upcoming list collapsed. Future items stay behind the collapsible divider
+(public/js/register.js).
+
+New: DISABLE_SIGNUP=true closes /auth/signup after the first account. LDAP_TLS_INSECURE=true opts out of certificate checks.
+DATA_HOST_DIR mounts /app/.data (both compose files now do).
+
+Changed: no session secret is baked into the Docker image any more; docker-entrypoint.sh generates a unique one on first start
+(existing installs keep the secret already in their .secrets volume).
+
+Changed: ldaps:// certificates are now verified (was rejectUnauthorized: false).
+
+Changed: once a license is active, POST /api/license/activate needs an admin session.
+
+Changed: the server starts listening only after MongoDB, owner keys and saved settings are ready (server.js).
+
+Changed: CURRENCY_SYMBOL now applies on screens (via <meta name="bw-currency">) and in invoice emails.
+
+Changed: the schedule auto-enter job honors per-occurrence overrides and skips, catches up every missed occurrence (cap 400 per
+run) and records scheduleOccurrenceDate (services/schedules/scheduler.js).
+
+Changed: the update check ticks hourly and runs once the configured interval has elapsed, so intervals above 23 hours work.
+
+Changed: a payee's default category now fills an empty Category box in the register; quick-add creates unknown categories in the
+first non-income group; the schedule email checkbox now reads "Email me when this is coming due".
+
+Changed: merging or deleting a category (including the plain delete dialog) now also updates schedules, Stripe defaults, invoice
+lines, payee defaults and rule actions (categoryCleanup.repointOtherReferences).
+
+Changed: import commit verifies the account belongs to the caller; the upload size error message lists the real limits; Winston
+log files rotate at 10 MB (5 files).
+
+Fixed: "Suggest from rules" put a category id into the Category box instead of its name.
+
+Docs: full end-user and administrator documentation (docs/site, docs-admin/site); docs/wiki removed; README links updated.
+
 v1.2.3
 ------
 Changed: the footer's "What's new" and "Follow us on X" links are now small oval tags (.footer-pill in

@@ -23,17 +23,10 @@ RUN groupadd -r app && useradd -r -g app app \
     && mkdir -p logs public/uploads backups .secrets .secrets/tls \
     && chown -R app:app /app
 
-# A random session secret, generated once at image-build time and baked in —
-# nothing to enter, nothing to auto-generate at container start. Unique per
-# `docker build` (a fresh value every time this image is built, including
-# every published release), and persisted across container recreation the
-# same way the rest of .secrets/ already is: the secrets-data volume (see
-# docker-compose.yml) is seeded from this file on its first use, then keeps
-# whatever's there. Override by setting the sessionSecret env var yourself
-# (e.g. to share one value across a multi-instance deploy) — see
-# docker-entrypoint.sh.
-RUN node -e "require('fs').writeFileSync('.secrets/session-secret', require('crypto').randomBytes(64).toString('hex'))" \
-    && chown app:app .secrets/session-secret
+# No session secret is baked into the image (everyone who pulled it would share
+# it). docker-entrypoint.sh generates a unique one the first time a container
+# starts with an empty .secrets directory and keeps it in that volume; set the
+# sessionSecret env var yourself to override.
 
 RUN chmod +x docker-entrypoint.sh
 

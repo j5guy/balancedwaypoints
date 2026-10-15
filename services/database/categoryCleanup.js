@@ -5,6 +5,9 @@ const CategoryBudget = require('../../models/categoryBudget');
 const Payee = require('../../models/payee');
 const Rule = require('../../models/rule');
 const User = require('../../models/user');
+const Schedule = require('../../models/schedule');
+const StripeConnection = require('../../models/stripeConnection');
+const Invoice = require('../../models/invoice');
 
 // One count per category id that has ANY transaction referencing it, ever
 // (no date bound, unlike services/reports/spendingByCategory.js) — direct
@@ -81,7 +84,35 @@ async function findUnused(ownerId) {
 // reassignAndRemove technique for the Transaction updates; not wrapped in a
 // Mongo transaction since nothing else in this app uses one either
 // (reassignAndRemove doesn't).
+// Points everything outside transactions and budgets that still refers to `fromId` at `toId`
+// (or clears it when toId is null): payee defaults, rule actions, schedules (including split
+// lines and per-occurrence edits), Stripe default categories and invoice lines. Splits can't
+// be left without a category, so with no replacement those lines are left alone.
+async function repointOtherReferences(fromId, toId, ownerId) {
+    const to = toId || null;
+    await Payee.updateMany({ owner: ownerId, defaultCategory: fromId }, { defaultCategory: to }).exec();
+    if (to) {
+        await Rule.updateMany(
+            { owner: ownerId, actions: { $elemMatch: { type: 'setCategory', value: String(fromId) } } },
+            { $set: { 'actions.$[a].value': String(to) } },
+            { arrayFilters: [{ 'a.type': 'setCategory', 'a.value': String(fromId) }] }
+        ).exec();
+    } else {
+        await Rule.updateMany({ owner: ownerId }, { $pull: { actions: { type: 'setCategory', value: String(fromId) } } }).exec();
+    }
+    await Schedule.updateMany({ owner: ownerId, category: fromId }, { category: to }).exec();
+    await Schedule.updateMany({ owner: ownerId, 'occurrenceOverrides.category': fromId }, { $set: { 'occurrenceOverrides.$[o].category': to } }, { arrayFilters: [{ 'o.category': fromId }] }).exec();
+    if (to) {
+        await Schedule.updateMany({ owner: ownerId, 'splits.category': fromId }, { $set: { 'splits.$[s].category': to } }, { arrayFilters: [{ 's.category': fromId }] }).exec();
+        await Schedule.updateMany({ owner: ownerId, 'occurrenceOverrides.splits.category': fromId }, { $set: { 'occurrenceOverrides.$[].splits.$[s].category': to } }, { arrayFilters: [{ 's.category': fromId }] }).exec();
+    }
+    await StripeConnection.updateMany({ owner: ownerId, incomeCategory: fromId }, { incomeCategory: to }).exec();
+    await StripeConnection.updateMany({ owner: ownerId, feeCategory: fromId }, { feeCategory: to }).exec();
+    await Invoice.updateMany({ owner: ownerId, 'lines.category': fromId }, { $set: { 'lines.$[l].category': to } }, { arrayFilters: [{ 'l.category': fromId }] }).exec();
+}
+
 async function mergeOne(fromId, toId, ownerId) {
+    await repointOtherReferences(fromId, toId, ownerId);
     await Transaction.updateMany({ owner: ownerId, category: fromId }, { category: toId }).exec();
     await Transaction.updateMany(
         { owner: ownerId, 'splits.category': fromId },
@@ -135,7 +166,7 @@ async function deleteUnused(categoryIds, ownerId) {
     const skipped = [];
     for (const id of categoryIds) {
         if (counts.get(String(id)) > 0) { skipped.push(id); continue; }
-        await Payee.updateMany({ owner: ownerId, defaultCategory: id }, { defaultCategory: null }).exec();
+        await repointOtherReferences(id, null, ownerId);
         await Rule.updateMany(
             { owner: ownerId, actions: { $elemMatch: { type: 'setCategory', value: String(id) } } },
             { $pull: { actions: { type: 'setCategory', value: String(id) } } }
@@ -151,4 +182,4 @@ async function deleteUnused(categoryIds, ownerId) {
     return { deleted, skipped };
 }
 
-module.exports = { usageCounts, findDuplicates, findUnused, mergeCategories, deleteUnused };
+module.exports = { repointOtherReferences, usageCounts, findDuplicates, findUnused, mergeCategories, deleteUnused };

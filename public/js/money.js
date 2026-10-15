@@ -7,11 +7,15 @@
     // varies with cents' actual digit count.
     const MASK_LABEL = '•••••';
 
+    // The currency symbol comes from CURRENCY_SYMBOL via <meta name="bw-currency"> (head.ejs).
+    const meta = typeof document !== 'undefined' && document.querySelector('meta[name="bw-currency"]');
+    const SYMBOL = (meta && meta.content) || '$';
+
     function formatCents(cents, masked) {
         if (masked) return MASK_LABEL;
         const value = (Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const sign = cents < 0 ? '-' : '';
-        return `${sign}$${value}`;
+        return `${sign}${SYMBOL}${value}`;
     }
 
     function toCents(dollars) {

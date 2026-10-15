@@ -34,7 +34,7 @@
             </form>
         <% } else { %>
             <a href="/auth/login" class="nav-link<%= locals.path === '/auth/login' ? ' active' : '' %>">Log in</a>
-            <a href="/auth/signup" class="nav-link btn-nav-create">Get started</a>
+            <% if (!locals.signupDisabled) { %><a href="/auth/signup" class="nav-link btn-nav-create">Get started</a><% } %>
             <% if (locals.demoMode) { %>
                 <a href="/demo" class="nav-link">Try the demo</a>
             <% } %>

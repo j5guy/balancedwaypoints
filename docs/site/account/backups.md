@@ -1,0 +1,40 @@
+---
+title: Back up and restore your data
+summary: Back up just your own data on a schedule or on demand, restore it, and download a readable copy.
+order: 116
+---
+
+# Back up and restore your data
+
+**My Account > Backups** backs up **only your own data** (accounts, transactions, budgets, rules, schedules, payees, tags and anything else you own), never anyone else's. An administrator can also back up the whole site; see [Backup and restore (administrators)](../administering/backup-and-restore.md).
+
+## Destination
+
+Backups are files saved on the server. Leave **Destination path** blank to use the default location shown under it. To back up to a NAS or another location, an administrator has to mount that location into the container first; then type its container-side path. Click **Check location** to confirm the folder exists and is writable.
+
+## Schedule
+
+- **Frequency**: **Off — manual only**, **Daily** or **Weekly**.
+- **Time of day**, and for weekly, **Day of week**. Times follow the server's clock (America/New_York).
+- **Keep this many backups**: older ones are deleted automatically once this limit is passed.
+
+Click **Save**. "On failure, you'll be emailed (via your own configured mail server) with the error", or via the site's mail server if you have none.
+
+## Run now
+
+Click **Run backup now**. The new file appears under **Backup files** (**File**, **Size**, **Created**), each with **Download**, **Restore** and **Delete** buttons. **Recent runs** lists the last runs with their **When**, **Action**, **Trigger**, **Status** and **Detail**.
+
+## Restore
+
+- From a listed file: click **Restore** and confirm.
+- From a file on your computer: under **Restore from an uploaded file** choose the file and click **Restore from upload**.
+
+"This replaces your data with the contents of the backup — it can't be undone." Only a backup of your own account can be restored (a file made for another person is refused). Take a fresh backup first if unsure.
+
+## Download my data
+
+**Download my data** gives a readable JSON copy of everything you own, to keep or move elsewhere. It isn't a restorable backup. See [Export your data](../import-sync/export-your-data.md).
+
+:::warning Keep backups safe
+Backup files hold your data in the same encrypted form the database does (notes and payee details stay encrypted), but amounts, dates and categories are readable. Treat them like your financial records and store copies off the server too.
+:::

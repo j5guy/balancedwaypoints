@@ -19,7 +19,7 @@ const actionSchema = new mongoose.Schema({
 
 const ruleSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     // Lower runs first.
     priority: { type: Number, default: 0 },
     // Halts evaluation of any lower-priority rule once this one matches.

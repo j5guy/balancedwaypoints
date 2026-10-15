@@ -7,7 +7,10 @@ const systemMailer = require('../services/mail/systemMailer');
 const userMailer = require('../services/mail/userMailer');
 const passwordResetEmail = require('../services/mail/passwordResetEmail');
 const appUrl = require('../services/settings/appUrl');
-const THEME_COLOR_FIELDS = require('../utils/themeColorFields');
+const loginThrottle = require('../middleware/loginThrottle');
+const { LIMITS, firstProblem, checkEmail, checkPassword, checkText } = require('../utils/validate');
+const { revokeSessions } = require('../middleware/sessionGuard');
+const THEME_COLOR_FIELDS =require('../utils/themeColorFields');
 const logger = require('../utils/logger');
 const { isValidTimezone } = require('../utils/timezone');
 const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
@@ -21,6 +24,23 @@ const BCRYPT_ROUNDS = 12;
 function firstValue(v) {
     return Array.isArray(v) ? v[0] : v;
 }
+
+function tooManyFailures(res, retryAfterSec) {
+    res.set('Retry-After', String(retryAfterSec));
+    return res.status(429).json({ error: `Too many failed sign-in attempts. Try again in ${loginThrottle.waitText(retryAfterSec)}.` });
+}
+
+// Counts a wrong password and logs the moment a delay starts (not every attempt after it).
+function noteFailure(scope, name, req) {
+    const { delayMs } = loginThrottle.fail(scope, name);
+    if (delayMs) logger.warn(`Sign-in delayed ${Math.round(delayMs / 1000)}s after repeated failures for "${name}" (${scope}) from ${req.ip}`);
+}
+
+// A new session id at every sign-in, so an id an attacker planted or learned before login is useless afterwards
+// (session fixation). The old session's contents are discarded; establishSession fills the new one.
+const regenerateSession = (req) => new Promise((resolve, reject) => {
+    req.session.regenerate((err) => (err ? reject(err) : resolve()));
+});
 
 function establishSession(req, user) {
     req.session.userId = user._id;
@@ -49,7 +69,12 @@ async function signup(req, res) {
     const displayName = String((req.body || {}).displayName || '').trim() || email.split('@')[0];
 
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
-    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    const problem = firstProblem(
+        checkEmail(email),
+        checkPassword(password),
+        checkText('Display name', displayName, { max: LIMITS.displayName })
+    );
+    if (problem) return res.status(400).json({ error: problem });
 
     const existing = await usersDb.findByEmail(email);
     if (existing) return res.status(409).json({ error: 'An account with that email already exists' });
@@ -67,6 +92,7 @@ async function signup(req, res) {
         // from the directory); see loginLdap below.
         notifyEmail: email
     });
+    await regenerateSession(req);
     establishSession(req, user);
     logger.info(`New signup: ${email}${isAdmin ? ' (admin)' : ''}`);
     req.session.save((err) => {
@@ -80,16 +106,26 @@ async function login(req, res) {
     const password = String((req.body || {}).password || '');
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
 
+    // Growing delay per account name (middleware/loginThrottle.js), checked before the password is
+    // looked at, and keyed on what was typed whether or not that account exists.
+    const wait = loginThrottle.check('local', email);
+    if (wait.blocked) return tooManyFailures(res, wait.retryAfterSec);
+
     const user = await usersDb.findByEmailWithPassword(email);
     // passwordHash is only set for authSource:'local' accounts — an
     // LDAP-provisioned user sharing this email (unlikely, but possible) has
     // none, and bcrypt.compare() throws on a non-string hash rather than
     // just returning false, so this has to short-circuit first.
     const valid = user && user.passwordHash && await bcrypt.compare(password, user.passwordHash);
-    if (!valid) return res.status(401).json({ error: 'Invalid email or password' });
+    if (!valid) {
+        noteFailure('local', email, req);
+        return res.status(401).json({ error: 'Invalid email or password' });
+    }
+    loginThrottle.succeed('local', email);
 
     user.lastLoginAt = new Date();
     await user.save();
+    await regenerateSession(req);
     establishSession(req, user);
     logger.info(`Login: ${email}`);
     req.session.save((err) => {
@@ -113,13 +149,20 @@ async function loginLdap(req, res) {
     const config = await resolveLdapConfig();
     if (!config || !config.enabled) return res.status(400).json({ error: 'LDAP login is not enabled' });
 
+    // Same per-account growing delay as the local login. It also spares the directory from repeated
+    // bad binds (which can lock the account there too).
+    const wait = loginThrottle.check('ldap', username);
+    if (wait.blocked) return tooManyFailures(res, wait.retryAfterSec);
+
     let entry;
     try {
         entry = await authenticateLdap(config, username, password);
     } catch (err) {
         logger.info(`LDAP login failed for "${username}": ${err.message}`);
+        noteFailure('ldap', username, req);
         return res.status(401).json({ error: 'Invalid username or password' });
     }
+    loginThrottle.succeed('ldap', username);
 
     // Directory attributes like uid/sAMAccountName use caseIgnoreMatch (RFC
     // 4517) — that's why authenticateLdap above already resolved "Ryan" and
@@ -179,6 +222,7 @@ async function loginLdap(req, res) {
         await user.save();
     }
 
+    await regenerateSession(req);
     establishSession(req, user);
     logger.info(`LDAP login: ${username}`);
     req.session.save((err) => {
@@ -230,7 +274,8 @@ async function checkResetToken(req, res) {
 async function resetPassword(req, res) {
     const token = String((req.body || {}).token || '');
     const password = String((req.body || {}).password || '');
-    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    const passwordProblem = checkPassword(password);
+    if (passwordProblem) return res.status(400).json({ error: passwordProblem });
 
     const userId = await passwordResetsDb.consume(token);
     if (!userId) return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' });
@@ -242,6 +287,8 @@ async function resetPassword(req, res) {
     user.passwordChangedAt = new Date();
     await user.save();
     await passwordResetsDb.removeForUser(user._id);
+    await revokeSessions(user._id); // whoever was signed in with the old password is signed out everywhere
+    loginThrottle.succeed('local', user.email); // owner proved control of the account; lift any sign-in delay
     logger.info(`Password reset completed for ${user.email}`);
     res.json({ ok: true });
 }
@@ -552,5 +599,5 @@ module.exports = {
     // Exported for controllers/demoController.js, which needs to log a
     // freshly-created demo user straight in without going through signup's
     // validation (a demo account has no user-supplied email/password).
-    establishSession
+    establishSession, regenerateSession
 };

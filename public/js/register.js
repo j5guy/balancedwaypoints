@@ -161,7 +161,7 @@
     // text input + datalist (see resolveCategory) so a new category can be
     // created directly from the transaction form.
     function categoryOptionsHtml() {
-        return '<option value="">— none —</option>' + categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        return '<option value="">— none —</option>' + categories.map(c => `<option value="${c.id}">${BWEscape.html(c.name)}</option>`).join('');
     }
 
     // Active projects, plus the currently selected one if it has since been
@@ -169,7 +169,7 @@
     function projectOptionsHtml(selectedId) {
         return '<option value="">— none —</option>' + projects
             .filter(p => !p.archived || p.id === selectedId)
-            .map(p => `<option value="${p.id}">${p.name}${p.archived ? ' (archived)' : ''}</option>`).join('');
+            .map(p => `<option value="${p.id}">${BWEscape.html(p.name)}${p.archived ? ' (archived)' : ''}</option>`).join('');
     }
 
     // Shared by loadReferenceData (initial load) and the mask toggle
@@ -238,11 +238,11 @@
 
         simplefinConnectionId = account.simplefinConnection || null;
 
-        document.getElementById('category-options').innerHTML = categories.map(c => `<option value="${c.name}">`).join('');
+        document.getElementById('category-options').innerHTML = categories.map(c => `<option value="${BWEscape.html(c.name)}">`).join('');
         document.getElementById('bulk-category-select').innerHTML = '<option value="">— choose category —</option>' +
-            categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            categories.map(c => `<option value="${c.id}">${BWEscape.html(c.name)}</option>`).join('');
         const groupOptionsHtml = '<option value="">— pick a group —</option>' +
-            categoryGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+            categoryGroups.map(g => `<option value="${g.id}">${BWEscape.html(g.name)}</option>`).join('');
         document.getElementById('txn-category-new-group').innerHTML = groupOptionsHtml;
         // Transfers are only offered between your own accounts — a shared
         // account's owner may have other accounts we can't see or transfer
@@ -252,8 +252,8 @@
         // applyAccessControls below).
         document.getElementById('txn-transfer-account').innerHTML = accounts
             .filter(a => a.id !== accountId)
-            .map(a => `<option value="${a.id}">${a.name}</option>`).join('');
-        document.getElementById('payee-options').innerHTML = payees.map(p => `<option value="${p.name}">`).join('');
+            .map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
+        document.getElementById('payee-options').innerHTML = payees.map(p => `<option value="${BWEscape.html(p.name)}">`).join('');
         renderQuickLinks();
         applyAccessControls();
     }
@@ -420,7 +420,7 @@
         // out from under it.
         tr.draggable = accountRole !== 'readonly' && !isFiltering();
         tr.dataset.dragId = t.id;
-        const category = t.category ? t.category.name : (t.splits && t.splits.length ? 'Split' : (t.transferAccount ? 'Transfer' : ''));
+        const category = BWEscape.html(t.category ? t.category.name : (t.splits && t.splits.length ? 'Split' : (t.transferAccount ? 'Transfer' : '')));
         // Autopay is denormalized onto the transaction at posting time (see
         // models/transaction.js) — no schedule lookup needed here. When the
         // schedule had a source account, this leg's own transferAccount IS
@@ -431,7 +431,7 @@
         const autopayFromName = t.transferAccount ? (accounts.find(a => a.id === t.transferAccount)?.name || null) : null;
         const autopayColor = window.BWBadgeColor.badgeStyle(preferences.badgeColors && preferences.badgeColors.autopay);
         const autopayBadge = t.autopay
-            ? ` <span class="badge" style="${autopayColor}" title="Autopay${autopayFromName ? ' — drafted from ' + autopayFromName : ''}">⟳ Autopay</span>`
+            ? ` <span class="badge" style="${autopayColor}" title="Autopay${autopayFromName ? ' — drafted from ' + BWEscape.html(autopayFromName) : ''}">⟳ Autopay</span>`
             : '';
         const maskAmount = preferences.registerMask && preferences.registerMask.amount;
         const maskBalance = preferences.registerMask && preferences.registerMask.balance;
@@ -454,10 +454,10 @@
             </td>
             <td class="drag-handle" title="${isFiltering() ? 'Clear filters to reorder' : 'Drag to reorder'}">⠿</td>
             <td class="editable-cell" data-col="date">${window.BWDate.formatDate(t.date)}</td>
-            <td class="editable-cell" data-col="payee">${t.payee ? t.payee.name : ''}${autopayBadge}</td>
+            <td class="editable-cell" data-col="payee">${BWEscape.html(t.payee ? t.payee.name : '')}${autopayBadge}</td>
             <td class="editable-cell" data-col="category">${category}</td>
-            <td class="editable-cell" data-col="notes" title="${escapeAttr(t.notes || '')}">${t.notes || ''}</td>
-            <td class="editable-cell" data-col="tags">${(t.tags || []).map(tag => `<span class="badge">${tag.name}</span>`).join(' ')}</td>
+            <td class="editable-cell" data-col="notes" title="${escapeAttr(t.notes || '')}">${BWEscape.html(t.notes || '')}</td>
+            <td class="editable-cell" data-col="tags">${(t.tags || []).map(tag => `<span class="badge">${BWEscape.html(tag.name)}</span>`).join(' ')}</td>
             <td class="money editable-cell ${amountClass}" data-col="amount">${window.BWMoney.formatCents(t.amountCents, maskAmount)}</td>
             <td class="money js-balance-cell ${balanceClass}" data-col="balance">${window.BWMoney.formatCents(balanceCents, maskBalance)}</td>
             <td data-col="cleared">
@@ -1012,7 +1012,7 @@
         const html = links
             .map(id => byId.get(id))
             .filter(Boolean)
-            .map(a => `<a href="/accounts/${a.id}">${a.name}</a>`)
+            .map(a => `<a href="/accounts/${a.id}">${BWEscape.html(a.name)}</a>`)
             .join('');
         list.innerHTML = html;
         document.getElementById('quick-links-empty').hidden = !!html;
@@ -1026,7 +1026,7 @@
             .map(a => `
                 <div class="checkbox-row">
                     <input type="checkbox" id="quick-link-${a.id}" data-account-id="${a.id}" ${links.has(a.id) ? 'checked' : ''}>
-                    <label for="quick-link-${a.id}">${a.name}</label>
+                    <label for="quick-link-${a.id}">${BWEscape.html(a.name)}</label>
                 </div>
             `).join('') || '<p class="muted">No other accounts to link to yet.</p>';
         document.getElementById('quick-links-overlay').hidden = false;
@@ -1070,8 +1070,8 @@
         // other account, whichever register you're viewing this from — see
         // schedulesController.js's serializeOccurrence), with its own
         // direction so the arrow points the right way either side.
-        const category = s.category ? s.category.name : (s.splits && s.splits.length ? 'Split' : (s.transferAccount ? 'Transfer' : ''));
-        const payeeCell = s.transferAccount ? `${s.transferAccount.direction === 'in' ? '←' : '→'} ${s.transferAccount.name}` : (s.payee ? s.payee.name : '');
+        const category = BWEscape.html(s.category ? s.category.name : (s.splits && s.splits.length ? 'Split' : (s.transferAccount ? 'Transfer' : '')));
+        const payeeCell = BWEscape.html(s.transferAccount ? `${s.transferAccount.direction === 'in' ? '←' : '→'} ${s.transferAccount.name}` : (s.payee ? s.payee.name : ''));
         const maskAmount = preferences.registerMask && preferences.registerMask.amount;
         const maskBalance = preferences.registerMask && preferences.registerMask.balance;
         const amountClass = maskAmount ? 'money-masked' : (s.amountCents < 0 ? 'money-negative' : 'money-positive');
@@ -1085,14 +1085,14 @@
             <td data-col="date">${window.BWDate.formatDate(occurrence.date)}</td>
             <td data-col="payee">${payeeCell}</td>
             <td data-col="category">${category}</td>
-            <td data-col="notes" title="${escapeAttr(s.notes || '')}">${s.notes || ''}</td>
-            <td data-col="tags">${(s.tags || []).map(tag => `<span class="badge">${tag.name}</span>`).join(' ')}</td>
+            <td data-col="notes" title="${escapeAttr(s.notes || '')}">${BWEscape.html(s.notes || '')}</td>
+            <td data-col="tags">${(s.tags || []).map(tag => `<span class="badge">${BWEscape.html(tag.name)}</span>`).join(' ')}</td>
             <td class="money ${amountClass}" data-col="amount">${window.BWMoney.formatCents(s.amountCents, maskAmount)}</td>
             <td class="money ${balanceClass}" data-col="balance" title="Estimated — assumes every scheduled item between now and here happens on time">${window.BWMoney.formatCents(occurrence.projectedBalanceCents, maskBalance)}</td>
             <td data-col="cleared"></td>
             <td class="row-actions">
-                <span class="badge ${occurrence.isDue ? 'badge-warn' : ''}" style="${dueBadgeColor}" title="From schedule &quot;${s.name}&quot; — projected, not a real transaction yet">${occurrence.isDue ? 'Due' : 'Scheduled'}</span>
-                ${s.autopay ? `<span class="badge" style="${autopayBadgeColor}" title="Autopay${s.autopayFromAccount ? ' — drafted from ' + s.autopayFromAccount.name : ''}">⟳</span>` : ''}
+                <span class="badge ${occurrence.isDue ? 'badge-warn' : ''}" style="${dueBadgeColor}" title="From schedule &quot;${BWEscape.html(s.name)}&quot; — projected, not a real transaction yet">${occurrence.isDue ? 'Due' : 'Scheduled'}</span>
+                ${s.autopay ? `<span class="badge" style="${autopayBadgeColor}" title="Autopay${s.autopayFromAccount ? ' — drafted from ' + BWEscape.html(s.autopayFromAccount.name) : ''}">⟳</span>` : ''}
                 ${accountRole === 'readonly' ? '' : '<button type="button" class="btn btn-secondary btn-sm icon-btn" data-occ-actions title="Edit or post this occurrence">⋯</button>'}
             </td>
         `;
@@ -2042,7 +2042,7 @@
         if (!form.hidden) {
             document.getElementById('convert-transfer-account').innerHTML = accounts
                 .filter(a => a.id !== accountId)
-                .map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+                .map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
         }
     });
     document.getElementById('convert-to-transfer-cancel-btn').addEventListener('click', () => {
@@ -2241,7 +2241,7 @@
     function populateQuickSchedTransferAccountOptions() {
         document.getElementById('quick-sched-transfer-account').innerHTML = accounts
             .filter(a => a.id !== accountId)
-            .map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+            .map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
     }
 
     function createScheduleFromTransaction(t) {
@@ -2381,7 +2381,7 @@
 
     function populateQuickRuleCategoryOptions() {
         document.getElementById('quick-rule-action-category').innerHTML =
-            categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            categories.map(c => `<option value="${c.id}">${BWEscape.html(c.name)}</option>`).join('');
     }
 
     function syncQuickRuleActionVisibility() {
@@ -2529,7 +2529,7 @@
         tr.innerHTML = `
             <td style="text-align:center;"><input type="checkbox" data-id="${t.id}" ${t.cleared === 'cleared' ? 'checked' : ''}></td>
             <td>${window.BWDate.formatDate(t.date)}</td>
-            <td>${reconcileTransactionLabel(t)}</td>
+            <td>${BWEscape.html(reconcileTransactionLabel(t))}</td>
             <td class="money ${amountClass}">${window.BWMoney.formatCents(t.amountCents)}</td>
         `;
         tr.querySelector('input').addEventListener('change', updateReconcileSummary);

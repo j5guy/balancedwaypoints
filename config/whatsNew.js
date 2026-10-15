@@ -11,6 +11,63 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.3.4',
+        highlights: [
+            'Names, notes and emails you type are now shown safely everywhere, including in emails',
+            'Bank sync only talks to public https addresses',
+            'A new session id at every sign-in'
+        ],
+        notes: [
+            {
+                title: 'Safer text',
+                text: 'Account, category, payee, schedule, rule and tag names, notes, emails and display names are now escaped before they are shown, so text containing HTML can no longer change a page. Scheduled-item reminders, weekly summaries and backup-failure emails do the same, and exported spreadsheets no longer run text that starts with = + - or @ as a formula.'
+            },
+            {
+                title: 'For administrators',
+                text: 'Bank sync (SimpleFIN) addresses must be https and point at a public host; set ALLOW_PRIVATE_OUTBOUND=true only if your bridge is on a private network. Requests carrying MongoDB operator keys are refused, each sign-in gets a fresh session id, and Security notes now has an OWASP Top 10 coverage table.'
+            }
+        ]
+    },
+    {
+        version: 'v1.3.3',
+        highlights: [
+            'Stricter checks on everything you save, with clear messages',
+            'Sign-up now rejects invalid email addresses'
+        ],
+        notes: [
+            {
+                title: 'Input checks',
+                text: 'Balanced now checks every value on the server, not only in the form: email format, password length (8 to 128), name and note lengths, whole-number amounts and real dates. A value that doesn\'t fit is refused with a short message instead of an error page. Help > Input limits and error messages lists the limits.'
+            }
+        ]
+    },
+    {
+        version: 'v1.3.2',
+        highlights: [
+            'Sign out other devices from My Account > General',
+            'Administrators can sign a user out of every session',
+            'Resetting a password signs that person out everywhere'
+        ],
+        notes: [
+            {
+                title: 'Sign out everywhere',
+                text: 'My Account > General has a Sign out other devices button that ends your sessions on every other browser and device. Administrators have a Sign Out All Sessions button on each user under Admin > Users, and setting a password, finishing an email reset or changing someone\'s admin access ends their sessions too. The next time that browser is used, it goes to the login page.'
+            }
+        ]
+    },
+    {
+        version: 'v1.3.1',
+        highlights: [
+            'Repeated wrong passwords for one account now make each further try wait longer'
+        ],
+        notes: [
+            {
+                title: 'Slower guessing',
+                text: 'After 5 wrong passwords for the same email or username, each further wrong password adds a wait before the next try: 30 seconds, then 1, 2, 4 and 8 minutes, never more than 15. A correct password, a finished password reset, or an hour without failures clears it. This is on top of the existing limit per address.'
+            }
+        ]
+    },
+    {
         version: 'v1.3.0',
         highlights: [
             'Scheduled items that are due now always show in the register, marked Due, without expanding the list',

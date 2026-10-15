@@ -9,7 +9,7 @@ const ENTITY_KINDS = ['business', 'rental'];
 // Category.taxLineRental) its tax summary uses.
 const entitySchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     kind: { type: String, enum: ENTITY_KINDS, default: 'business' },
     archived: { type: Boolean, default: false }
 }, { timestamps: true });

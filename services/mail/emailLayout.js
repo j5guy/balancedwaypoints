@@ -23,4 +23,10 @@ function button(url, label) {
         `padding:12px 24px;border-radius:999px;font-weight:600;margin:16px 0;">${label}</a>`;
 }
 
-module.exports = { wrapEmail, button };
+// Escapes text a person typed (names, notes, error text) before it goes into an email body.
+function escapeHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+module.exports = { wrapEmail, button, escapeHtml };

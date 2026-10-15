@@ -52,5 +52,5 @@ then reuse the same de-duplication (`services/import/dedupe.js`) and rules engin
 ## Exports
 
 - **Download my data**: `GET /api/account/export` streams `balancedwaypoints-my-data-<date>.json` built by `services/export/personalExport.js`: a readable, decrypted JSON document of everything the user owns, with names instead of ids where practical; bank-sync links and passwords are excluded.
-- **Business CSV**: `GET /api/business/reports/transactions.csv` (`services/reports/business.js#transactionsCsv`), CRLF line endings, formula-injection-safe.
+- **Business CSV**: `GET /api/business/reports/transactions.csv` (`services/reports/business.js#transactionsCsv`), CRLF line endings, formula-injection-safe (`csvText` puts a single quote in front of text that starts with `= + - @`). The import parser in `services/csv/csvUtils.js` removes that quote again when it reads a cell, and `toCsv` neutralizes the same way.
 - **Backups** are a different format; see [Backup internals](backup-internals.md).

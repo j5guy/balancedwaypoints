@@ -1,4 +1,4 @@
-const { wrapEmail, button } = require('./emailLayout');
+const { wrapEmail, button, escapeHtml } = require('./emailLayout');
 const { formatCents } = require('../../utils/money');
 const config = require('../../config/config');
 const spendingByCategory = require('../reports/spendingByCategory');
@@ -17,7 +17,7 @@ async function weeklyReportEmail(ownerId, timeZone, baseUrl = config.appBaseUrl)
 
     const spendingRows = spending.slice(0, 10).map((row) => `
         <tr>
-            <td style="${ROW_STYLE}">${row.category ? row.category.name : 'Uncategorized'}</td>
+            <td style="${ROW_STYLE}">${escapeHtml(row.category ? row.category.name : 'Uncategorized')}</td>
             <td style="${ROW_STYLE}text-align:right;">${formatCents(row.totalCents)}</td>
         </tr>`).join('');
 
@@ -25,7 +25,7 @@ async function weeklyReportEmail(ownerId, timeZone, baseUrl = config.appBaseUrl)
         .filter(({ account }) => !account.closed)
         .map(({ account, balanceCents }) => `
         <tr>
-            <td style="${ROW_STYLE}">${account.name}</td>
+            <td style="${ROW_STYLE}">${escapeHtml(account.name)}</td>
             <td style="${ROW_STYLE}text-align:right;">${formatCents(balanceCents)}</td>
         </tr>`).join('');
 

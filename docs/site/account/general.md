@@ -6,7 +6,7 @@ order: 111
 
 # General
 
-**My Account > General** has three settings. Click **Save** to apply them.
+**My Account > General** has three settings, plus a **Sign out everywhere** button. Click **Save** to apply the settings.
 
 ## When I log in, take me to
 
@@ -21,3 +21,7 @@ Background jobs (automatic schedule posting, scheduled backups, the weekly email
 ## Business mode
 
 **Business mode** "adds a Business section: projects, tax lines, and profit & loss reporting." It is a paid add-on. If your license doesn't include it, the box is greyed out with the note "Business mode is a paid add-on, and this license does not include it." Otherwise tick it and **Save**; a **Business** item appears in the menu. See [Business mode](../business/index.md).
+
+## Sign out everywhere
+
+Click **Sign out other devices** and confirm to end your sessions on every other browser and device, for example after using a shared or lost computer. You stay signed in on the one you're using, and the other browsers go to the login page the next time they're used. Nothing is saved or lost.

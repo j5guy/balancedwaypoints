@@ -18,12 +18,12 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 |---|---|
 | `server.js` | The whole app wiring: boot sequence, middleware, routers, HTTP/HTTPS listener, `restartServer()`. |
 | `config/` | `config.js` (environment → settings), `mongoUri.js`, `mongoose.js` (connect + one legacy repair), `ldapAuth.js`, `licensing.js`, `support.js`, `community.js`, `whatsNew.js` (release notes shown in the app), `upload.js` / `backupUpload.js` / `uploadCert.js` (Multer limits). |
-| `middleware/` | `session.js`, `csrf.js`, `rateLimit.js`, `auth.js` (guards), `license.js` + `accessGate.js`, `business.js`, `metrics.js`, `demoRateLimit.js`, `requestContext.js`. |
+| `middleware/` | `session.js`, `sessionGuard.js`, `rejectOperators.js`, `csrf.js`, `rateLimit.js`, `loginThrottle.js`, `auth.js` (guards), `license.js` + `accessGate.js`, `business.js`, `metrics.js`, `demoRateLimit.js`, `requestContext.js`. |
 | `routes/` | Page routers (`pages.js`, `authPages.js`, `admin.js`, `licensePages.js`, `help.js`, `demo.js`, `metrics.js`) and `routes/api/*.js`, one router per resource. |
 | `controllers/` | One file per resource: validates input, authorizes, calls services. |
 | `models/` | 22 Mongoose schemas. See [Data model](data-model.md). |
 | `services/` | Domain logic, see below. |
-| `utils/` | `secretCrypto.js`, `ownerKeys.js`, `apiKeyCrypto.js`, `money.js`, `timezone.js`, `themeColorFields.js`, `invoiceMath.js`, `logger.js`, `buildInfo.js`, `versionCompare.js`. |
+| `utils/` | `secretCrypto.js`, `ownerKeys.js`, `apiKeyCrypto.js`, `money.js`, `validate.js` (shared input checks), `safeUrl.js` (SSRF guard), `timezone.js`, `themeColorFields.js`, `invoiceMath.js`, `logger.js`, `buildInfo.js`, `versionCompare.js`. |
 | `views/` | EJS templates grouped by feature, plus `components/` (head, nav, footer, owner switcher). |
 | `public/` | `js/` (browser scripts), `scss/` (sources), `css/` (compiled, git-ignored), icons, manifest and the `brand-new/` icon set. |
 | `scripts/` | One-off CLI tools (create user, migrations, repairs). |

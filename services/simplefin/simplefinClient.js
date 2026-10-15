@@ -11,6 +11,19 @@
 //    sets an explicit Authorization header instead.
 class SimplefinError extends Error {}
 
+const { assertPublicHttpsUrl } = require('../../utils/safeUrl');
+
+// The claim URL comes from a setup token a person pasted, and the access URL from the bridge's reply, so
+// neither is trusted: both must be https and point at a public host, or the server could be aimed at its own
+// network (see utils/safeUrl.js).
+async function requirePublicUrl(url) {
+    try {
+        await assertPublicHttpsUrl(url);
+    } catch (err) {
+        throw new SimplefinError(err.message);
+    }
+}
+
 // Node's fetch (undici) throws a generic "fetch failed" TypeError for any
 // network-level failure (DNS, TLS, connection refused, etc.) — the actually
 // useful detail is nested in err.cause. Without unwrapping it, both the log
@@ -38,6 +51,7 @@ function decodeSetupToken(setupToken) {
 
 async function claimAccessUrl(setupToken) {
     const claimUrl = decodeSetupToken(setupToken);
+    await requirePublicUrl(claimUrl);
     let res;
     try {
         res = await fetch(claimUrl, { method: 'POST', headers: { 'Content-Length': '0' } });
@@ -77,6 +91,7 @@ function parseAccessUrl(accessUrl) {
 // instead of every account this access URL can see.
 async function fetchAccounts(accessUrl, { startDate, accountIds } = {}) {
     const { baseUrl, authHeader } = parseAccessUrl(accessUrl);
+    await requirePublicUrl(baseUrl);
     const params = new URLSearchParams();
     params.set('pending', '1');
     if (startDate) params.set('start-date', String(Math.floor(startDate.getTime() / 1000)));

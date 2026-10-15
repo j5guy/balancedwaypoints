@@ -1,4 +1,4 @@
-const { wrapEmail, button } = require('./emailLayout');
+const { wrapEmail, button, escapeHtml } = require('./emailLayout');
 const config = require('../../config/config');
 
 function backupFailureEmail(errorMessage, scope = 'site', baseUrl = config.appBaseUrl) {
@@ -9,7 +9,7 @@ function backupFailureEmail(errorMessage, scope = 'site', baseUrl = config.appBa
 
     const bodyHtml = `
         <p>${kind} failed to complete:</p>
-        <p style="background:#F6F5F1;border-radius:8px;padding:12px 16px;font-family:monospace;font-size:0.85rem;">${errorMessage}</p>
+        <p style="background:#F6F5F1;border-radius:8px;padding:12px 16px;font-family:monospace;font-size:0.85rem;">${escapeHtml(errorMessage)}</p>
         <p>No new backup was written this run — check the destination (disk space, a dropped network mount, permissions) from ${isUser ? 'My Account' : 'Admin > Backups'}.</p>
         ${button(`${baseUrl}${linkPath}`, linkLabel)}
     `;

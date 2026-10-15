@@ -111,7 +111,7 @@
         function fileRow(file) {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${file.name}</td>
+                <td>${BWEscape.html(file.name)}</td>
                 <td>${formatBytes(file.sizeBytes)}</td>
                 <td>${new Date(file.modifiedAt).toLocaleString()}</td>
                 <td class="row-actions">
@@ -159,10 +159,10 @@
             const detail = run.status === 'error' ? run.error : (run.file || `${run.action} ok`);
             tr.innerHTML = `
                 <td>${new Date(run.startedAt).toLocaleString()}</td>
-                <td>${run.action}</td>
-                <td>${run.trigger}</td>
+                <td>${BWEscape.html(run.action)}</td>
+                <td>${BWEscape.html(run.trigger)}</td>
                 <td>${run.status === 'success' ? '✓ success' : '✗ error'}</td>
-                <td>${detail}</td>
+                <td>${BWEscape.html(detail)}</td>
             `;
             return tr;
         }

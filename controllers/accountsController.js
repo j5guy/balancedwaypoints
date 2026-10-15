@@ -6,6 +6,22 @@ const connectionsDb = require('../services/database/simplefinConnections');
 const { syncAccount } = require('../services/simplefin/syncService');
 const { ACCOUNT_TYPES } = require('../models/account');
 const { PERMISSIONS } = require('../models/accountShare');
+const { LIMITS, firstProblem, checkInt, checkText } = require('../utils/validate');
+
+// Server-side shape checks for the account form (the schema caps the name; notes are stored encrypted, so
+// they're capped here, along with the optional address and vehicle text fields and the whole-number cents).
+const ACCOUNT_TEXT_FIELDS = ['address', 'city', 'state', 'zip', 'vehicleYear', 'vehicleMake', 'vehicleModel', 'vehicleTrim', 'vehicleVin'];
+function inputProblem(body) {
+    const b = body || {};
+    return firstProblem(
+        checkText('Name', b.name, { max: LIMITS.name }),
+        checkText('Notes', b.notes, { max: LIMITS.text }),
+        ...ACCOUNT_TEXT_FIELDS.map((f) => checkText(f, b[f], { max: LIMITS.name })),
+        checkInt('startingBalanceCents', b.startingBalanceCents === '' ? undefined : b.startingBalanceCents, { required: false }),
+        checkInt('forecastThresholdCents', b.forecastThresholdCents === '' ? undefined : b.forecastThresholdCents, { required: false }),
+        checkInt('forecastMaxCents', b.forecastMaxCents === '' ? undefined : b.forecastMaxCents, { required: false })
+    );
+}
 
 // null clears the group (a fully-supported "ungrouped" state); any other
 // value must resolve to a group this owner actually has, same ownership
@@ -143,6 +159,8 @@ async function create(req, res) {
     } = req.body || {};
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
     if (type && !ACCOUNT_TYPES.includes(type)) return res.status(400).json({ error: 'Invalid account type' });
+    const badInput = inputProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
 
     let groupId, linkedAccountIds;
     try {
@@ -188,6 +206,8 @@ async function update(req, res) {
         address, city, state, zip, vehicleYear, vehicleMake, vehicleModel, vehicleTrim, vehicleVin
     } = req.body || {};
     if (type && !ACCOUNT_TYPES.includes(type)) return res.status(400).json({ error: 'Invalid account type' });
+    const badInput = inputProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
 
     let groupId, linkedAccountIds, entityId;
     try {

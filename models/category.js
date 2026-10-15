@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const categorySchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     group: { type: mongoose.Schema.Types.ObjectId, ref: 'CategoryGroup', required: true },
     sortOrder: { type: Number, default: 0 },
     archived: { type: Boolean, default: false },

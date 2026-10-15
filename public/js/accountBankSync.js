@@ -51,14 +51,14 @@
         // otherwise-'ok' sync (see services/simplefin/syncService.js) — e.g.
         // one linked account's transactions parsed fine while another's
         // didn't — so the tooltip surfaces it either way, not just on 'error'.
-        const warningTitle = (connection.lastSyncError || '').replace(/"/g, '&quot;');
+        const warningTitle = BWEscape.html(connection.lastSyncError || '');
         const statusBadge = connection.lastSyncStatus === 'error'
             ? `<span class="badge" title="${warningTitle}">⚠ error</span>`
             : (connection.lastSyncStatus === 'ok'
                 ? (connection.lastSyncError ? `<span class="badge" title="${warningTitle}">✓ ok (with warnings)</span>` : '<span class="badge">✓ ok</span>')
                 : '<span class="muted">—</span>');
         tr.innerHTML = `
-            <td>${connection.label}</td>
+            <td>${BWEscape.html(connection.label)}</td>
             <td>${linkedNames}</td>
             <td>${fmtDate(connection.lastSyncAt)}</td>
             <td>${statusBadge}</td>
@@ -117,13 +117,13 @@
             const already = linkedByRemoteId.get(remote.id);
             const tr = document.createElement('tr');
             const balance = remote.balanceCents != null ? window.BWMoney.formatCents(remote.balanceCents) : '—';
-            const orgLabel = remote.org ? `${remote.org} — ${remote.name}` : remote.name;
+            const orgLabel = BWEscape.html(remote.org ? `${remote.org} — ${remote.name}` : remote.name);
 
             if (already) {
                 tr.innerHTML = `
                     <td>${orgLabel}</td>
                     <td class="money">${balance}</td>
-                    <td>Linked to <strong>${already.name}</strong></td>
+                    <td>Linked to <strong>${BWEscape.html(already.name)}</strong></td>
                     <td><button type="button" class="btn btn-secondary btn-sm" data-unlink>Unlink</button></td>
                 `;
                 tr.querySelector('[data-unlink]').addEventListener('click', () => openUnlinkModal(already, connection, remoteAccounts));
@@ -132,7 +132,7 @@
             }
 
             const options = ['<option value="">Create new account: "' + remote.name + '"</option>', '<option value="__custom__">Create new account with a custom name…</option>']
-                .concat(localAccounts.map((a) => `<option value="${a.id}">${a.name}</option>`));
+                .concat(localAccounts.map((a) => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`));
             // Same Type/On budget choices as creating an account from scratch
             // on the Accounts page (views/accounts/index.ejs) — shown only
             // while a *new* account is what's about to be created, hidden

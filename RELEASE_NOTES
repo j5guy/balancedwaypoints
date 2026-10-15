@@ -1,3 +1,52 @@
+v1.3.4
+------
+New: input sanitization and an OWASP Top 10 pass.
+- Output encoding: public/js/escape.js (BWEscape.html, loaded by views/components/footer.ejs) is now used for every user-typed value that
+  page scripts put into innerHTML (account, group, category, payee, schedule, rule, tag and bank-connection names, notes, emails and
+  display names, shared-account owner names, error text). Before, many of these went in unescaped, so a name containing HTML changed
+  the page for whoever viewed it (including an administrator viewing Admin > Users).
+- Emails: schedule reminder, weekly summary and backup-failure messages escape names, notes and error text (emailLayout.escapeHtml).
+- middleware/rejectOperators.js refuses request bodies and queries that carry $-operator or prototype-pollution keys (400).
+- checkText rejects control characters and bidirectional override characters.
+- CSV: csvUtils neutralizes cells that start with = + - @ (single quote prefix) on export and removes it on import.
+- Sign-in: the session id is regenerated at every login, signup and demo start (session fixation). Log lines have line breaks replaced.
+- SSRF: SimpleFIN claim and access URLs must be https and resolve to a public address (utils/safeUrl.js). New ALLOW_PRIVATE_OUTBOUND=true
+  switches the check off for a bridge on a private network.
+Upgrade: nothing to do unless you run your SimpleFIN bridge on a private network (set ALLOW_PRIVATE_OUTBOUND=true). Docs: Security notes now
+has an OWASP Top 10 coverage table listing what is not done (MFA, audit log, npm audit and multer 2.x, CSRF outside /api).
+
+v1.3.3
+------
+New: server-side input validation. utils/validate.js holds shared checks (checkText, checkEmail, checkPassword, checkInt, checkDate,
+firstProblem) and limits (email 254, display name 80, names 150, notes and short text 2000, password 8 to 128, cents within
++/- 1e12). Signup, password reset, admin edit/set password, transactions (create, transfer, update), schedules, accounts and payees
+now check their input and answer 400 with a plain message. Schemas cap `name` fields (150) and every amountCents on transactions,
+splits, schedules and invoices must be a whole number within range (centsField). A Mongoose ValidationError or CastError that reaches
+the error handler in server.js is now a 400 (it was a generic 500). Signup used to accept any string as an email; the transaction
+API accepted fractional, NaN and huge amounts and invalid dates, and failed with a 500.
+Upgrade: nothing to do. Existing data is not rewritten; a record already over a new limit is only refused when it is next saved
+through a validating path.
+
+v1.3.2
+------
+New: sessions can now be ended on demand. User.sessionsValidAfter (models/user.js) is a cutoff; middleware/sessionGuard.js, mounted
+right after the session middleware in server.js, destroys any session whose req.session.authAt is older than it, or whose user no
+longer exists (pages go to /auth/login, /api/* gets 401). revokeSessions(userId, req?) sets it; with the caller's own req it keeps
+that one session. Triggers: POST /api/account/sign-out-everywhere (new "Sign out other devices" button in My Account > General),
+POST /api/admin/users/:id/sign-out (new "Sign Out All Sessions" button in Admin > Users > Edit), an admin setting a password, an
+admin changing someone's admin flag, and a completed email password reset. Deleting a user ends their sessions too. The cutoff is
+read through a 5-second cache per user. There is still no self-service password change screen, so no "keep this device" path here.
+Upgrade: nothing to do (existing sessions keep working until they expire). The session lifetime is unchanged: 12 hours since last use.
+
+v1.3.1
+------
+New: a growing delay after repeated wrong passwords, per account. After 5 wrong passwords for the same email (or LDAP username),
+each further failure makes the next try wait longer: 30 seconds, then 1, 2, 4 and 8 minutes, never more than 15
+(middleware/loginThrottle.js, used by login and login-ldap in controllers/authController.js). Attempts during a delay are refused
+with 429 before the password is checked and do not extend it. The count clears on a correct password, a completed password reset,
+an admin setting a password, or an hour without failures. It is keyed on the name typed, so it can't reveal which accounts exist.
+It is in memory like the per-IP limits, so a restart clears it. The per-IP limits are unchanged.
+
 v1.3.0
 ------
 New: the register always shows scheduled items that are due (dated today or earlier, not yet posted), marked "Due", next to the

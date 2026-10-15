@@ -11,6 +11,7 @@ router.put('/users/:id', adminController.updateUser);
 router.put('/users/:id/admin', adminController.setAdmin);
 router.put('/users/:id/password', adminController.resetUserPassword);
 router.post('/users/:id/reset-link', adminController.createResetLink);
+router.post('/users/:id/sign-out', adminController.signOutUser);
 router.delete('/users/:id', adminController.removeUser);
 
 router.get('/settings/mail', adminController.getMailSettings);

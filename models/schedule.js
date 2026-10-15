@@ -1,10 +1,11 @@
 const mongoose = require('mongoose');
+const { centsField } = require('../utils/validate');
 
 const FREQUENCY_UNITS = ['days', 'weeks', 'months', 'years'];
 
 const splitSchema = new mongoose.Schema({
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
-    amountCents: { type: Number, required: true },
+    amountCents: centsField({ required: true }),
     // Business mode project (models/project.js) — carried onto the
     // transaction when the schedule posts.
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
@@ -37,7 +38,7 @@ const occurrenceOverrideSchema = new mongoose.Schema({
     // delta (date - occurrenceDate) rather than all landing on this one
     // date — see services/schedules/occurrenceOverrides.js's resolvedDate.
     date: { type: Date, default: null },
-    amountCents: { type: Number, default: null },
+    amountCents: centsField({ default: null }),
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     // Business mode project for an unsplit occurrence (see the schedule's own `project`).
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
@@ -54,10 +55,10 @@ const occurrenceOverrideSchema = new mongoose.Schema({
 
 const scheduleSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     account: { type: mongoose.Schema.Types.ObjectId, ref: 'Account', required: true },
     payee: { type: mongoose.Schema.Types.ObjectId, ref: 'Payee', default: null },
-    amountCents: { type: Number, required: true },
+    amountCents: centsField({ required: true }),
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     // Business mode: project (models/project.js) the whole amount belongs to
     // when the schedule isn't split — each split line carries its own then,

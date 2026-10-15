@@ -4,7 +4,7 @@ const ACCOUNT_TYPES = ['checking', 'savings', 'credit', 'cash', 'investment', 'l
 
 const accountSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     type: { type: String, enum: ACCOUNT_TYPES, default: 'checking' },
     // Off-budget/tracking accounts (investments, loans) are excluded from
     // envelope math (services/budget/envelope.js) but still show a balance.

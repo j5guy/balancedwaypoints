@@ -14,7 +14,7 @@ sidebar_position: 4
 
 ## How a request is handled
 
-1. The middleware chain in [Architecture](architecture.md) runs (license gate, session, business flags).
+1. The middleware chain in [Architecture](architecture.md) runs (license gate, session, session guard that ends revoked sessions, business flags).
 2. **Pages** are EJS shells with almost no data in them. The router renders a view; the page's browser script then calls the JSON API.
 3. **API calls** (`/api/*`) pass the baseline rate limiter (600 requests per 5 minutes per address) and CSRF protection, then the resource router's guard, then the controller. Controllers return JSON and use plain status codes (`400` bad input, `401` not signed in, `402` no license, `403` forbidden, `404` not found or not yours, `409` conflict, `422` backup failure).
 4. Controllers call `services/database/*` with an `ownerId`. Data you don't own looks like it doesn't exist (`404`).
@@ -29,7 +29,7 @@ sidebar_position: 4
 | `requireApiKeyOrAuth` | Report API only: session **or** `Authorization: Bearer <key>`. |
 | `requireBusiness` / `requireApiBusiness` | Business mode must be both licensed and switched on for this user; else `403`. |
 | `resolveActingOwner` (in controllers) | Resolves `?account=` / `?for=` to the owner whose data is used, and checks share permission. |
-| Rate limiters | `loginLimiter` 10 per 15 min, `signupLimiter` 10 per hour, `forgotLimiter` 5 per hour, `resetLimiter` 10 per 15 min, demo 3 per 15 min, Help tickets 5 per 15 min (in memory, per address). |
+| Rate limiters | `loginLimiter` 10 per 15 min, `signupLimiter` 10 per hour, `forgotLimiter` 5 per hour, `resetLimiter` 10 per 15 min, demo 3 per 15 min, Help tickets 5 per 15 min (in memory, per address). Login and LDAP login also pass `loginThrottle` (growing delay per account name, see [Auth and sessions](auth-and-sessions.md#growing-delay-after-failed-sign-ins)). |
 
 ## Page routes
 
@@ -68,7 +68,7 @@ All under `/api`, behind the baseline limiter and CSRF.
 
 ### Your own account (`/api/account`, all `requireApiAuth`)
 
-`GET /`; `PUT/DELETE /smtp`, `POST /smtp/test`; `POST /weekly-report/test`; `GET /export`; `POST/DELETE /api-key`; `GET/PUT /settings/backup`, `POST /settings/backup/check`; `GET /backup/runs`, `GET /backup/files`, `GET /backup/files/:name/download`, `DELETE /backup/files/:name`, `POST /backup/run`, `POST /backup/restore-upload`, `POST /backup/files/:name/restore`.
+`GET /`; `POST /sign-out-everywhere`; `PUT/DELETE /smtp`, `POST /smtp/test`; `POST /weekly-report/test`; `GET /export`; `POST/DELETE /api-key`; `GET/PUT /settings/backup`, `POST /settings/backup/check`; `GET /backup/runs`, `GET /backup/files`, `GET /backup/files/:name/download`, `DELETE /backup/files/:name`, `POST /backup/run`, `POST /backup/restore-upload`, `POST /backup/files/:name/restore`.
 
 ### Budgeting data (all `requireApiAuth`)
 
@@ -96,7 +96,7 @@ All under `/api`, behind the baseline limiter and CSRF.
 
 ### Administration (`/api/admin`, all `requireApiAdmin`)
 
-Users (`GET /users`, `PUT /users/:id`, `PUT /users/:id/admin`, `PUT /users/:id/password`, `POST /users/:id/reset-link`, `DELETE /users/:id`); settings for `mail`, `ldap` (each with test), `backup` (+ `check`), `logging`, `metrics`, `metrics/pushgateway`, `app-url`, `timezone`, `updates`; site backup `runs`, `files`, `files/:name/download`, `run`, `restore-upload`, `files/:name/restore`; `GET /updates`, `POST /updates/check`.
+Users (`GET /users`, `PUT /users/:id`, `PUT /users/:id/admin`, `PUT /users/:id/password`, `POST /users/:id/reset-link`, `POST /users/:id/sign-out`, `DELETE /users/:id`); settings for `mail`, `ldap` (each with test), `backup` (+ `check`), `logging`, `metrics`, `metrics/pushgateway`, `app-url`, `timezone`, `updates`; site backup `runs`, `files`, `files/:name/download`, `run`, `restore-upload`, `files/:name/restore`; `GET /updates`, `POST /updates/check`.
 
 ### License (`/api/license`)
 
@@ -105,3 +105,20 @@ Users (`GET /users`, `PUT /users/:id`, `PUT /users/:id/admin`, `PUT /users/:id/p
 ## Error handling
 
 `doubleCsrfProtection` failures become `403 {"error":"Invalid or missing CSRF token"}`. A Multer file-size error becomes `413` with a message listing the limits (10 MB bank files, 250 MB restores, 64 KB certificates). Other exceptions are logged and returned as `500 {"error":"An unexpected error occurred"}` (JSON for `/api`, a rendered error page otherwise).
+
+## Input validation
+
+Nothing in the browser is trusted. `utils/validate.js` holds the shared checks (`checkText`, `checkEmail`, `checkPassword`, `checkInt`, `checkDate`, `firstProblem`) and the limits (`LIMITS`: email 254, display name 80, names 150, notes and short text 2000, long text 5000, password 8 to 128, cents ±1e12). Each returns a message or `null`, so a route reads `const bad = firstProblem(...); if (bad) return res.status(400).json({ error: bad });`.
+
+| Where | What is checked |
+|---|---|
+| `authController.signup`, `resetPassword`; `adminController.updateUser`, `resetUserPassword` | Email format and length, password 8 to 128, display name length |
+| `transactionsController` (`create`, `createTransfer`, `update`) | `inputProblem`: whole-number `amountCents`, real `date`, notes length, split list shape (max 200) and each split's amount and notes |
+| `schedulesController` (`create`, `update`) | `inputProblem`: name length, whole-number cents, real `nextDate` and `endDate`, notes length, splits |
+| `accountsController` (`create`, `update`) | `inputProblem`: name, notes and address/vehicle text lengths, whole-number cents fields |
+| `payeesController` (`create`, `update`) | `payeeProblem`: name, address, phone and account number lengths (stored encrypted, so the schema can't cap them) |
+| Request keys | `middleware/rejectOperators.js` answers `400` to `$`-operator and prototype-pollution keys in the body or query |
+| Schemas | `name` fields `maxlength` 150 on account, account group, category, category group, customer, entity, project, rule, schedule and tag; every `amountCents` on transactions, splits, schedules and invoices uses `centsField()` (whole number, within ±1e12) |
+| `server.js` error handler | Mongoose `ValidationError` and `CastError` become `400` with `friendlyError(err)` (JSON for `/api`, the error page otherwise) |
+
+Gaps: other controllers still rely on the schema checks above rather than their own (budgets, rules, tags, categories, projects, customers, invoices), and encrypted text fields not listed are not length-capped. Add a check when you touch one. The cross-app checklist is `SECURITY_CHECKLIST.md` at the repository root.

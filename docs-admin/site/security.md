@@ -17,10 +17,19 @@ This is a review of the code, not a penetration test. Gaps are listed so you can
 ## What is in place
 
 - **Passwords**: bcrypt (12 rounds), minimum 8 characters. Reset tokens are random 256-bit values stored only as SHA-256, single use, one hour.
-- **Sessions**: HTTP-only, `SameSite=Lax` cookies, `Secure` whenever the request is HTTPS; 12-hour rolling lifetime.
+- **Sessions**: HTTP-only, `SameSite=Lax` cookies, `Secure` whenever the request is HTTPS; 12-hour rolling (idle) lifetime; endable per user on demand (`sessionsValidAfter`, [Ending sessions](auth-and-sessions.md#ending-sessions)).
 - **CSRF**: double-submit token on every non-GET `/api` request.
 - **Headers**: Helmet defaults plus a CSP that allows scripts and styles only from the same origin or a per-request nonce, no object embeds, no framing, no `<base>`. `upgrade-insecure-requests` only when `WEB_PROTOCOL=https`.
 - **Rate limiting** (in memory, per IP): login, sign-up, forgot/reset password, a global API baseline, Help tickets and demo accounts.
+- **Growing delay per account** (in memory): after 5 wrong passwords for one email or LDAP username, each further failure makes the next try wait longer, 30 seconds up to 15 minutes. Keyed on the name typed, so it can't be used to find which accounts exist ([Auth and sessions](auth-and-sessions.md#growing-delay-after-failed-sign-ins)).
+- **Input validation on the server** (`utils/validate.js`, identical in every app): email format, password 8 to 128 characters, names up to 150, notes and short text up to 2000, whole-number cents within ±10 billion dollars, real dates, bounded split counts. Routes check input and answer `400` with a plain message; the schemas cap names and amounts as a second layer (`maxlength`, `centsField`), and a `ValidationError` or `CastError` that still reaches the error handler in `server.js` becomes a `400`, never a `500`. Notes and payee text are stored encrypted, so the controllers cap them (`transactionsController`, `schedulesController`, `accountsController`, `payeesController`). Details: [Input validation](request-flow-and-routes.md#input-validation).
+- **Output encoding in the browser**: page scripts build HTML with template strings, so every value a person typed (names, labels, notes, emails, display names) goes through `BWEscape.html(...)` (`public/js/escape.js`, loaded on every page by `views/components/footer.ejs`) before it is put into markup, in text and in attribute values. Use `textContent` or `setAttribute` when building elements one at a time. Ids, numbers and class names don't need it. Never escape text for `confirm()`, `prompt()` or `textContent`.
+- **Query operators**: `middleware/rejectOperators.js` (after the body parsers) answers `400` to any body or query with a key starting with `$` or named `__proto__`, `constructor` or `prototype`, up to 12 levels deep.
+- **Emails**: names, notes and error text in message bodies go through `escapeHtml` from `services/mail/emailLayout.js` (the invoice email has its own `esc`).
+- **CSV**: `services/csv/csvUtils.js` puts a single quote in front of text cells that start with `= + - @`, tab or carriage return when writing, and removes it when reading; the Business CSV does the same in `csvText`.
+- **Text**: `checkText` rejects control characters (other than line breaks and tabs) and bidirectional override characters.
+- **Sign-in**: `regenerateSession` gives a new session id at every login, signup and demo start (session fixation). Log lines have line breaks replaced, so a name can't forge a second entry.
+- **Server-side requests**: SimpleFIN claim and access URLs are checked by `utils/safeUrl.js` (`https` only, refusing loopback, private, link-local and reserved addresses).
 - **Tenant isolation**: every data-access function filters by `owner`; foreign ids return 404. Shares are explicit and per account ([Permissions](permissions.md)).
 - **Encryption at rest** of notes, payee and customer details and saved secrets ([Encryption](encryption.md)).
 - **API keys** are hashed, only valid on report endpoints, and shown once.
@@ -35,8 +44,8 @@ This is a review of the code, not a penetration test. Gaps are listed so you can
 2. **Sign-up is open by default.** `DISABLE_SIGNUP=true` closes it after the first account; there is no invitation flow.
 3. **License activation is exempt from the license gate** so a fresh install can be activated; once a license is active only an admin session may replace the key. On an unlicensed install anyone can activate.
 4. **LDAP over TLS verifies certificates** unless `LDAP_TLS_INSECURE=true` is set.
-5. **No two-factor authentication**, no account lockout beyond per-IP rate limits, no audit log of admin actions.
-6. **Sessions live in process memory.** A password change or user deletion doesn't end other live sessions; they expire after 12 hours of inactivity. (`passwordChangedAt` is recorded but not enforced.) Login doesn't regenerate the session id (low risk, since anonymous visitors don't get a session).
+5. **No two-factor authentication**, no hard account lockout (only the capped growing delay, which is in memory and so resets on restart), no audit log of admin actions.
+6. **Sessions live in process memory.** A restart ends them all, and several instances don't share them. A password reset, an admin changing someone's admin flag, "Sign out everywhere" (self or admin) and deleting a user end that person's sessions on their next request ([Ending sessions](auth-and-sessions.md#ending-sessions)); otherwise they expire after 12 hours of inactivity. With several instances a revoke can take up to 5 seconds to reach the others.
 7. **CSRF coverage**: only `/api` is behind the CSRF middleware. `POST /admin/settings/tls`, `POST /admin/settings/tls/disable`, `POST /help` and `POST /demo/start` rely on `SameSite=Lax`.
 8. **`trust proxy` defaults to `true`**, so if Balanced is exposed directly (no proxy), clients can spoof `X-Forwarded-For` and sidestep per-IP limits. Set `TRUST_PROXY` to the real number of proxies.
 9. **`/metrics`** is open to anyone who can reach it once enabled without a token.
@@ -47,6 +56,23 @@ This is a review of the code, not a penetration test. Gaps are listed so you can
 14. **Import commit** doesn't verify that the target account (or a row's category id) belongs to the caller; the consequence is limited to the caller's own data but it should be validated.
 15. **Mixed-case names**: payee and tag uniqueness is case-sensitive, so look-alikes can coexist.
 16. **Update and license checks** reveal the install's IP and version to the respective services; there's no setting to disable the update check.
+
+## OWASP Top 10 (2021) coverage
+
+A review of what this build does for each category, including what it doesn't. Statuses are from reading the code; there are no automated security tests.
+
+| # | Category | What is in place | Gaps |
+|---|---|---|---|
+| A01 | Broken access control | Every data lookup filters by `owner`; shared accounts go through `resolveAccountAccess` (owner / readwrite / readonly, else 404); `requireAuth` / `requireAdmin` / `requireBusiness` guards; CSRF double-submit on all of `/api` | CSRF middleware covers `/api` only: `POST /admin/settings/tls`, `/help` and `/demo/start` rely on `SameSite=Lax`; each handler must remember to call its access check (no central policy layer) |
+| A02 | Cryptographic failures | bcrypt (12 rounds); AES-256-GCM per-user keys for notes, payee and customer details and secrets; reset tokens random 256-bit, stored as SHA-256; cookies `HttpOnly`, `Secure` over HTTPS | Keys derive from one install secret; plain HTTP is the default until TLS or a proxy is set up |
+| A03 | Injection | No SQL (MongoDB through Mongoose, which casts values); `middleware/rejectOperators.js` refuses `$`-operator and prototype-pollution keys in bodies and queries; regex input escaped; no shell or `child_process` use; all user text inserted into HTML goes through `BWEscape.html` (browser) or `escapeHtml` (email); EJS `<%= %>` escapes; CSP is nonce-based with no inline script; CSV exports neutralize formulas | Multipart fields (parsed by multer inside a route) are not covered by `rejectOperators` |
+| A04 | Insecure design | Per-IP rate limits, growing delay per account, session revocation, server-side input limits, share roles | No MFA; no automated tests of business rules or access control |
+| A05 | Security misconfiguration | Helmet plus a nonce CSP; non-root container; unique secrets generated at first start; errors don't leak internals (`friendlyError`, generic 500) | HTTP by default; `TRUST_PROXY` unset trusts every `X-Forwarded-For` hop; demo mode is a separate switch to keep off in production |
+| A06 | Vulnerable and outdated components | Lockfile committed; Express 5, Mongoose 9, bcrypt 6, Helmet 8 | Dependencies are not audited automatically: run `npm audit`; `multer` is on the 1.x line, which has published advisories fixed in 2.x (verify and upgrade) |
+| A07 | Identification and authentication failures | Throttle and rate limits, 8 to 128 character passwords, new session id at every sign-in, per-user session revocation and a 12-hour idle timeout, LDAP certificates verified | No MFA; no breached-password check; no self-service password change screen |
+| A08 | Software and data integrity failures | Update check only reads image tags; backup file names are validated; JSON only (no unsafe deserialization); no third-party scripts or CDNs | A restore trusts the archive an administrator uploads |
+| A09 | Logging and monitoring failures | winston to console, files, syslog or webhook; sign-in failures and delays logged; line breaks stripped from log lines | No audit log of admin actions; no alerting |
+| A10 | Server-side request forgery | The only addresses a user can supply are SimpleFIN setup and access URLs, which must be `https` and resolve to a public address (`utils/safeUrl.js`); other outbound hosts are administrator settings | DNS rebinding between the check and the request; redirects are not re-checked; `ALLOW_PRIVATE_OUTBOUND=true` switches the check off |
 
 ## Hardening checklist
 

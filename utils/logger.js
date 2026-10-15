@@ -7,7 +7,8 @@ const logger = createLogger({
         format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
         format.printf(({ timestamp, level, message, ip }) => {
             const ipInfo = ip ? `[${ip}] ` : '';
-            return `${timestamp} [${level}] ${ipInfo}${message}`;
+            // One log entry per line: a name or value that contains a line break must not be able to forge a second entry.
+            return `${timestamp} [${level}] ${ipInfo}${String(message).replace(/[\r\n]+/g, ' ')}`;
         })
     ),
     transports: [

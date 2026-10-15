@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const categoryGroupSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     // Income groups are excluded from envelope spending math and shown
     // separately in the budget view.
     isIncome: { type: Boolean, default: false },

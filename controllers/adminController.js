@@ -2,6 +2,9 @@ const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcrypt');
 const usersDb = require('../services/database/users');
+const loginThrottle = require('../middleware/loginThrottle');
+const { revokeSessions } = require('../middleware/sessionGuard');
+const { LIMITS, firstProblem, checkEmail, checkPassword, checkText } = require('../utils/validate');
 const settingsDb = require('../services/database/settings');
 const backupRunsDb = require('../services/database/backupRuns');
 const backupService = require('../services/backup/backupService');
@@ -55,8 +58,9 @@ async function updateUser(req, res) {
     const email = String((req.body || {}).email || '').toLowerCase().trim();
     const displayName = String((req.body || {}).displayName || '').trim();
     if (!email) return res.status(400).json({ error: 'email is required' });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Invalid email address' });
     if (!displayName) return res.status(400).json({ error: 'displayName is required' });
+    const problem = firstProblem(checkEmail(email), checkText('Display name', displayName, { max: LIMITS.displayName }));
+    if (problem) return res.status(400).json({ error: problem });
 
     const conflict = await usersDb.findByEmail(email);
     if (conflict && String(conflict._id) !== String(req.params.id)) {
@@ -75,7 +79,19 @@ async function setAdmin(req, res) {
     }
     const user = await usersDb.update(req.params.id, { isAdmin });
     if (!user) return res.status(404).json({ error: 'Not found' });
+    // Their open sessions carry the old admin flag, so end them; they sign in again with the new access.
+    await revokeSessions(user._id, req);
     res.json(serializeUser(user));
+}
+
+// Ends every open session for one account (a lost device, a suspected stolen cookie, an employee who left).
+// The person can sign in again straight away. An admin doing this to themselves stays signed in here.
+async function signOutUser(req, res) {
+    const target = await usersDb.findById(req.params.id);
+    if (!target) return res.status(404).json({ error: 'Not found' });
+    await revokeSessions(target._id, req);
+    logger.info(`All sessions ended for ${target.email} by ${req.session.email}`);
+    res.json({ ok: true });
 }
 
 // Lets an admin set someone else's password directly — the only way to
@@ -86,7 +102,8 @@ async function setAdmin(req, res) {
 // directory, not here.
 async function resetUserPassword(req, res) {
     const password = String((req.body || {}).password || '');
-    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    const passwordProblem = checkPassword(password);
+    if (passwordProblem) return res.status(400).json({ error: passwordProblem });
 
     const target = await usersDb.findById(req.params.id);
     if (!target) return res.status(404).json({ error: 'Not found' });
@@ -97,6 +114,8 @@ async function resetUserPassword(req, res) {
     target.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     target.passwordChangedAt = new Date();
     await target.save();
+    loginThrottle.succeed('local', target.email); // lift any sign-in delay so they can use the new password
+    await revokeSessions(target._id, req); // old-password sessions end (an admin resetting their own keeps this one)
     logger.info(`Password reset for ${target.email} by ${req.session.email}`);
     res.json(serializeUser(target));
 }
@@ -577,7 +596,7 @@ function disableTls(req, res) {
 }
 
 module.exports = {
-    listUsers, updateUser, setAdmin, removeUser, resetUserPassword, createResetLink,
+    listUsers, updateUser, setAdmin, signOutUser, removeUser, resetUserPassword, createResetLink,
     getLdapSettings, updateLdapSettings, resetLdapSettings, testLdapSettings,
     getMailSettings, updateMailSettings, clearMailSettings, testMailSettings,
     getBackupSettings, updateBackupSettings, checkBackupDestination,

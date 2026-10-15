@@ -8,6 +8,25 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.3.4
+
+- Names, notes, emails and display names you type are now escaped everywhere they are shown, in the app and in emails, so text containing HTML can't change a page.
+- Exported spreadsheets show text that starts with `=`, `+`, `-` or `@` as text instead of running it as a formula.
+- For administrators: bank sync (SimpleFIN) only talks to public `https` addresses (`ALLOW_PRIVATE_OUTBOUND` for a bridge on your own network, see [Environment variables](../administering/environment-variables.md)); a new session id is issued at every sign-in; Security notes has an OWASP Top 10 table.
+
+## v1.3.3
+
+- Everything you save is now checked on the server, not only in the form: email format, password length, name and note lengths, whole-number amounts and real dates. A value that doesn't fit is refused with a short message. See [Input limits and error messages](input-limits.md).
+
+## v1.3.2
+
+- **Sign out other devices** in [My Account > General](../account/general.md#sign-out-everywhere) ends your sessions everywhere else.
+- Administrators can sign a user out of every session from **Admin > Users** ([Manage users](../administering/manage-users.md#sign-someone-out-everywhere)). Setting a password, finishing an email reset and changing someone's admin access do it automatically.
+
+## v1.3.1
+
+- After 5 wrong passwords for the same email or LDAP username, each further wrong password makes the next try wait longer (30 seconds up to 15 minutes). See [Signing in](../getting-started/signing-in.md).
+
 ## v1.3.0
 
 - Scheduled items that are **due** now always show in the register, marked **Due**, without expanding the list ([Upcoming scheduled rows](../register/upcoming-scheduled-rows.md)).

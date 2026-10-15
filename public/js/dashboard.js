@@ -609,7 +609,7 @@
         div.draggable = true;
         div.dataset.dragId = id;
         const handle = '<span class="drag-handle">⠿</span>';
-        const scopeSuffix = TOTALS_WIDGETS.some(w => w.type === type) ? ` — ${accountLabel(accountId)}` : '';
+        const scopeSuffix = TOTALS_WIDGETS.some(w => w.type === type) ? ` — ${BWEscape.html(accountLabel(accountId))}` : '';
 
         if (type === 'summary') {
             div.classList.add('widget-full');
@@ -632,7 +632,7 @@
                 totalExpense: { label: 'Total Expense', value: s.totalExpenseCents, cls: 'money-negative' },
                 netBudget: { label: 'Net Budget', value: s.netCents, cls: s.netCents < 0 ? 'money-negative' : 'money-positive' }
             }[type];
-            div.innerHTML = `<div class="stat-label">${handle}${config.label}${scopeSuffix}</div><div class="stat-value ${config.cls}">${window.BWMoney.formatCents(config.value)}</div>`;
+            div.innerHTML = `<div class="stat-label">${handle}${BWEscape.html(config.label)}${scopeSuffix}</div><div class="stat-value ${config.cls}">${window.BWMoney.formatCents(config.value)}</div>`;
             return div;
         }
 
@@ -671,7 +671,7 @@
                 futureUnit: widget.futureUnit
             });
             const { rows } = await window.BWApi.apiFetch(`/api/reports/forecast?${params.toString()}`);
-            div.innerHTML = `<div class="stat-label">${handle}Forecast — ${accountLabel(accountId)}</div><div class="widget-chart"></div>`;
+            div.innerHTML = `<div class="stat-label">${handle}Forecast — ${BWEscape.html(accountLabel(accountId))}</div><div class="widget-chart"></div>`;
             const chartEl = div.querySelector('.widget-chart');
             const { html, columns, bounds } = buildForecastSvg(rows, widget.thresholdCents);
             chartEl.innerHTML = html;
@@ -692,7 +692,7 @@
             const balanceClass = account.balanceCents < 0 ? 'money-negative' : 'money-positive';
             div.classList.add('widget-clickable');
             div.title = `Open ${account.name}'s register`;
-            div.innerHTML = `<div class="stat-label">${handle}${account.name}</div><div class="stat-value ${balanceClass}">${window.BWMoney.formatCents(account.balanceCents)}</div>`;
+            div.innerHTML = `<div class="stat-label">${handle}${BWEscape.html(account.name)}</div><div class="stat-value ${balanceClass}">${window.BWMoney.formatCents(account.balanceCents)}</div>`;
             // Ignore clicks on the drag handle itself — grabbing it to
             // reorder shouldn't also navigate away. A genuine native drag
             // doesn't fire a click afterward, so this only needs to guard
@@ -787,7 +787,7 @@
         singletonChecklist.innerHTML = SINGLETON_WIDGETS.map(w => `
             <div class="checkbox-row form-group">
                 <input type="checkbox" id="widget-check-${w.type}" data-widget-type="${w.type}" ${draftWidgets.some(dw => dw.type === w.type) ? 'checked' : ''}>
-                <label for="widget-check-${w.type}">${w.label}</label>
+                <label for="widget-check-${w.type}">${BWEscape.html(w.label)}</label>
                 ${w.type === 'spendingPie' ? '<button type="button" class="icon-btn" id="spendingpie-categories-btn" title="Choose categories" style="border:none;background:none;cursor:pointer;">⚙</button>' : ''}
             </div>
         `).join('');
@@ -813,7 +813,7 @@
         spendingPieCategoriesList.innerHTML = sorted.map(c => `
             <div class="checkbox-row form-group">
                 <input type="checkbox" id="spendingpie-cat-${c.id}" data-category-id="${c.id}" ${spendingPieCategoryIds.includes(c.id) ? 'checked' : ''}>
-                <label for="spendingpie-cat-${c.id}">${c.name}</label>
+                <label for="spendingpie-cat-${c.id}">${BWEscape.html(c.name)}</label>
             </div>
         `).join('');
         spendingPieCategoriesList.querySelectorAll('[data-category-id]').forEach((cb) => {
@@ -843,7 +843,7 @@
         }
         totalsListEl.innerHTML = instances.map(w => `
             <div class="widget-instance-row">
-                <span>${WIDGET_LABELS[w.type]} — ${accountLabel(w.accountId)}</span>
+                <span>${WIDGET_LABELS[w.type]} — ${BWEscape.html(accountLabel(w.accountId))}</span>
                 <span class="row-actions">
                     <button type="button" class="icon-btn" data-edit-instance="${w.id}" title="Edit" style="border:none;background:none;cursor:pointer;">✎</button>
                     <button type="button" class="icon-btn money-negative" data-remove-instance="${w.id}" title="Remove" style="border:none;background:none;cursor:pointer;">🗑</button>
@@ -880,13 +880,13 @@
 
     function populateAccountSelect() {
         addWidgetAccount.innerHTML = '<option value="">All accounts</option>' +
-            accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+            accounts.map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
     }
 
     // No "All accounts" option here — a forecast is always tied to exactly
     // one account (services/reports/forecast.js requires it).
     function populateForecastAccountSelect() {
-        addForecastAccount.innerHTML = accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+        addForecastAccount.innerHTML = accounts.map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
     }
 
     function forecastSummary(w) {
@@ -901,7 +901,7 @@
         }
         forecastListEl.innerHTML = instances.map(w => `
             <div class="widget-instance-row">
-                <span>${accountLabel(w.accountId)} <span class="muted" style="font-size:0.8rem;">— ${forecastSummary(w)}</span></span>
+                <span>${BWEscape.html(accountLabel(w.accountId))} <span class="muted" style="font-size:0.8rem;">— ${forecastSummary(w)}</span></span>
                 <span class="row-actions">
                     <button type="button" class="icon-btn" data-edit-forecast="${w.id}" title="Edit" style="border:none;background:none;cursor:pointer;">✎</button>
                     <button type="button" class="icon-btn money-negative" data-remove-forecast="${w.id}" title="Remove" style="border:none;background:none;cursor:pointer;">🗑</button>
@@ -946,7 +946,7 @@
     // No "All accounts" option here either — same reasoning as
     // populateForecastAccountSelect, a balance is always one account's.
     function populateBalanceAccountSelect() {
-        addBalanceAccount.innerHTML = accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+        addBalanceAccount.innerHTML = accounts.map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
     }
 
     function buildBalanceList() {
@@ -957,7 +957,7 @@
         }
         balanceListEl.innerHTML = instances.map(w => `
             <div class="widget-instance-row">
-                <span>${accountLabel(w.accountId)}</span>
+                <span>${BWEscape.html(accountLabel(w.accountId))}</span>
                 <span class="row-actions">
                     <button type="button" class="icon-btn" data-edit-balance="${w.id}" title="Edit" style="border:none;background:none;cursor:pointer;">✎</button>
                     <button type="button" class="icon-btn money-negative" data-remove-balance="${w.id}" title="Remove" style="border:none;background:none;cursor:pointer;">🗑</button>

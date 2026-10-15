@@ -47,9 +47,9 @@ Everything in `server.js`, top to bottom:
 2. A per-request CSP nonce, then Helmet (CSP allows `'self'`, nonce'd inline scripts/styles, `data:` images, no framing, `upgrade-insecure-requests` only when `WEB_PROTOCOL=https`).
 3. Static files from `public/`.
 4. `middleware/metrics.js` and the `/metrics` route (always mounted; the handler checks the stored setting).
-5. Body parsers (`urlencoded`, `json` with a 2 MB limit), `method-override`, `cookie-parser`.
+5. Body parsers (`urlencoded`, `json` with a 2 MB limit), `method-override`, `cookie-parser`, then `rejectOperators` (refuses `$` and prototype-pollution keys in the body and query).
 6. Morgan "combined" access log into Winston.
-7. The session.
+7. The session, then the session guard (`middleware/sessionGuard.js`), which ends sessions older than the account's `sessionsValidAfter`.
 8. A locals middleware: app name, build info, update status, admin flag, theme colors, effective timezone, demo flags. It also wraps `res.render` so the one-time demo credentials are cleared only when a page actually renders.
 9. **`accessGate`** (`middleware/accessGate.js` → `middleware/license.js`): redirects to `/license` (or answers 402 for `/api`) when no active license exists. Only `/license`, `/api/license` and `/api/auth/csrf-token` are exempt.
 10. `attachBusiness`: sets `businessAvailable` and `businessEnabled` for views and routes.

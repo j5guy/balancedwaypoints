@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { centsField } = require('../utils/validate');
 
 const INVOICE_STATUSES = ['draft', 'sent', 'void'];
 const PAYMENT_METHODS = ['check', 'ach', 'card', 'cash', 'other'];
@@ -21,7 +22,7 @@ const lineSchema = new mongoose.Schema({
 // only". Recording a payment never creates or edits a register transaction.
 const paymentSchema = new mongoose.Schema({
     date: { type: Date, required: true },
-    amountCents: { type: Number, required: true },
+    amountCents: centsField({ required: true }),
     method: { type: String, enum: PAYMENT_METHODS, default: 'other' },
     transaction: { type: mongoose.Schema.Types.ObjectId, ref: 'Transaction', default: null }
 });

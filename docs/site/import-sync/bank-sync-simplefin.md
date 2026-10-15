@@ -55,3 +55,4 @@ The connection table shows **Last sync** and **Status**: **✓ ok**, **✓ ok (w
 - **"Couldn't claim setup token... may have already been used".** Generate a new token.
 - **"Setup token did not decode to a valid claim URL".** Paste the whole token with no spaces.
 - **Sync shows an error.** Check the message under the status. A temporary bridge outage fixes itself at the next sync.
+- **"The address must start with https://" or "That address points to a private or internal network".** Balanced only talks to public `https` addresses for bank sync, so a setup token can't be used to make the server reach machines on its own network. Use a token from a public SimpleFIN bridge. If you really run your own bridge on a private network, an administrator can set `ALLOW_PRIVATE_OUTBOUND=true` (see [Environment variables](../administering/environment-variables.md)).

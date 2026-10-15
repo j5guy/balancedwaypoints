@@ -61,6 +61,15 @@
                 <input type="text" id="reset-link-url" readonly>
             </div>
         </div>
+
+        <div id="edit-user-sessions-section">
+            <hr>
+            <h3>Sign out everywhere</h3>
+            <p class="form-hint">Ends every open session for this account, on every browser and device. They can sign in again right away. Setting a password here, or them finishing a reset, does this too.</p>
+            <div class="btn-row">
+                <button type="button" class="btn btn-danger" id="sign-out-user-btn">Sign Out All Sessions</button>
+            </div>
+        </div>
     </div>
 </div>
 <%- include('../components/footer', { pageScripts: ['/js/admin.js'] }) %>

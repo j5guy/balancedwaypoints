@@ -6,13 +6,17 @@ order: 141
 
 # Troubleshooting
 
+**A save is refused with a message like "Notes must be 2000 characters or fewer".** The server checks every field's length, format and range, not only the form. See [Input limits and error messages](input-limits.md).
+
 ## Signing in and access
 
 **Every page sends me to License.** The install has no active license. An administrator must enter a key on that page, or fix a revoked one under **Admin > License**. See [License](../administering/license.md).
 
-**"Too many requests".** Login attempts are limited to 10 per 15 minutes per IP address, sign-ups to 10 per hour, password-reset requests to 5 per hour. Wait and try again. If everyone is blocked at once, the server sees all visitors as one address; see [Reverse proxy and HTTPS](../administering/reverse-proxy-and-https.md).
+**"Too many failed sign-in attempts. Try again in …".** After 5 wrong passwords for the same email or username, each further wrong password makes the next try wait longer (30 seconds, then 1, 2, 4 and 8 minutes, never more than 15). Wait the time shown; trying earlier doesn't lengthen it. The count clears when you sign in correctly, finish a password reset (an administrator can also set a new password under **Admin > Users**), or go an hour without a failed attempt.
 
-**I was signed out.** Sessions last 12 hours since last use and live in server memory, so a restart or update signs everyone out. Log in again.
+**"Too many requests".** Login attempts are also limited to 10 per 15 minutes per IP address, sign-ups to 10 per hour, password-reset requests to 5 per hour. Wait and try again. If everyone is blocked at once, the server sees all visitors as one address; see [Reverse proxy and HTTPS](../administering/reverse-proxy-and-https.md).
+
+**I was signed out.** Sessions last 12 hours since last use and live in server memory, so a restart or update signs everyone out. Your sessions also end at once when your password is reset, when an administrator changes your admin access or clicks **Sign Out All Sessions** on your account, or when you click **Sign out other devices** on another browser. Log in again.
 
 **"Invalid or missing CSRF token".** The form-protection cookie was blocked or the page was open too long. Reload the page; behind a proxy, make sure cookies aren't stripped or cached.
 

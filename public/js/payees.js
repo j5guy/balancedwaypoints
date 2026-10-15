@@ -22,18 +22,18 @@
 
     function categoryOptionsHtml(selectedId) {
         return '<option value="">— none —</option>' + categories
-            .map(c => `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${c.name}</option>`).join('');
+            .map(c => `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${BWEscape.html(c.name)}</option>`).join('');
     }
 
     function row(payee) {
         const tr = document.createElement('tr');
         const defaultCategory = categories.find(c => c.id === payee.defaultCategory);
         tr.innerHTML = `
-            <td>${payee.name}</td>
-            <td>${defaultCategory ? defaultCategory.name : ''}</td>
-            <td>${payee.phone || ''}</td>
-            <td class="wrap">${payee.address || ''}</td>
-            <td>${payee.accountNumber || ''}</td>
+            <td>${BWEscape.html(payee.name)}</td>
+            <td>${BWEscape.html(defaultCategory ? defaultCategory.name : '')}</td>
+            <td>${BWEscape.html(payee.phone || '')}</td>
+            <td class="wrap">${BWEscape.html(payee.address || '')}</td>
+            <td>${BWEscape.html(payee.accountNumber || '')}</td>
             <td class="row-actions">
                 <button type="button" class="btn btn-secondary btn-sm" data-edit>Edit</button>
                 <button type="button" class="btn btn-danger btn-sm" data-delete>Delete</button>

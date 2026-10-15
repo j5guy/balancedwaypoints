@@ -11,8 +11,8 @@
     function row(user) {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${user.email}</td>
-            <td>${user.displayName || ''}</td>
+            <td>${BWEscape.html(user.email)}</td>
+            <td>${BWEscape.html(user.displayName || '')}</td>
             <td><input type="checkbox" data-admin-toggle ${user.isAdmin ? 'checked' : ''}></td>
             <td>${user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}</td>
             <td class="row-actions">
@@ -138,6 +138,19 @@
         } catch (err) {
             passwordErrorBox.textContent = err.message || 'Something went wrong';
             passwordErrorBox.hidden = false;
+        }
+    });
+
+    document.getElementById('sign-out-user-btn').addEventListener('click', async () => {
+        if (!editingUser) return;
+        editErrorBox.hidden = true;
+        if (!confirm(`Sign ${editingUser.email} out of every session?`)) return;
+        try {
+            await window.BWApi.apiFetch(`/api/admin/users/${editingUser.id}/sign-out`, { method: 'POST' });
+            closeEditModal();
+        } catch (err) {
+            editErrorBox.textContent = err.message || 'Something went wrong';
+            editErrorBox.hidden = false;
         }
     });
 

@@ -12,4 +12,4 @@ Everything — installing with Docker Compose, configuration, updating, using th
 
 ## License
 
-Source-available under the [Elastic License 2.0](LICENSE). Self-hosting requires a license key; try the [live demo](https://demo-balanced.allthewaypoints.com) first.
+Source-available under the [Elastic License 2.0](LICENSE). Self-hosting requires a license key; try the [live demo](https://demo-launcher.allthewaypoints.com/balanced) first.

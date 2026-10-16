@@ -12,7 +12,7 @@ Balanced runs as one container plus a MongoDB container, described by a single `
 
 - A Linux, macOS or Windows machine with **Docker** and **Docker Compose v2** (`docker compose`).
 - About 1 GB of free memory and a few hundred MB of disk, plus room for your data.
-- A **license key**. You'll enter it in the browser after the first start (see [License](license.md)). You can try the live demo first at `demo-balanced.allthewaypoints.com`.
+- A **license key**. You'll enter it in the browser after the first start (see [License](license.md)). You can try the live demo first at `demo-launcher.allthewaypoints.com/balanced`.
 - Raspberry Pi 4 or earlier? Read [Raspberry Pi](raspberry-pi.md) first.
 
 ## Install

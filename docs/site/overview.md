@@ -174,4 +174,4 @@ Running the server yourself? Go straight to [Install with Docker](administering/
 
 ## Licensing and source
 
-Balanced Waypoints is source-available under the Elastic License 2.0. A self-hosted install needs a license key (see [License](administering/license.md)). You can try the live demo at `demo-balanced.allthewaypoints.com` first.
+Balanced Waypoints is source-available under the Elastic License 2.0. A self-hosted install needs a license key (see [License](administering/license.md)). You can try the live demo at `demo-launcher.allthewaypoints.com/balanced` first.

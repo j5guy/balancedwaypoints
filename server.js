@@ -110,6 +110,10 @@ app.set('trust proxy', trustProxyEnv && /^\d+$/.test(trustProxyEnv) ? parseInt(t
 // Answers anything that must come before the session, body parsing and the
 // routes — see middleware/requestContext.js (empty unless a hosted build
 // replaces it).
+// Health check for Render and the demo launcher: answers before sessions,
+// auth and redirects so a plain GET always gets a fast 200.
+app.get('/healthz', (req, res) => res.set('Cache-Control', 'no-store').type('text/plain').send('ok'));
+
 app.use(require('./middleware/requestContext'));
 
 // Security headers. CSP is nonce-based: no inline scripts, no eval.

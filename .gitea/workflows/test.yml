@@ -26,6 +26,11 @@ jobs:
       - name: Clone or Pull Latest Code
         run: |
           if [ -d "${{ env.WEB_DIR }}/.git" ]; then
+            # package-lock.json used to be generated here by `npm install` and left untracked; once it is
+            # committed, the pull aborts ("untracked working tree files would be overwritten"). Remove it
+            # while it is untracked so the pull can bring in the committed copy.
+            git -C "${{ env.WEB_DIR }}" ls-files --error-unmatch package-lock.json >/dev/null 2>&1 \
+              || rm -f "${{ env.WEB_DIR }}/package-lock.json"
             git -C "${{ env.WEB_DIR }}" reset --hard HEAD
             git -C "${{ env.WEB_DIR }}" pull
           else
@@ -34,26 +39,56 @@ jobs:
           fi
 
       - name: Install NPM Packages
-        run: "npm install"
+        run: "npm ci"
+        working-directory: ${{ env.WEB_DIR }}
+
+      # A failing check stops the run here, before the stylesheet is built or the service is touched.
+      - name: Lint
+        run: "npm run lint"
+        working-directory: ${{ env.WEB_DIR }}
+
+      - name: Run tests (sign-in and admin guards, account sharing, license gate, sessions)
+        run: "npm test"
         working-directory: ${{ env.WEB_DIR }}
 
       - name: Compile CSS
         run: "npx sass public/scss/main.scss public/css/main.css"
         working-directory: ${{ env.WEB_DIR }}
 
-      - name: Ensure systemd service exists
+      - name: Ensure service account and systemd service
         run: |
-          if ! systemctl list-unit-files | grep -q "^${{ env.NODEJS_NAME }}.service"; then
-            echo "${{ env.NODEJS_NAME }}.service not found — creating it"
-            cat <<EOF > /etc/systemd/system/${{ env.NODEJS_NAME }}.service
+          # The service runs as its own unprivileged account, never root, so a flaw in the app can only reach
+          # the app's own files. The code and .env belong to root and are read-only to that account; only the
+          # folders the app writes to (listed below) belong to it.
+          id -u ${{ env.NODEJS_NAME }} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin ${{ env.NODEJS_NAME }}
+          chown -R root:${{ env.NODEJS_NAME }} "${{ env.WEB_DIR }}"
+          chmod -R u=rwX,g=rX,o= "${{ env.WEB_DIR }}"
+          if [ -f "${{ env.WEB_DIR }}/.env" ]; then chmod 640 "${{ env.WEB_DIR }}/.env"; fi
+          mkdir -p "${{ env.WEB_DIR }}/logs"
+          chown -R ${{ env.NODEJS_NAME }}:${{ env.NODEJS_NAME }} "${{ env.WEB_DIR }}/logs"
+          mkdir -p "${{ env.WEB_DIR }}/.data"
+          chown -R ${{ env.NODEJS_NAME }}:${{ env.NODEJS_NAME }} "${{ env.WEB_DIR }}/.data"
+          mkdir -p "${{ env.WEB_DIR }}/.secrets"
+          chown -R ${{ env.NODEJS_NAME }}:${{ env.NODEJS_NAME }} "${{ env.WEB_DIR }}/.secrets"
+          mkdir -p "${{ env.WEB_DIR }}/backups"
+          chown -R ${{ env.NODEJS_NAME }}:${{ env.NODEJS_NAME }} "${{ env.WEB_DIR }}/backups"
+          mkdir -p /var/log/node/logs
+          cat <<EOF > /tmp/${{ env.NODEJS_NAME }}.service.new
           [Unit]
           Description=Balanced Waypoints Node.js Server
           After=network.target
 
           [Service]
           Type=simple
-          User=root
+          User=${{ env.NODEJS_NAME }}
+          Group=${{ env.NODEJS_NAME }}
           WorkingDirectory=${{ env.WEB_DIR }}/
+          StateDirectory=${{ env.NODEJS_NAME }}
+          Environment=HOME=/var/lib/${{ env.NODEJS_NAME }}
+          NoNewPrivileges=true
+          PrivateTmp=true
+          ProtectSystem=full
+          ProtectHome=true
 
           StandardOutput=file:/var/log/node/logs/${{ env.NODEJS_NAME }}_app.log
           StandardError=file:/var/log/node/logs/${{ env.NODEJS_NAME }}_err.log
@@ -64,9 +99,14 @@ jobs:
           [Install]
           WantedBy=multi-user.target
           EOF
+          # Written on every run (not only when missing) so an older unit that ran as root is replaced.
+          if ! cmp -s /tmp/${{ env.NODEJS_NAME }}.service.new /etc/systemd/system/${{ env.NODEJS_NAME }}.service; then
+            echo "Installing ${{ env.NODEJS_NAME }}.service"
+            mv /tmp/${{ env.NODEJS_NAME }}.service.new /etc/systemd/system/${{ env.NODEJS_NAME }}.service
             systemctl daemon-reload
           else
-            echo "${{ env.NODEJS_NAME }}.service already exists"
+            rm -f /tmp/${{ env.NODEJS_NAME }}.service.new
+            echo "${{ env.NODEJS_NAME }}.service is up to date"
           fi
 
       - name: Restart Node.js server

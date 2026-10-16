@@ -83,8 +83,9 @@ function parseCsv(buffer, accountId) {
             return;
         }
 
-        const payeeName = payeeHeader ? String(record[payeeHeader] || '').trim() : '';
-        const notes = notesHeader ? String(record[notesHeader] || '').trim() : '';
+        // Bank files can hold anything; keep stored text within the same limits the forms enforce (utils/validate.js).
+        const payeeName = payeeHeader ? String(record[payeeHeader] || '').trim().slice(0, 150) : '';
+        const notes = notesHeader ? String(record[notesHeader] || '').trim().slice(0, 2000) : '';
         const categoryName = categoryHeader ? String(record[categoryHeader] || '').trim() : '';
         const categoryGroupName = categoryGroupHeader ? String(record[categoryGroupHeader] || '').trim() : '';
         const isoDate = date.toISOString();

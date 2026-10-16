@@ -21,6 +21,7 @@
             <% if (error) { %><div class="form-error"><%= error %></div><% } %>
 
             <form action="/help" method="POST" class="form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                 <div class="form-group">
                     <label for="type">What's this about? *</label>
                     <select id="type" name="type" required>

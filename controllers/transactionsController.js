@@ -7,6 +7,7 @@ const payeesDb = require('../services/database/payees');
 const tagsDb = require('../services/database/tags');
 const projectsDb = require('../services/database/projects');
 const { applyRules } = require('../services/rules/applyRules');
+const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
 
 // A populated project becomes {id, name}; an unpopulated ref (project since
 // deleted, or a path that wasn't populated) falls back to its bare id.
@@ -48,6 +49,30 @@ function serialize(t) {
         sortOrder: t.sortOrder,
         createdAt: t.createdAt
     };
+}
+
+// Server-side shape checks for anything a transaction request carries, before it reaches the database layer:
+// whole-number cents, a real date, and capped notes (notes are stored encrypted, so the schema can't cap them).
+const MAX_SPLITS = 200;
+function inputProblem(body) {
+    const { amountCents, date, notes, splits } = body || {};
+    const splitProblems = [];
+    if (splits !== undefined && splits !== null) {
+        if (!Array.isArray(splits)) return 'splits must be a list';
+        if (splits.length > MAX_SPLITS) return `A transaction can have at most ${MAX_SPLITS} splits`;
+        for (const s of splits) {
+            splitProblems.push(
+                checkInt('Split amount', s && s.amountCents),
+                checkText('Split notes', s && s.notes, { max: LIMITS.text })
+            );
+        }
+    }
+    return firstProblem(
+        checkInt('amountCents', amountCents, { required: false }),
+        checkDate('date', date, { required: false }),
+        checkText('Notes', notes, { max: LIMITS.text }),
+        ...splitProblems
+    );
 }
 
 function validateSplits(amountCents, splits) {
@@ -107,6 +132,8 @@ async function create(req, res) {
     if (!access) return;
     if (!date) return res.status(400).json({ error: 'date is required' });
     if (amountCents === undefined || amountCents === null) return res.status(400).json({ error: 'amountCents is required' });
+    const badInput = inputProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
 
     const splitError = validateSplits(amountCents, splits);
     if (splitError) return res.status(400).json({ error: splitError });
@@ -133,6 +160,8 @@ async function createTransfer(req, res) {
     if (fromAccount === toAccount) return res.status(400).json({ error: 'fromAccount and toAccount must differ' });
     if (!date) return res.status(400).json({ error: 'date is required' });
     if (!amountCents) return res.status(400).json({ error: 'amountCents is required' });
+    const badInput = inputProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
 
     const fromAccess = await requireAccountAccess(req, res, fromAccount, { write: true });
     if (!fromAccess) return;
@@ -205,6 +234,8 @@ async function update(req, res) {
     if (!existing) return res.status(404).json({ error: 'Not found' });
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
+    const badInput = inputProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
 
     // A transfer leg only accepts date/amountCents/notes/cleared — everything
     // else either doesn't apply to a transfer (payee/category/splits/tags) or

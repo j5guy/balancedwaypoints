@@ -27,7 +27,7 @@ Data belongs to a **user** (`owner`). Administrators manage the server, not othe
 | Business pages and APIs | Users with the add-on **and** the personal switch | `attachBusiness` → `requireBusiness` / `requireApiBusiness` |
 | Report APIs with an API key | Holder of the key | `requireApiKeyOrAuth` (reports only) |
 
-An admin can: toggle other admins (not themselves), edit an email/display name, set or reset someone's password, delete a user (and all their data) and run site-wide backups and restores. A **site backup contains every user's data** (encrypted fields stay encrypted), so a site admin with the session secret can read everything. See [Security notes](security.md).
+An admin can: toggle other admins (not themselves), edit an email/display name, set or reset someone's password, sign someone out of every session, delete a user (and all their data) and run site-wide backups and restores. A **site backup contains every user's data** (encrypted fields stay encrypted), so a site admin with the session secret can read everything. See [Security notes](security.md).
 
 ## Account shares
 

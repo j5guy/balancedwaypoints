@@ -159,15 +159,24 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json({ limit: '2mb' }));
 app.use(methodOverride('_method'));
 app.use(cookieParser());
+// Refuse $-operator and prototype-pollution keys in the body and query (see middleware/rejectOperators.js).
+app.use(require('./middleware/rejectOperators'));
+// Backstop for text fields no route checks: no single string over 20,000 characters (see middleware/limitStrings.js).
+app.use(require('./middleware/limitStrings'));
 
 // HTTP logging
 app.use(morgan('combined', { stream: { write: msg => logger.info(msg.trim()) } }));
 
 // Session
 app.use(sessionConfig);
+// Ends sessions that began before the account's "valid after" time, or whose account was deleted.
+app.use(require('./middleware/sessionGuard').sessionGuard);
 
 // Expose common view locals
 app.use((req, res, next) => {
+    // For plain HTML forms that post outside /api: <input type="hidden" name="_csrf" value="<%= csrfToken() %>">.
+    // Called only by the pages that need it, since each call (re)sets the CSRF cookie.
+    res.locals.csrfToken = () => require('./middleware/csrf').generateCsrfToken(req, res);
     res.locals.appName = appName;
     res.locals.path = req.path;
     res.locals.buildInfo = buildInfo;
@@ -290,10 +299,18 @@ app.use((req, res) => {
 // Error handler
 app.use((err, req, res, next) => {
     if (err && err.code === 'EBADCSRFTOKEN') {
-        return res.status(403).json({ error: 'Invalid or missing CSRF token' });
+        if (req.path.startsWith('/api/')) return res.status(403).json({ error: 'Invalid or missing CSRF token' });
+        return res.status(403).render('error', { message: 'Your session expired or this page was open too long. Please go back, refresh the page and try again.' });
     }
     if (err && err.code === 'LIMIT_FILE_SIZE') {
         return res.status(413).json({ error: 'File is too large (limits: 10MB bank files, 250MB backup restores, 64KB certificates)' });
+    }
+    // A value the schema rejects (too long, not a whole number, not a date, a malformed id) is the caller's
+    // mistake, not a server fault: answer 400 with a plain sentence instead of a generic 500.
+    if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+        const message = require('./utils/validate').friendlyError(err);
+        if (req.path.startsWith('/api/')) return res.status(400).json({ error: message });
+        return res.status(400).render('error', { message });
     }
     logger.error('Unhandled error: ' + err.message);
     if (req.path.startsWith('/api/')) {

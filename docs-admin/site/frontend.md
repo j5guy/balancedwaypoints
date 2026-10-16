@@ -28,6 +28,7 @@ Because scripts only react to elements that exist, shared helpers can be include
 | File | Global | Purpose |
 |---|---|---|
 | `apiClient.js` | `BWApi` | `apiFetch(url, {method, body})` and `apiUpload(url, formData)`: caches the CSRF token from `/api/auth/csrf-token`, sends it as `x-csrf-token` on non-GET requests, turns error bodies into `Error` objects with `.status`. |
+| `escape.js` | `BWEscape` | `html(value)`: escapes `& < > " '` for text put into a template string that becomes `innerHTML`, in text or attributes. Required for anything a person typed. |
 | `money.js` | `BWMoney` | `formatCents` (always `$`, optional `•••••` mask) and `toCents`. |
 | `date.js` | `BWDate` | UTC-safe date display, `<input type="date">` conversion and "today" in the user's timezone (`<meta name="bw-timezone">`). |
 | `badgeColor.js` | `BWBadgeColor` | Turns a hex color into an inline style with readable text. |
@@ -59,5 +60,5 @@ Because scripts only react to elements that exist, shared helpers can be include
 
 - Preferences that follow the person (column order, mask, dashboard) are saved with `PUT /api/auth/preferences`; browser-only conveniences (collapsed account groups, theme) use `localStorage`.
 - Errors are shown in a `form-error` box per page; destructive actions use `confirm()` or a typed-name modal.
-- Values from users are often inserted with template strings; escape them when adding code ([Security notes](security.md)).
+- Values from users are often inserted with template strings: escape every one with `BWEscape.html(...)` (`public/js/escape.js`) before it goes into markup, in text and in attributes ([Security notes](security.md)). Prefer `textContent` when you build an element by hand.
 - Keep `REGISTER_COLUMN_KEYS` in `controllers/authController.js` and `COLUMN_LABELS` in `register.js` in sync, and likewise the theme color list.

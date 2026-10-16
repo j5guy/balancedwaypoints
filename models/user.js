@@ -91,6 +91,12 @@ const userSchema = new mongoose.Schema({
         type: Date,
         default: null
     },
+    // Any session that began before this time is ended on its next request (middleware/sessionGuard.js).
+    // Set by "sign out everywhere", a password reset, and an admin change to the account.
+    sessionsValidAfter: {
+        type: Date,
+        default: null
+    },
     lastLoginAt: {
         type: Date
     },

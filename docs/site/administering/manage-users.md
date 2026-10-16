@@ -18,11 +18,15 @@ Click **Edit**. In **Edit user** you can change the **Email** and **Display name
 
 ## Set a password directly
 
-In **Edit user**, under **Reset password**, enter and confirm a **New password** (at least 8 characters) and click **Set Password**, then confirm. "Sets this account's password directly — they aren't notified, and nothing here requires knowing the old one." Not available for LDAP accounts, whose password lives in the directory.
+In **Edit user**, under **Reset password**, enter and confirm a **New password** (8 to 128 characters) and click **Set Password**, then confirm. "Sets this account's password directly — they aren't notified, and nothing here requires knowing the old one." Not available for LDAP accounts, whose password lives in the directory.
 
 ## Or send a reset link
 
 Click **Generate Link**. It creates a one-time link valid for **one hour** and shows it under **Link**; copy it and send it to the person. They choose their own password, so you never see it. Making a new link cancels the previous one. The link uses the address configured for that person's emails ([Admin settings](admin-settings.md#email-link-address)). See [Email and password resets](email-and-password-resets.md).
+
+## Sign someone out everywhere
+
+In **Edit user**, under **Sign out everywhere**, click **Sign Out All Sessions** and confirm. Every open session for that account, on every browser and device, ends and goes to the login page on its next use. The person can log in again straight away, so use this together with **Set Password** or a reset link if the account may be compromised. It works for LDAP accounts too. Setting a password, finishing a reset and changing someone's admin access end their sessions in the same way. Deleting a user ends their sessions as well.
 
 ## Delete a user
 

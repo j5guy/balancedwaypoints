@@ -15,7 +15,9 @@ router.post('/weekly-report/test', accountController.sendTestWeeklyReport);
 
 router.get('/export', accountController.exportData);
 
-router.post('/api-key', accountController.generateApiKeyForAccount);
+router.post('/sign-out-everywhere', accountController.signOutEverywhere);
+
+router.post('/api-key',accountController.generateApiKeyForAccount);
 router.delete('/api-key', accountController.revokeApiKeyForAccount);
 
 // Personal backups (just this user's own data) — see controllers/accountController.js.

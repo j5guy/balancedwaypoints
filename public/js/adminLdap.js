@@ -21,7 +21,8 @@
             bindDN: document.getElementById('ldap-bind-dn').value.trim(),
             bindPassword: document.getElementById('ldap-bind-password').value,
             searchBase: document.getElementById('ldap-search-base').value.trim(),
-            searchFilter: document.getElementById('ldap-search-filter').value.trim()
+            searchFilter: document.getElementById('ldap-search-filter').value.trim(),
+            verifyCertificate: document.getElementById('ldap-verify-cert').checked
         };
     }
 
@@ -33,6 +34,11 @@
         document.getElementById('ldap-bind-password-hint').hidden = !cfg.hasBindPassword;
         document.getElementById('ldap-search-base').value = cfg.searchBase || '';
         document.getElementById('ldap-search-filter').value = cfg.searchFilter || '';
+        // The box shows what is in force. When an environment variable decides it, the box is read-only and says so.
+        const verifyBox = document.getElementById('ldap-verify-cert');
+        verifyBox.checked = cfg.verifyCertificate !== false;
+        verifyBox.disabled = !!cfg.verifyLockedByEnv;
+        document.getElementById('ldap-verify-locked').hidden = !cfg.verifyLockedByEnv;
     }
 
     async function load() {

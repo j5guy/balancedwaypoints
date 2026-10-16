@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { centsField } = require('../utils/validate');
 
 const CLEARED_STATES = ['pending', 'cleared', 'reconciled'];
 
@@ -7,7 +8,7 @@ const CLEARED_STATES = ['pending', 'cleared', 'reconciled'];
 // is null and sum(splits.amountCents) must equal the parent's amountCents.
 const splitSchema = new mongoose.Schema({
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
-    amountCents: { type: Number, required: true },
+    amountCents: centsField({ required: true }),
     // Business mode: which project this slice of the amount belongs to (see
     // models/project.js). Null for everyone not using it.
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', default: null },
@@ -24,7 +25,7 @@ const transactionSchema = new mongoose.Schema({
     date: { type: Date, required: true },
     payee: { type: mongoose.Schema.Types.ObjectId, ref: 'Payee', default: null },
     // Signed integer cents — negative is an outflow, positive is an inflow.
-    amountCents: { type: Number, required: true },
+    amountCents: centsField({ required: true }),
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     splits: { type: [splitSchema], default: [] },
     // Business mode: the project the whole amount belongs to. Null when the

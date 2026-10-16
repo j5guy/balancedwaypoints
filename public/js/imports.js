@@ -12,13 +12,13 @@
 
     function categoryOptionsHtml(row) {
         const options = ['<option value="">— none —</option>'].concat(
-            categories.map(c => `<option value="${c.id}" ${c.id === row.suggestedCategoryId ? 'selected' : ''}>${c.name}</option>`)
+            categories.map(c => `<option value="${c.id}" ${c.id === row.suggestedCategoryId ? 'selected' : ''}>${BWEscape.html(c.name)}</option>`)
         );
         // Rules/existing categories didn't match, but the CSV named one —
         // offer to create it (and its group) on commit.
         if (row.categoryName && !row.suggestedCategoryId) {
             const label = row.categoryGroupName ? `${row.categoryName} (${row.categoryGroupName})` : row.categoryName;
-            options.push(`<option value="new" selected>+ Create "${label}"</option>`);
+            options.push(`<option value="new" selected>+ Create "${BWEscape.html(label)}"</option>`);
         }
         return options.join('');
     }
@@ -29,9 +29,9 @@
         tr.innerHTML = `
             <td><input type="checkbox" data-include checked></td>
             <td>${window.BWDate.formatDate(row.date)}</td>
-            <td>${row.suggestedPayeeName || row.payeeName || ''}</td>
+            <td>${BWEscape.html(row.suggestedPayeeName || row.payeeName || '')}</td>
             <td class="money ${amountClass}">${window.BWMoney.formatCents(row.amountCents)}</td>
-            <td class="wrap">${row.notes || ''}</td>
+            <td class="wrap">${BWEscape.html(row.notes || '')}</td>
             <td><select class="preview-category">${categoryOptionsHtml(row)}</select></td>
         `;
         tr.dataset.index = index;
@@ -59,7 +59,7 @@
         // happens — same reasoning applies whenever the previously-selected
         // account no longer exists to fall back to (see selectFirstRealAccount).
         const placeholder = accounts.length === 0 ? '<option value="" selected disabled>— select an account —</option>' : '';
-        select.innerHTML = placeholder + accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('') +
+        select.innerHTML = placeholder + accounts.map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('') +
             `<option value="${NEW_ACCOUNT_VALUE}">+ Create a new account…</option>`;
         return accounts;
     }

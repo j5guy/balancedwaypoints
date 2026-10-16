@@ -67,5 +67,15 @@
         }
     });
 
+    document.getElementById('sign-out-everywhere-btn').addEventListener('click', async () => {
+        if (!confirm('Sign out of every other browser and device?')) return;
+        try {
+            await window.BWApi.apiFetch('/api/account/sign-out-everywhere', { method: 'POST' });
+            showSuccess('Every other session has been signed out.');
+        } catch (err) {
+            showError(err);
+        }
+    });
+
     load();
 })();

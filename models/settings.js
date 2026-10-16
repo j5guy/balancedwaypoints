@@ -19,7 +19,9 @@ const settingsSchema = new mongoose.Schema({
         searchBase: { type: String, trim: true, default: null },
         // Must contain the {{username}} placeholder passport-ldapauth
         // replaces with the entered username, e.g. "(sAMAccountName={{username}})".
-        searchFilter: { type: String, trim: true, default: null }
+        searchFilter: { type: String, trim: true, default: null },
+        // Check the directory's TLS certificate on an ldaps:// bind (see config/ldapAuth.js; LDAP_TLS_INSECURE overrides).
+        verifyCertificate: { type: Boolean, default: true }
     },
     // The site's own outgoing mail server (Admin > Mail Server), used only for
     // messages that aren't tied to one person's server, such as password-reset

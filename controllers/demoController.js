@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const usersDb = require('../services/database/users');
 const seedDemoUserData = require('../services/demo/seedDemoUserData');
-const { establishSession } = require('./authController');
+const { establishSession, regenerateSession } = require('./authController');
 const logger = require('../utils/logger');
 
 const showLanding = (req, res) => {
@@ -42,6 +42,7 @@ const createDemoAccount = async (req, res) => {
         await seedDemoUserData(demoUser._id);
 
         logger.info(`Demo account created: ${email}`, { ip: req.ip });
+        await regenerateSession(req);
         establishSession(req, demoUser);
         // One-shot: read (and cleared) by server.js's res.locals middleware
         // on the very next request, so it surfaces exactly once — on

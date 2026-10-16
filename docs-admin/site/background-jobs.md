@@ -37,5 +37,5 @@ All cron times use the process clock, which `server.js` forces to **`America/New
 - **Auto-enter catches up**: after downtime every missed occurrence is posted in one run, dated on its scheduled date.
 - **Overrides and skips** (`occurrenceOverrides`) are honored by the job; it also first moves `nextDate` past occurrences already posted by hand.
 - **The update check** ticks hourly and runs once the configured interval has elapsed, so intervals above 24 hours work.
-- **Backups** use the same cron mechanism: `buildCronExpression` accepts `HH:MM` and a weekday. Saving settings re-arms the task (`reloadSite`, `reloadUser`). At boot `reloadAll()` arms the site task and one per user. Deleting a user stops their task.
+- **Backups** use the same cron mechanism: `buildCronExpression` accepts `HH:MM` and a weekday. Saving settings re-arms the task, destroying the old one with `task.destroy()` (`reloadSite`, `reloadUser`). At boot `reloadAll()` arms the site task and one per user. Deleting a user stops their task.
 - **Errors** are caught and logged; a failed run doesn't stop later ones.

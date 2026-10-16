@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { requireAdmin } = require('../middleware/auth');
+const { doubleCsrfProtection } = require('../middleware/csrf');
 const licenseDb = require('../services/database/license');
 const gate = require('../services/licensing/gate');
 const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
@@ -57,8 +58,10 @@ router.get('/settings', requireAdmin, (req, res) => {
     });
 });
 
-router.post('/settings/tls', requireAdmin, uploadCert.fields([{ name: 'cert', maxCount: 1 }, { name: 'key', maxCount: 1 }]), adminController.enableTls);
-router.post('/settings/tls/disable', requireAdmin, adminController.disableTls);
+// These two are plain HTML form posts, outside /api, so they check the CSRF token themselves (hidden _csrf field).
+// The multipart route checks after multer has read the fields.
+router.post('/settings/tls', requireAdmin, uploadCert.fields([{ name: 'cert', maxCount: 1 }, { name: 'key', maxCount: 1 }]), doubleCsrfProtection, adminController.enableTls);
+router.post('/settings/tls/disable', requireAdmin, doubleCsrfProtection, adminController.disableTls);
 
 router.get('/updates', requireAdmin, (req, res) => {
     res.render('admin/updates', { title: 'Updates' });

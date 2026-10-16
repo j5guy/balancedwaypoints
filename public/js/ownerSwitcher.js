@@ -19,7 +19,7 @@
                 if (owners.length === 0) return noop;
 
                 select.innerHTML = '<option value="">My data</option>' +
-                    owners.map(o => `<option value="${o.id}">${o.displayName || o.email}</option>`).join('');
+                    owners.map(o => `<option value="${o.id}">${BWEscape.html(o.displayName || o.email)}</option>`).join('');
                 wrap.hidden = false;
                 select.addEventListener('change', () => {
                     forOwnerId = select.value || null;

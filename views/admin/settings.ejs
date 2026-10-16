@@ -20,12 +20,14 @@
             <p><strong>State:</strong> Enabled — <%= certInfo.subject %>, valid
                 <%= new Date(certInfo.validFrom).toLocaleDateString() %>–<%= new Date(certInfo.validTo).toLocaleDateString() %></p>
             <form action="/admin/settings/tls/disable" method="POST" style="margin-bottom:1.5rem;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                 <button type="submit" class="btn btn-secondary">Disable TLS</button>
             </form>
         <% } else { %>
             <p><strong>State:</strong> Off — served over plain HTTP.</p>
         <% } %>
         <form action="/admin/settings/tls" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
             <div class="form-row">
                 <div class="form-group">
                     <label for="settings-cert">Certificate (.pem)</label>

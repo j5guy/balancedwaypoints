@@ -15,6 +15,7 @@ async function getLdapSettings() {
         bindPassword: decrypt({ iv: doc.ldap.bindPassIv, ciphertext: doc.ldap.bindPassCiphertext }),
         searchBase: doc.ldap.searchBase,
         searchFilter: doc.ldap.searchFilter,
+        verifyCertificate: doc.ldap.verifyCertificate !== false,
         updatedAt: doc.updatedAt
     };
 }
@@ -23,13 +24,14 @@ async function getLdapSettings() {
 // string — lets an admin update the URL/search base without re-typing the
 // bind password every time, since the UI never sends the existing password
 // back to the server.
-async function setLdapSettings({ enabled, url, bindDN, bindPassword, searchBase, searchFilter }, actorId) {
+async function setLdapSettings({ enabled, url, bindDN, bindPassword, searchBase, searchFilter, verifyCertificate }, actorId) {
     const set = {
         'ldap.enabled': !!enabled,
         'ldap.url': url || null,
         'ldap.bindDN': bindDN || null,
         'ldap.searchBase': searchBase || null,
         'ldap.searchFilter': searchFilter || null,
+        'ldap.verifyCertificate': verifyCertificate !== false,
         ldapUpdatedBy: actorId || null
     };
     if (bindPassword) {

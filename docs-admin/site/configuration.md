@@ -22,6 +22,8 @@ Read at start-up in `config/config.js`, `config/mongoUri.js`, `config/licensing.
 |---|---|
 | `PORT`, `WEB_FQDN`, `WEB_PROTOCOL`, `APP_BASE_URL`, `ADMIN_EMAIL`, `DEMO_MODE`, `CURRENCY_SYMBOL`, `DEFAULT_TIMEZONE`, `BALANCEDWAYPOINTS_REPO_URL` | `config/config.js` |
 | `mongoHost`, `mongoPort`, `mongoDBName`, `mongoUser`, `mongoPass`, `MONGO_URI` | `config/mongoUri.js` |
+| `ALLOW_PRIVATE_OUTBOUND` | `utils/safeUrl.js` |
+| `LDAP_TLS_INSECURE` | `config/ldapAuth.js` (overrides the saved `ldap.verifyCertificate`) |
 | `sessionSecret` | `middleware/session.js`, `middleware/csrf.js`, `utils/secretCrypto.js`, `utils/ownerKeys.js`, `utils/apiKeyCrypto.js`, `services/settings/databaseCopy.js` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `services/bootstrap/createInitialAdmin.js` (run by `docker-entrypoint.sh` through `scripts/bootstrapAdmin.js`) |
 | `LDAP_*` | `config/ldapAuth.js` |

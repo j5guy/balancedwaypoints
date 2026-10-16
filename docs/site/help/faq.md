@@ -62,7 +62,7 @@ Ask an administrator to delete your user under **Admin > Users**, which removes 
 What it does:
 
 - Passwords are stored as bcrypt hashes. Sessions use HTTP-only cookies; form posts are protected against CSRF; a strict Content Security Policy blocks inline scripts.
-- Login, sign-up, password-reset and the API are rate limited.
+- Login, sign-up, password-reset and the API are rate limited, and repeated wrong passwords for one account make each further try wait longer.
 - Notes, payee details, customer details and saved passwords are encrypted at rest with per-person keys.
 - Each person's data is isolated; sharing is explicit and per account.
 
@@ -71,7 +71,7 @@ What to know honestly:
 - **Sign-up is open by default.** Anyone who can reach the server can create an account (it gets its own empty budget). Set `DISABLE_SIGNUP: "true"` to close it, and keep the server private, on a VPN, or behind an authenticating proxy.
 - There is **no two-factor authentication** and no audit log.
 - LDAP over `ldaps://` verifies certificates unless `LDAP_TLS_INSECURE=true` is set.
-- Sessions are kept in memory, so changing a password doesn't end other browsers' sessions until they expire (12 hours).
+- Sessions are kept in memory and last 12 hours since last use. Resetting a password ends that person's sessions on every browser, and **Sign out other devices** (My Account > General) or an administrator's **Sign Out All Sessions** does too.
 - If `/metrics` is enabled without a token it is open to anyone who can reach the server.
 - Once a license is active, only an administrator can replace the key.
 - Backups contain password hashes and readable amounts; store them securely. Anyone with the database **and** the `.secrets` folder can read everything.

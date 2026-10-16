@@ -49,7 +49,7 @@ Found while documenting the code. See also [Security notes](security.md).
 | 7 | Payees page | No filter box. |
 | 8 | Register "Create schedule" | Quick form has fixed intervals only and no projects or splits. |
 | 9 | `services/backup/backupService.js` | Dump and restore are in memory and not transactional; after a site restore, in-process caches (backup schedule, timezone, link address) aren't reloaded. |
-| 10 | Single process | In-memory sessions and rate limits, in-process cron: one instance only. A password change or user deletion doesn't end live sessions. |
+| 10 | Single process | In-memory sessions, rate limits and sign-in delay counters, in-process cron: one instance only. A revoke of someone's sessions (`sessionsValidAfter`) is read through a 5-second cache, so on several instances it can lag by that long. |
 | 11 | `.gitea/workflows/prod.yml` | Mirrors `master` to GitHub with `git push --force`. |
 | 12 | `views`/`public/js` | Several scripts insert names with template strings without escaping (CSP limits the impact). |
 | 13 | CSP | Inline `style` attributes may be refused by `style-src` (unverified). |

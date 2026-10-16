@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 // utils/secretCrypto.js and services/database/customers.js).
 const customerSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     emailIv: { type: String, default: null },
     emailCiphertext: { type: String, default: null },
     addressIv: { type: String, default: null },

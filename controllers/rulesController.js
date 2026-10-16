@@ -2,6 +2,7 @@ const rules = require('../services/database/rules');
 const projectsDb = require('../services/database/projects');
 const { CONDITION_FIELDS, CONDITION_OPERATORS, ACTION_TYPES } = require('../models/rule');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
+const { LIMITS, checkText } = require('../utils/validate');
 
 function serialize(rule) {
     return {
@@ -15,7 +16,21 @@ function serialize(rule) {
     };
 }
 
-function validate({ conditions, actions }) {
+const MAX_RULE_PARTS = 20;
+const MAX_RULE_VALUE = 500;
+
+function validate({ conditions, actions, name }) {
+    const nameProblem = checkText('Name', name, { max: LIMITS.name });
+    if (nameProblem) return nameProblem;
+    for (const [label, list] of [['conditions', conditions], ['actions', actions]]) {
+        if (list === undefined || list === null) continue;
+        if (!Array.isArray(list) || list.length > MAX_RULE_PARTS) return `A rule can have at most ${MAX_RULE_PARTS} ${label}`;
+        for (const part of list) {
+            if (!part || typeof part !== 'object') return `Every one of the rule's ${label} must be an object`;
+            const valueProblem = checkText('A rule value', part.value === undefined || part.value === null ? '' : String(part.value), { max: MAX_RULE_VALUE });
+            if (valueProblem) return valueProblem;
+        }
+    }
     for (const c of conditions || []) {
         if (!CONDITION_FIELDS.includes(c.field)) return `Invalid condition field: ${c.field}`;
         if (!CONDITION_OPERATORS.includes(c.operator)) return `Invalid condition operator: ${c.operator}`;
@@ -45,7 +60,7 @@ async function create(req, res) {
     if (!ctx) return;
     const { name, priority, stopProcessing, conditions, actions, active } = req.body || {};
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
-    const error = validate({ conditions, actions }) || await actionProjectsError(actions, ctx.ownerId);
+    const error = validate({ conditions, actions, name }) || await actionProjectsError(actions, ctx.ownerId);
     if (error) return res.status(400).json({ error });
 
     const rule = await rules.create({
@@ -64,7 +79,7 @@ async function update(req, res) {
     const ctx = await resolveActingOwner(req, res, { write: true });
     if (!ctx) return;
     const { name, priority, stopProcessing, conditions, actions, active } = req.body || {};
-    const error = validate({ conditions, actions }) || await actionProjectsError(actions, ctx.ownerId);
+    const error = validate({ conditions, actions, name }) || await actionProjectsError(actions, ctx.ownerId);
     if (error) return res.status(400).json({ error });
 
     const data = {};

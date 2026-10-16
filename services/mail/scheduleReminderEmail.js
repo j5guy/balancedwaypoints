@@ -1,4 +1,4 @@
-const { wrapEmail, button } = require('./emailLayout');
+const { wrapEmail, button, escapeHtml } = require('./emailLayout');
 const { formatCents } = require('../../utils/money');
 const config = require('../../config/config');
 
@@ -12,9 +12,9 @@ function scheduleReminderEmail(schedule, baseUrl = config.appBaseUrl) {
     const suffix = transferAccountName ? ` — transfer to ${transferAccountName}` : (payeeName ? ` — ${payeeName}` : '');
 
     const bodyHtml = `
-        <p><strong>${schedule.name}</strong> is due on ${dueDate}${suffix}.</p>
-        <p>Amount: <strong>${formatCents(schedule.amountCents)}</strong> (${accountName})</p>
-        ${schedule.notes ? `<p>${schedule.notes}</p>` : ''}
+        <p><strong>${escapeHtml(schedule.name)}</strong> is due on ${dueDate}${escapeHtml(suffix)}.</p>
+        <p>Amount: <strong>${formatCents(schedule.amountCents)}</strong> (${escapeHtml(accountName)})</p>
+        ${schedule.notes ? `<p>${escapeHtml(schedule.notes)}</p>` : ''}
         ${button(`${baseUrl}/schedules`, 'View schedules')}
     `;
 

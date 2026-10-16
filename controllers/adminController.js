@@ -2,13 +2,16 @@ const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcrypt');
 const usersDb = require('../services/database/users');
+const loginThrottle = require('../middleware/loginThrottle');
+const { revokeSessions } = require('../middleware/sessionGuard');
+const { LIMITS, firstProblem, checkEmail, checkPassword, checkText } = require('../utils/validate');
 const settingsDb = require('../services/database/settings');
 const backupRunsDb = require('../services/database/backupRuns');
 const backupService = require('../services/backup/backupService');
 const backupScheduler = require('../services/backup/backupScheduler');
 const { checkForUpdates, getUpdateStatus } = require('../services/updates/checkForUpdates');
 const updateCheckScheduler = require('../services/updates/updateCheckScheduler');
-const { resolveLdapConfig, testBind } = require('../config/ldapAuth');
+const { resolveLdapConfig, testBind, ldapTlsState } = require('../config/ldapAuth');
 const logExportSettingsStore = require('../services/settings/store');
 const tlsCerts = require('../services/settings/tlsCerts');
 const exportTransports = require('../services/logging/exportTransports');
@@ -55,8 +58,9 @@ async function updateUser(req, res) {
     const email = String((req.body || {}).email || '').toLowerCase().trim();
     const displayName = String((req.body || {}).displayName || '').trim();
     if (!email) return res.status(400).json({ error: 'email is required' });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Invalid email address' });
     if (!displayName) return res.status(400).json({ error: 'displayName is required' });
+    const problem = firstProblem(checkEmail(email), checkText('Display name', displayName, { max: LIMITS.displayName }));
+    if (problem) return res.status(400).json({ error: problem });
 
     const conflict = await usersDb.findByEmail(email);
     if (conflict && String(conflict._id) !== String(req.params.id)) {
@@ -75,7 +79,19 @@ async function setAdmin(req, res) {
     }
     const user = await usersDb.update(req.params.id, { isAdmin });
     if (!user) return res.status(404).json({ error: 'Not found' });
+    // Their open sessions carry the old admin flag, so end them; they sign in again with the new access.
+    await revokeSessions(user._id, req);
     res.json(serializeUser(user));
+}
+
+// Ends every open session for one account (a lost device, a suspected stolen cookie, an employee who left).
+// The person can sign in again straight away. An admin doing this to themselves stays signed in here.
+async function signOutUser(req, res) {
+    const target = await usersDb.findById(req.params.id);
+    if (!target) return res.status(404).json({ error: 'Not found' });
+    await revokeSessions(target._id, req);
+    logger.info(`All sessions ended for ${target.email} by ${req.session.email}`);
+    res.json({ ok: true });
 }
 
 // Lets an admin set someone else's password directly — the only way to
@@ -86,7 +102,8 @@ async function setAdmin(req, res) {
 // directory, not here.
 async function resetUserPassword(req, res) {
     const password = String((req.body || {}).password || '');
-    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    const passwordProblem = checkPassword(password);
+    if (passwordProblem) return res.status(400).json({ error: passwordProblem });
 
     const target = await usersDb.findById(req.params.id);
     if (!target) return res.status(404).json({ error: 'Not found' });
@@ -97,6 +114,8 @@ async function resetUserPassword(req, res) {
     target.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     target.passwordChangedAt = new Date();
     await target.save();
+    loginThrottle.succeed('local', target.email); // lift any sign-in delay so they can use the new password
+    await revokeSessions(target._id, req); // old-password sessions end (an admin resetting their own keeps this one)
     logger.info(`Password reset for ${target.email} by ${req.session.email}`);
     res.json(serializeUser(target));
 }
@@ -141,6 +160,8 @@ function parseMailInput(body) {
     const portRaw = (body || {}).port;
     const port = portRaw === '' || portRaw === undefined || portRaw === null ? 587 : Number(portRaw);
     const secure = (body || {}).secure === undefined || (body || {}).secure === null ? port === 465 : !!body.secure;
+    const tooLongMail = firstProblem(checkText('host', host, { max: LIMITS.name }), checkText('from', from, { max: LIMITS.email }), checkText('user', user, { max: LIMITS.email }), checkText('pass', pass, { max: LIMITS.text }));
+    if (tooLongMail) return { error: tooLongMail };
     if (!host) return { error: 'host is required' };
     if (!from) return { error: 'A From address is required' };
     if (!Number.isInteger(port) || port < 1 || port > 65535) return { error: 'port must be between 1 and 65535' };
@@ -211,6 +232,8 @@ function parseLdapInput(body) {
     const bindPassword = typeof (body || {}).bindPassword === 'string' ? (body || {}).bindPassword : '';
     const searchBase = String((body || {}).searchBase || '').trim();
     const searchFilter = String((body || {}).searchFilter || '').trim();
+    const tooLongLdap = firstProblem(checkText('url', url, { max: LIMITS.text }), checkText('bindDN', bindDN, { max: LIMITS.text }), checkText('bindPassword', bindPassword, { max: LIMITS.text }), checkText('searchBase', searchBase, { max: LIMITS.text }), checkText('searchFilter', searchFilter, { max: LIMITS.text }));
+    if (tooLongLdap) return { error: tooLongLdap };
 
     if (enabled) {
         if (!url) return { error: 'url is required' };
@@ -220,12 +243,16 @@ function parseLdapInput(body) {
         if (!searchFilter.includes('{{username}}')) return { error: 'searchFilter must contain the {{username}} placeholder' };
     }
 
-    return { enabled, url, bindDN, bindPassword, searchBase, searchFilter };
+    // Anything but an explicit false keeps the certificate check on.
+    const verifyCertificate = (body || {}).verifyCertificate !== false;
+
+    return { enabled, url, bindDN, bindPassword, searchBase, searchFilter, verifyCertificate };
 }
 
 // Never echoes the stored bind password back — only whether one exists.
 function serializeLdap(cfg) {
-    if (!cfg) return { configured: false, enabled: false, url: null, bindDN: null, searchBase: null, searchFilter: null, hasBindPassword: false };
+    const tls = ldapTlsState(cfg);
+    if (!cfg) return { configured: false, enabled: false, url: null, bindDN: null, searchBase: null, searchFilter: null, hasBindPassword: false, verifyCertificate: tls.verify, verifyLockedByEnv: tls.lockedByEnv };
     return {
         configured: true,
         enabled: cfg.enabled,
@@ -233,7 +260,10 @@ function serializeLdap(cfg) {
         bindDN: cfg.bindDN,
         searchBase: cfg.searchBase,
         searchFilter: cfg.searchFilter,
-        hasBindPassword: !!cfg.bindPassword
+        hasBindPassword: !!cfg.bindPassword,
+        // What is actually in force (the environment variable can override the saved choice), and whether it did.
+        verifyCertificate: tls.verify,
+        verifyLockedByEnv: tls.lockedByEnv
     };
 }
 
@@ -250,6 +280,9 @@ async function updateLdapSettings(req, res) {
     // fall back to); afterwards an admin can omit it to keep the one
     // already stored, same as the SMTP settings pattern this mirrors.
     const existing = await settingsDb.getLdapSettings();
+    // When LDAP_TLS_INSECURE decides the certificate check, the checkbox just mirrors it: keep the saved choice instead of
+    // storing the variable's value as if an admin had picked it.
+    if (ldapTlsState(existing).lockedByEnv) parsed.verifyCertificate = !existing || existing.verifyCertificate !== false;
     if (parsed.enabled && !parsed.bindPassword && !(existing && existing.bindPassword)) {
         return res.status(400).json({ error: 'bindPassword is required' });
     }
@@ -577,7 +610,7 @@ function disableTls(req, res) {
 }
 
 module.exports = {
-    listUsers, updateUser, setAdmin, removeUser, resetUserPassword, createResetLink,
+    listUsers, updateUser, setAdmin, signOutUser, removeUser, resetUserPassword, createResetLink,
     getLdapSettings, updateLdapSettings, resetLdapSettings, testLdapSettings,
     getMailSettings, updateMailSettings, clearMailSettings, testMailSettings,
     getBackupSettings, updateBackupSettings, checkBackupDestination,

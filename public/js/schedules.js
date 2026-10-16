@@ -63,7 +63,7 @@
         const currentAccount = document.getElementById('sched-account').value;
         document.getElementById('sched-transfer-account').innerHTML = accounts
             .filter(a => a.id !== currentAccount)
-            .map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+            .map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
     }
 
     // Same exclusion as populateTransferAccountOptions above, and re-run at
@@ -72,7 +72,7 @@
         const currentAccount = document.getElementById('sched-account').value;
         document.getElementById('sched-autopay-from-account').innerHTML = '<option value="">— same account —</option>' + accounts
             .filter(a => a.id !== currentAccount)
-            .map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+            .map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
     }
 
     // Shared by load() and resolveCategorySelection() below (the latter
@@ -81,7 +81,7 @@
     function populateCategoryOptions() {
         document.getElementById('sched-category').innerHTML =
             '<option value="">— none —</option>' +
-            categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('') +
+            categories.map(c => `<option value="${c.id}">${BWEscape.html(c.name)}</option>`).join('') +
             '<option value="__new__">+ Create new category…</option>';
     }
 
@@ -90,7 +90,7 @@
     function projectOptionsHtml(selectedId) {
         return '<option value="">— none —</option>' + projects
             .filter(p => !p.archived || p.id === selectedId)
-            .map(p => `<option value="${p.id}">${p.name}${p.archived ? ' (archived)' : ''}</option>`).join('');
+            .map(p => `<option value="${p.id}">${BWEscape.html(p.name)}${p.archived ? ' (archived)' : ''}</option>`).join('');
     }
 
     // ── Splits editor ──────────────────────────────────────────────
@@ -104,7 +104,7 @@
         div.className = 'split-row';
         div.dataset.project = projectId || '';
         div.innerHTML = `
-            <select class="split-category"><option value="">— none —</option>${categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
+            <select class="split-category"><option value="">— none —</option>${categories.map(c => `<option value="${c.id}">${BWEscape.html(c.name)}</option>`).join('')}</select>
             ${businessEnabled ? `<select class="split-project" title="Project">${projectOptionsHtml(projectId)}</select>` : ''}
             <input type="number" class="split-amount" step="0.01" placeholder="0.00">
             <input type="text" class="split-notes" placeholder="Notes">
@@ -189,15 +189,15 @@
         // see controllers/schedulesController.js) — show where it's going
         // across both columns instead, same "Transfer" idea the register's
         // own transactionRow() uses for posted transfers.
-        const payeeCell = schedule.transferAccount ? `→ ${schedule.transferAccount.name}` : (schedule.payee ? schedule.payee.name : '');
+        const payeeCell = BWEscape.html(schedule.transferAccount ? `→ ${schedule.transferAccount.name}` : (schedule.payee ? schedule.payee.name : ''));
         const categoryCell = schedule.transferAccount ? 'Transfer' : (schedule.category ? schedule.category.name : (schedule.splits && schedule.splits.length ? 'Split' : ''));
-        const autopayTitle = schedule.autopayFromAccount ? `Autopay — drafted from ${schedule.autopayFromAccount.name}` : 'Autopay';
+        const autopayTitle = schedule.autopayFromAccount ? `Autopay — drafted from ${BWEscape.html(schedule.autopayFromAccount.name)}` : 'Autopay';
         const badgeColors = preferences.badgeColors || {};
         const dueSoonStyle = window.BWBadgeColor.badgeStyle(badgeColors.due);
         const autopayStyle = window.BWBadgeColor.badgeStyle(badgeColors.autopay);
         tr.innerHTML = `
-            <td>${schedule.name}${schedule.dueSoon ? ` <span class="badge badge-warn" style="${dueSoonStyle}">Due soon</span>` : ''}${schedule.notifyByEmail ? ' <span class="badge" title="Emails you when this is coming due">✉</span>' : ''}${schedule.autopay ? ` <span class="badge" style="${autopayStyle}" title="${autopayTitle}">⟳ Autopay</span>` : ''}</td>
-            <td>${account ? account.name : ''}</td>
+            <td>${BWEscape.html(schedule.name)}${schedule.dueSoon ? ` <span class="badge badge-warn" style="${dueSoonStyle}">Due soon</span>` : ''}${schedule.notifyByEmail ? ' <span class="badge" title="Emails you when this is coming due">✉</span>' : ''}${schedule.autopay ? ` <span class="badge" style="${autopayStyle}" title="${autopayTitle}">⟳ Autopay</span>` : ''}</td>
+            <td>${BWEscape.html(account ? account.name : '')}</td>
             <td>${payeeCell}</td>
             <td class="money ${amountClass}">${window.BWMoney.formatCents(schedule.amountCents)}</td>
             <td>${categoryCell}</td>
@@ -285,7 +285,7 @@
             categoryGroups = categoryGroupsRes.categoryGroups;
             payees = payeesRes.payees;
             tags = tagsRes.tags;
-            document.getElementById('sched-account').innerHTML = accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+            document.getElementById('sched-account').innerHTML = accounts.map(a => `<option value="${a.id}">${BWEscape.html(a.name)}</option>`).join('');
             populateCategoryOptions();
             if (businessEnabled) {
                 projects = (await window.BWApi.apiFetch(`/api/projects${forQuery()}${forQuery() ? '&' : '?'}includeArchived=true`)).projects;
@@ -293,8 +293,8 @@
                 document.getElementById('sched-project-group').hidden = isSplitMode();
             }
             document.getElementById('sched-new-category-group-select').innerHTML =
-                '<option value="">— pick a group —</option>' + categoryGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
-            document.getElementById('sched-payee-options').innerHTML = payees.map(p => `<option value="${p.name}">`).join('');
+                '<option value="">— pick a group —</option>' + categoryGroups.map(g => `<option value="${g.id}">${BWEscape.html(g.name)}</option>`).join('');
+            document.getElementById('sched-payee-options').innerHTML = payees.map(p => `<option value="${BWEscape.html(p.name)}">`).join('');
             populateTransferAccountOptions();
             populateAutopayFromAccountOptions();
 

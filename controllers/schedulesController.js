@@ -7,6 +7,7 @@ const { FREQUENCY_UNITS } = require('../models/schedule');
 const { projectSchedule, advanceNextDatePastPosted } = require('../services/schedules/occurrenceProjection');
 const { resolve: resolveOverride, resolvedDate } = require('../services/schedules/occurrenceOverrides');
 const { firstOccurrenceOnOrAfter } = require('../services/schedules/nextOccurrence');
+const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
 
 // The only ordinals accepted for an 'ordinalWeekday' schedule (see
 // models/schedule.js) — 1st through 4th, or -1 for "last", matching the
@@ -94,6 +95,26 @@ async function projectsAreValid(ownerId, project, splits) {
     return projectsDb.allOwnedBy([project, ...(splits || []).map(s => s.project)], ownerId);
 }
 
+// Server-side shape checks before anything reaches the database layer: a capped name and notes (notes are
+// stored encrypted, so the schema can't cap them), whole-number cents, and real dates.
+function inputProblem(body) {
+    const { name, amountCents, nextDate, endDate, notes, splits } = body || {};
+    const splitProblems = [];
+    if (splits !== undefined && splits !== null) {
+        if (!Array.isArray(splits)) return 'splits must be a list';
+        if (splits.length > 200) return 'A schedule can have at most 200 splits';
+        for (const s of splits) splitProblems.push(checkInt('Split amount', s && s.amountCents));
+    }
+    return firstProblem(
+        checkText('Name', name, { max: LIMITS.name }),
+        checkInt('amountCents', amountCents, { required: false }),
+        checkDate('nextDate', nextDate, { required: false }),
+        checkDate('endDate', endDate, { required: false }),
+        checkText('Notes', notes, { max: LIMITS.text }),
+        ...splitProblems
+    );
+}
+
 function validateSplits(amountCents, splits) {
     if (!splits || splits.length === 0) return null;
     const sum = splits.reduce((s, split) => s + Number(split.amountCents), 0);
@@ -149,6 +170,8 @@ async function create(req, res) {
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
     if (amountCents === undefined) return res.status(400).json({ error: 'amountCents is required' });
     if (!nextDate) return res.status(400).json({ error: 'nextDate is required' });
+    const badInput = inputProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
     const resolvedFrequency = resolveFrequency(frequency);
     if (resolvedFrequency.error) return res.status(400).json({ error: resolvedFrequency.error });
 
@@ -236,6 +259,8 @@ async function update(req, res) {
     if (!access) return;
 
     const { name, account, payee, amountCents, category, project, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, oneOff, reminderDaysBefore, active, notes, notifyByEmail } = req.body || {};
+    const badInput = inputProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
     let resolvedFrequency = null;
     if (frequency !== undefined) {

@@ -40,7 +40,7 @@
         section.dataset.dragId = group.id;
         section.innerHTML = `
             <div class="budget-group-title">
-                <span class="drag-handle">⠿</span>${group.name}
+                <span class="drag-handle">⠿</span>${BWEscape.html(group.name)}
                 <button type="button" class="btn btn-secondary btn-sm" data-add-category style="margin-left:8px;">+ category</button>
                 <button type="button" class="icon-btn" data-delete-group title="Delete group" style="border:none;background:none;cursor:pointer;">🗑</button>
             </div>
@@ -90,7 +90,7 @@
         div.dataset.dragId = row.category.id;
         const balanceClass = row.balanceCents < 0 ? 'balance-negative' : 'balance-positive';
         div.innerHTML = `
-            <span><span class="drag-handle">⠿</span>${row.category.name}
+            <span><span class="drag-handle">⠿</span>${BWEscape.html(row.category.name)}
                 <button type="button" class="icon-btn" data-delete-category title="Delete category" style="border:none;background:none;cursor:pointer;">🗑</button>
             </span>
             <input type="number" class="assign-input" step="0.01" value="${(row.assignedCents / 100).toFixed(2)}">
@@ -133,7 +133,7 @@
             `<span class="money ${groupActivityCents < 0 ? 'money-negative' : 'money-positive'}" style="margin-left:auto;">${window.BWMoney.formatCents(groupActivityCents)}</span>`;
         section.innerHTML = `
             <div class="budget-group-title" style="display:flex;align-items:center;">
-                ${group.name} <span class="muted" style="font-weight:normal;margin-left:4px;">(${categoriesInGroup.length})</span>
+                ${BWEscape.html(group.name)} <span class="muted" style="font-weight:normal;margin-left:4px;">(${categoriesInGroup.length})</span>
                 <button type="button" class="btn btn-secondary btn-sm" data-add-category style="margin-left:8px;">+ category</button>
                 <button type="button" class="icon-btn" data-delete-group title="Delete group" style="border:none;background:none;cursor:pointer;">🗑</button>
                 ${totalHtml}
@@ -158,7 +158,7 @@
                 const row = document.createElement('div');
                 row.className = 'budget-row';
                 row.innerHTML = `
-                    <span>${c.name}
+                    <span>${BWEscape.html(c.name)}
                         <button type="button" class="icon-btn" data-delete-category title="Delete category" style="border:none;background:none;cursor:pointer;">🗑</button>
                     </span>
                     <span></span>
@@ -322,7 +322,7 @@
             `You are about to permanently delete "${category.name}".`;
         document.getElementById('delete-category-name-hint').textContent = category.name;
         deleteReassignSelect.innerHTML = '<option value="">— no category —</option>' +
-            allCategories.filter(c => c.id !== category.id).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            allCategories.filter(c => c.id !== category.id).map(c => `<option value="${c.id}">${BWEscape.html(c.name)}</option>`).join('');
         deleteConfirmInput.value = '';
         deleteConfirmBtn.disabled = true;
         deleteOverlay.hidden = false;

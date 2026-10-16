@@ -7,7 +7,7 @@ const mongoose = require('mongoose');
 // which group (if any) they're in.
 const accountGroupSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     sortOrder: { type: Number, default: 0 }
 }, { timestamps: true });
 

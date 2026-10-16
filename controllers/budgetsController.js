@@ -1,6 +1,8 @@
 const envelope = require('../services/budget/envelope');
 const categoryBudgetsDb = require('../services/database/categoryBudgets');
 
+const { checkInt, isObjectId } = require('../utils/validate');
+
 const MONTH_RE = /^\d{4}-\d{2}$/;
 
 function serializeSummary(summary) {
@@ -33,6 +35,9 @@ async function assign(req, res) {
     const { assignedCents } = req.body || {};
     if (!MONTH_RE.test(month)) return res.status(400).json({ error: 'month must be in YYYY-MM format' });
     if (assignedCents === undefined || assignedCents === null) return res.status(400).json({ error: 'assignedCents is required' });
+    const problem = checkInt('assignedCents', assignedCents);
+    if (problem) return res.status(400).json({ error: problem });
+    if (!isObjectId(categoryId)) return res.status(404).json({ error: 'Not found' });
 
     await categoryBudgetsDb.assign(categoryId, month, Number(assignedCents), req.session.userId);
     const summary = await envelope.summary(month, req.session.userId);

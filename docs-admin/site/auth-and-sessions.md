@@ -12,7 +12,7 @@ sidebar_position: 6
 
 # Auth and sessions
 
-Code: `controllers/authController.js`, `middleware/session.js`, `middleware/csrf.js`, `middleware/auth.js`, `middleware/rateLimit.js`, `config/ldapAuth.js`.
+Code: `controllers/authController.js`, `middleware/session.js`, `middleware/csrf.js`, `middleware/auth.js`, `middleware/rateLimit.js`, `middleware/loginThrottle.js`, `middleware/sessionGuard.js`, `config/ldapAuth.js`.
 
 ## Accounts
 
@@ -27,18 +27,55 @@ Code: `controllers/authController.js`, `middleware/session.js`, `middleware/csrf
 
 `POST /api/auth/login` loads the user with `+passwordHash`, compares with bcrypt (a missing hash, as for an LDAP-only user, is simply "invalid"), updates `lastLoginAt` and calls `establishSession()`, which copies `userId`, `email`, `displayName`, `isAdmin`, `authAt`, `themeColors`, `homeDashboard`, `businessMode` and `timezone` into the session. Those denormalized values let every page render without a database read; they are refreshed when preferences change.
 
-`POST /api/auth/login-ldap` ([LDAP](#ldap)) is the second path. Both are limited to 10 attempts per 15 minutes per IP.
+`POST /api/auth/login-ldap` ([LDAP](#ldap)) is the second path. Both are limited to 10 attempts per 15 minutes per IP, and both also pass the [per-account growing delay](#growing-delay-after-failed-sign-ins).
+
+## Growing delay after failed sign-ins
+
+`middleware/loginThrottle.js` counts wrong passwords per account name, to slow a guesser who spreads attempts over many addresses (the per-IP limiter can't see that). API: `check(scope, name)` before the password is looked at, `fail(scope, name)` on a wrong password, `succeed(scope, name)` on success or a completed reset. Scope is `local` (key: the email) or `ldap` (key: the username).
+
+| Wrong passwords in a row | Wait before the next try |
+|---|---|
+| 1 to 5 | none |
+| 6, 7, 8, 9, 10 | 30 s, 1, 2, 4, 8 minutes |
+| 11 or more | 15 minutes (the cap) |
+
+- **Keyed on what was typed**, whether or not the account exists, so the reply can't reveal which accounts exist.
+- A refused attempt during a delay returns `429` with `Retry-After` and "Too many failed sign-in attempts. Try again in …", **before** bcrypt runs, and does not extend the delay. The cap bounds how long anyone can be locked out by someone else typing their name.
+- Cleared by a successful login, a completed password reset (`resetPassword`), an admin setting a password (`resetUserPassword`), or an hour with no failures.
+- The first failure that starts a delay is logged at `warn` ("Sign-in delayed …"), not every refused attempt.
+- **In memory** (a `Map`, capped at 10,000 names, oldest dropped first, pruned by an unref'd timer): a restart clears it and several instances each keep their own, like the per-IP limiters. The password-change form for a signed-in user is not covered.
+- Adding a sign-in path? Call the same three functions and keep the same wording. The cross-app checklist is `SECURITY_CHECKLIST.md` at the repository root.
 
 ## Sessions
 
 - `express-session` with the **default `MemoryStore`**: sessions disappear on restart, are per process and aren't shared between instances, and the session cookie is the only thing the browser holds.
 - `rolling: true`, `maxAge` 12 hours, `httpOnly`, `sameSite: lax`, `secure: 'auto'` (secure whenever the request was HTTPS, directly or via `X-Forwarded-Proto`), `saveUninitialized: false`. The secret is `sessionSecret`.
-- `authAt` and `passwordChangedAt` are recorded, but nothing in this build ends older sessions after a password change; they simply age out.
+- `authAt` is the time the sign-in began. `middleware/sessionGuard.js` ends older sessions on demand (see [Ending sessions](#ending-sessions)). `passwordChangedAt` is still recorded on resets but the guard doesn't read it.
 - Logout destroys the session and clears `connect.sid`.
+
+## Ending sessions
+
+The in-memory store can't be searched by user, so sessions are ended by comparison instead of by deletion. `User.sessionsValidAfter` (a date, default null) is the cutoff; `sessionGuard` (mounted right after `sessionConfig` in `server.js`) loads it for a signed-in request and destroys the session, if `req.session.authAt` is older than the cutoff or the user no longer exists. A page request is redirected to `/auth/login`; `/api/*` gets `401 {"error": "Your session ended. Please sign in again."}`.
+
+`revokeSessions(userId, req?)` sets the cutoff to now. When `req` is that user's own session, `authAt` is set to now so the session survives (the "other devices" case); otherwise every session ends.
+
+| Trigger | Call | Keeps the caller's session |
+|---|---|---|
+| `POST /api/account/sign-out-everywhere` | `accountController.signOutEverywhere` | yes |
+| `POST /api/admin/users/:id/sign-out` | `adminController.signOutUser` | only for the admin's own account |
+| `PUT /api/admin/users/:id/password` | `resetUserPassword` | only for the admin's own account |
+| `PUT /api/admin/users/:id/admin` | `setAdmin` (the old admin flag lives in their sessions) | only for the admin's own account |
+| Password reset by email link | `authController.resetPassword` | n/a (not signed in) |
+| `DELETE /api/admin/users/:id` | none needed: the guard ends sessions of a missing user | n/a |
+
+- There is no self-service password change screen in Balanced, so there's no "change password, keep this device" path. A reset (email or admin) signs the person out everywhere.
+- The cutoff is cached for 5 seconds per user (`CACHE_MS`), and a revoke in the same process updates the cache at once. With several instances a revoke can take up to 5 seconds to reach the others. Cost: at most one small read per user per 5 seconds.
+- Sessions that began before this feature have an `authAt` but the cutoff is null/0, so they keep working until they age out.
+- Adding a new place that changes credentials or access? Call `revokeSessions`. The cross-app checklist is `SECURITY_CHECKLIST.md` at the repository root.
 
 ## CSRF
 
-`csrf-csrf` double-submit cookie `bwp.csrf` (httpOnly, `sameSite: lax`, secure on HTTPS). The token comes from `GET /api/auth/csrf-token` and must be sent in the `x-csrf-token` header on every non-GET `/api` request (`public/js/apiClient.js` does this and caches the token). The protection is mounted on the `/api` router only; the two TLS form posts and `POST /help` and `POST /demo/start` are outside it and rely on the `SameSite=Lax` cookie ([Security notes](security.md)).
+`csrf-csrf` double-submit cookie `bwp.csrf` (httpOnly, `sameSite: lax`, secure on HTTPS). The token comes from `GET /api/auth/csrf-token` and must be sent in the `x-csrf-token` header on every non-GET `/api` request (`public/js/apiClient.js` does this and caches the token). The protection is mounted on the `/api` router, and also on the four plain HTML form posts outside it: `POST /admin/settings/tls` (after multer has read the fields), `POST /admin/settings/tls/disable`, `POST /help` and `POST /demo/start`. Those forms carry the token in a hidden `_csrf` field, filled by `<%= csrfToken() %>` (a view local set in `server.js` that calls `generateCsrfToken`; call it only on pages that need it, because each call sets the cookie). `getCsrfTokenFromRequest` in `middleware/csrf.js` reads the header first, then `req.body._csrf`. On a multipart form the `_csrf` input must come before the file inputs. A failure on a page route renders "Your session expired or this page was open too long" (`403`); under `/api` it is `403` JSON. The token is deliberately not tied to the session id (anonymous visitors have no session). A new form post outside `/api` needs the hidden field and `doubleCsrfProtection` on its route.
 
 ## Password reset
 
@@ -46,7 +83,7 @@ Code: `controllers/authController.js`, `middleware/session.js`, `middleware/csrf
 
 ## LDAP
 
-`config/ldapAuth.js`: `resolveLdapConfig()` returns the MongoDB settings if an LDAP URL is saved there, otherwise the `LDAP_*` variables. A login does a service-account bind, a subtree search with the filter (`{{username}}` replaced by an escaped username), then a bind as the found DN with the typed password. Certificates are verified (`TLS_OPTIONS` in `config/ldapAuth.js`) unless `LDAP_TLS_INSECURE=true`. On first login a local `User` row is created with `authSource: 'ldap'`; later logins refresh email and display name unless that would collide with another account.
+`config/ldapAuth.js`: `resolveLdapConfig()` returns the MongoDB settings if an LDAP URL is saved there, otherwise the `LDAP_*` variables. A login does a service-account bind, a subtree search with the filter (`{{username}}` replaced by an escaped username), then a bind as the found DN with the typed password. Certificate checking is decided per connection by `ldapTlsState(config)` in `config/ldapAuth.js`: `LDAP_TLS_INSECURE=true|false` wins when set (`true` skips the check; the Admin > LDAP checkbox is then read-only), otherwise the saved `ldap.verifyCertificate` (checkbox "Verify the directory's certificate", default on) applies, so a change takes effect at the next login with no restart. A connection error that mentions a certificate returns `503` with a message pointing at the setting and is not counted as a failed password. On first login a local `User` row is created with `authSource: 'ldap'`; later logins refresh email and display name unless that would collide with another account.
 
 ## API keys
 

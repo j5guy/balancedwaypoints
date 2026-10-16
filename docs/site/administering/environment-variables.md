@@ -25,8 +25,9 @@ Set these as `environment:` entries on the `app` service in `docker-compose.yml`
 | `ADMIN_EMAIL` | empty | Email that is made an administrator when it signs up; with `ADMIN_PASSWORD`, an admin with this email is created at start-up. |
 | `ADMIN_PASSWORD` | empty | Password for that bootstrap account. Both must be set. |
 | `LDAP_ENABLED` | `false` | `true` to enable LDAP. Admin > LDAP overrides these once saved. |
+| `ALLOW_PRIVATE_OUTBOUND` | `false` | `true` lets bank-sync (SimpleFIN) addresses point at a private-network host. Leave it off unless you run your own bridge on your network. |
 | `DISABLE_SIGNUP` | `false` | `true` closes `/auth/signup` once the first account exists (create others with `createUser.js` or LDAP). |
-| `LDAP_TLS_INSECURE` | `false` | `true` skips certificate checks for `ldaps://` (self-signed directories only). |
+| `LDAP_TLS_INSECURE` | unset | `true` skips certificate checks for `ldaps://` and `false` forces them, in both cases overriding the **Verify the directory's certificate** checkbox on Admin > LDAP. Unset: the checkbox decides (verified by default). |
 | `LDAP_URL`, `LDAP_BIND_DN`, `LDAP_BIND_PASSWORD`, `LDAP_SEARCH_BASE`, `LDAP_SEARCH_FILTER` | empty | LDAP connection settings. The filter needs `{{username}}`. |
 
 ## Database

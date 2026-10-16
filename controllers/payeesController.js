@@ -19,12 +19,23 @@ async function list(req, res) {
     const items = await payees.list(ctx.ownerId);
     res.json({ payees: items.map(serialize) });
 }
+const { LIMITS, firstProblem, checkText } = require('../utils/validate');
+
+// Payee fields are stored encrypted, so the schema can't cap them; cap them here.
+const payeeProblem = (b) => firstProblem(
+    checkText('Name', (b || {}).name, { max: LIMITS.name }),
+    checkText('Address', (b || {}).address, { max: LIMITS.text }),
+    checkText('Phone', (b || {}).phone, { max: LIMITS.name }),
+    checkText('Account number', (b || {}).accountNumber, { max: LIMITS.name })
+);
 
 async function create(req, res) {
     const ctx = await resolveActingOwner(req, res, { write: true });
     if (!ctx) return;
     const name = String((req.body || {}).name || '').trim();
     if (!name) return res.status(400).json({ error: 'name is required' });
+    const badInput = payeeProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
     const { transferAccount, defaultCategory, address, phone, accountNumber } = req.body || {};
 
     try {
@@ -48,6 +59,8 @@ async function update(req, res) {
     const ctx = await resolveActingOwner(req, res, { write: true });
     if (!ctx) return;
     const { name, transferAccount, defaultCategory, address, phone, accountNumber } = req.body || {};
+    const badInput = payeeProblem(req.body);
+    if (badInput) return res.status(400).json({ error: badInput });
     const data = {};
     if (name !== undefined) data.name = String(name).trim();
     if (transferAccount !== undefined) data.transferAccount = transferAccount || null;

@@ -65,10 +65,10 @@
             : '';
         const partners = findLinkedPartners(account);
         const linkNote = partners.length
-            ? `<div class="muted" style="font-size:0.8rem;">🔗 ${partners.map(p => p.name).join(', ')} — equity ${window.BWMoney.formatCents(account.balanceCents + partners.reduce((sum, p) => sum + p.balanceCents, 0))}</div>`
+            ? `<div class="muted" style="font-size:0.8rem;">🔗 ${partners.map(p => BWEscape.html(p.name)).join(', ')} — equity ${window.BWMoney.formatCents(account.balanceCents + partners.reduce((sum, p) => sum + p.balanceCents, 0))}</div>`
             : '';
         tr.innerHTML = `
-            <td><a href="/accounts/${account.id}" class="link-plain">${account.name}${account.closed ? ' (closed)' : ''}</a>${syncBadge}${linkNote}</td>
+            <td><a href="/accounts/${account.id}" class="link-plain">${BWEscape.html(account.name)}${account.closed ? ' (closed)' : ''}</a>${syncBadge}${linkNote}</td>
             <td style="text-transform:capitalize;">${account.type}</td>
             <td class="money ${balanceClass}">${window.BWMoney.formatCents(account.balanceCents)}</td>
             <td>${account.onBudget ? 'Yes' : 'No'}</td>
@@ -102,7 +102,7 @@
         const isReal = group.id !== 'ungrouped';
         tr.innerHTML = `
             <td colspan="5" style="cursor:pointer;background:var(--bg-hover);font-weight:600;">
-                <span data-toggle>${collapsed ? '▸' : '▾'}</span> ${group.name} <span class="muted">(${count})</span>
+                <span data-toggle>${collapsed ? '▸' : '▾'}</span> ${BWEscape.html(group.name)} <span class="muted">(${count})</span>
                 ${isReal ? `
                     <button type="button" class="icon-btn" data-rename-group title="Rename group" style="border:none;background:none;cursor:pointer;float:right;">✎</button>
                     <button type="button" class="icon-btn" data-delete-group title="Delete group" style="border:none;background:none;cursor:pointer;float:right;">🗑</button>
@@ -274,7 +274,7 @@
             const select = document.getElementById('acct-group');
             const current = select.value;
             select.innerHTML = '<option value="">— no group —</option>' +
-                accountGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+                accountGroups.map(g => `<option value="${g.id}">${BWEscape.html(g.name)}</option>`).join('');
             select.value = current;
         } catch (err) {
             showError(err);
@@ -310,8 +310,8 @@
                 const balanceClass = a.balanceCents < 0 ? 'money-negative' : 'money-positive';
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><a href="/accounts/${a.id}" class="link-plain">${a.name}</a></td>
-                    <td>${a.ownerName}</td>
+                    <td><a href="/accounts/${a.id}" class="link-plain">${BWEscape.html(a.name)}</a></td>
+                    <td>${BWEscape.html(a.ownerName)}</td>
                     <td style="text-transform:capitalize;">${a.role === 'readwrite' ? 'Read-write' : 'Read-only'}</td>
                     <td class="money ${balanceClass}">${window.BWMoney.formatCents(a.balanceCents)}</td>
                     <td></td>
@@ -340,7 +340,7 @@
         container.innerHTML = others.map(a => `
             <label class="checkbox-row" style="font-weight:normal;">
                 <input type="checkbox" class="linked-account-checkbox" value="${a.id}" ${checked.has(a.id) ? 'checked' : ''}>
-                ${a.name}
+                ${BWEscape.html(a.name)}
             </label>
         `).join('');
     }
@@ -565,7 +565,7 @@
         const tr = document.createElement('tr');
         const person = share.sharedWith ? (share.sharedWith.displayName || share.sharedWith.email) : 'Unknown';
         tr.innerHTML = `
-            <td>${person}</td>
+            <td>${BWEscape.html(person)}</td>
             <td>
                 <select data-permission>
                     <option value="readonly"${share.permission === 'readonly' ? ' selected' : ''}>Read-only</option>

@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 // broken out per service in the Business reports.
 const projectSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     // Hidden from the pickers but kept on existing transactions, like
     // Category.archived.
     archived: { type: Boolean, default: false }

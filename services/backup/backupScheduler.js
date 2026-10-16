@@ -30,7 +30,7 @@ function buildCronExpression({ frequency, time, dayOfWeek }) {
 
 async function reloadSite() {
     if (siteTask) {
-        siteTask.stop();
+        siteTask.destroy();
         siteTask = null;
     }
 
@@ -51,7 +51,7 @@ function stopUser(userId) {
     const key = String(userId);
     const existing = userTasks.get(key);
     if (existing) {
-        existing.stop();
+        existing.destroy();
         userTasks.delete(key);
     }
 }

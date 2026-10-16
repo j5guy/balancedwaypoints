@@ -20,6 +20,7 @@ Open **Admin > LDAP**.
 | **Bind password** | That account's password. Stored encrypted. Leave blank later to keep the saved one. |
 | **Search base** | Where to look, e.g. `OU=Users,DC=example,DC=com` |
 | **Search filter** | Must contain `{{username}}`, e.g. `(sAMAccountName={{username}})` for Active Directory or `(uid={{username}})` for OpenLDAP |
+| **Verify the directory's certificate (ldaps://)** | On by default. Untick it only for a directory with a self-signed certificate you can't install on this server. Takes effect on the next login. Only matters for `ldaps://` addresses |
 
 Click **Save**. **Test connection** checks that the server is reachable and the service account's bind works (it doesn't test a particular user's login); you can test before saving. **Disable & clear** removes the saved configuration.
 
@@ -42,10 +43,11 @@ Things to know:
 - Admin rights are granted in **Admin > Users**, never by the directory.
 
 :::warning Certificate checking
-Certificates of `ldaps://` servers are verified. For a directory with a self-signed certificate you can't install, set `LDAP_TLS_INSECURE: "true"`. See [Security notes](../help/faq.md#is-balanced-secure).
+Certificates of `ldaps://` servers are **verified** unless you untick **Verify the directory's certificate (ldaps://)** on **Admin > LDAP** (or set `LDAP_TLS_INSECURE: "true"` in the compose file; when that variable is set it overrides the checkbox, which then shows greyed out with a note). Leave verification on if you can: with it off, anyone on the network path could impersonate your directory and read the passwords people type. The better fix is a certificate that validates, or installing your private authority on the server. See [Security notes](../help/faq.md#is-balanced-secure).
 :::
 
 ## Troubleshooting
 
 - **The LDAP admin page won't load after copying a database from another server.** The stored bind password was encrypted with a different session secret. Run `node scripts/clearLdapBindPassword.js` ([Command-line tools](command-line-tools.md)) and enter the password again.
+- **"The directory's certificate couldn't be verified".** The server rejected the `ldaps://` certificate (self-signed, expired, or an authority this server doesn't trust). Log in with your email, then fix the certificate, or untick **Verify the directory's certificate (ldaps://)** on Admin > LDAP.
 - **"Invalid username or password".** Check the search base and filter. Test with the service account in an LDAP browser first.

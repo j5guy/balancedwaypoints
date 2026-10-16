@@ -63,8 +63,8 @@
                 <option value="addTag">Add tag</option>
                 ${businessEnabled ? '<option value="setProject">Set project to</option>' : ''}
             </select>
-            <select class="action-value-category">${categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
-            <select class="action-value-project" hidden>${projects.filter(p => !p.archived || p.id === value).map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
+            <select class="action-value-category">${categories.map(c => `<option value="${c.id}">${BWEscape.html(c.name)}</option>`).join('')}</select>
+            <select class="action-value-project" hidden>${projects.filter(p => !p.archived || p.id === value).map(p => `<option value="${p.id}">${BWEscape.html(p.name)}</option>`).join('')}</select>
             <input type="text" class="action-value-text" placeholder="value" hidden>
             <button type="button" class="btn btn-danger btn-sm" data-remove>&times;</button>
         `;
@@ -174,9 +174,9 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>${rule.priority}</td>
-            <td>${rule.name}</td>
-            <td class="wrap">${describeConditions(rule.conditions)}</td>
-            <td class="wrap">${describeActions(rule.actions)}</td>
+            <td>${BWEscape.html(rule.name)}</td>
+            <td class="wrap">${BWEscape.html(describeConditions(rule.conditions))}</td>
+            <td class="wrap">${BWEscape.html(describeActions(rule.actions))}</td>
             <td><input type="checkbox" data-active-toggle ${rule.active ? 'checked' : ''}></td>
             <td class="row-actions">
                 <button type="button" class="btn btn-secondary btn-sm" data-run title="Preview what this rule alone would change on the account chosen under Run rules now">Run</button>

@@ -39,7 +39,16 @@ jobs:
           fi
 
       - name: Install NPM Packages
-        run: "npm install"
+        run: "npm ci"
+        working-directory: ${{ env.WEB_DIR }}
+
+      # A failing check stops the run here, before the stylesheet is built or the service is touched.
+      - name: Lint
+        run: "npm run lint"
+        working-directory: ${{ env.WEB_DIR }}
+
+      - name: Run tests (sign-in and admin guards, account sharing, license gate, sessions)
+        run: "npm test"
         working-directory: ${{ env.WEB_DIR }}
 
       - name: Compile CSS

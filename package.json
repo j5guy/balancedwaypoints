@@ -1,6 +1,6 @@
 {
   "name": "balancedwaypoints",
-  "version": "1.3.7",
+  "version": "1.3.8",
   "description": "Balanced Waypoints — envelope budgeting, schedules, rules, and payees for your household finances",
   "main": "server.js",
   "dependencies": {
@@ -28,7 +28,10 @@
     "winston-syslog": "^2.7.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.55.0"
+    "@playwright/test": "^1.55.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0"
   },
   "scripts": {
     "start": "node server.js",
@@ -36,6 +39,8 @@
     "watch-css": "sass public/scss/main.scss public/css/main.css --watch",
     "create-user": "node scripts/createUser.js",
     "videos": "node videos/record.js",
-    "screenshots": "node screenshots/capture.js"
+    "screenshots": "node screenshots/capture.js",
+    "test": "node scripts/runTests.js",
+    "lint": "eslint ."
   }
 }

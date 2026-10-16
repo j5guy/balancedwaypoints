@@ -1,3 +1,11 @@
+v1.3.8
+------
+Added: tests and linting. `npm test` runs 34 checks of the sign-in and admin guards, account sharing (owner, read-only, read-write, stranger), the license gate and Business add-on, session ending and the sign-in delay; `npm run lint` runs ESLint. The test and master workflows run both after `npm ci` and stop before restarting the service if either fails. See the Testing and tooling admin page.
+
+Fixed (security): the .gitea deploy workflows ran the service as root. It now runs as its own unprivileged account (named after the service) with the program files owned by root and read-only to it, only its own write folders (logs and the like) owned by it, and systemd restrictions (NoNewPrivileges, PrivateTmp, ProtectSystem=full, ProtectHome). The service file is rewritten on every deploy, so the next deploy replaces an old root one. The workflows also install with `npm ci`. If the app writes anywhere else on that host, give the service account that folder.
+
+Changed: reproducible builds. A package-lock.json is now committed and the Docker image installs with `npm ci`, so every build gets exactly the same dependency versions. After changing package.json, run `npm install` and commit the updated lockfile, or the image build fails.
+
 v1.3.7
 ------
 New: Admin > LDAP has a "Verify the directory's certificate (ldaps://)" checkbox (settings.ldap.verifyCertificate, default on), so a directory with a

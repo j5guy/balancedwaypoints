@@ -60,14 +60,14 @@ This is a review of the code, not a penetration test. Gaps are listed so you can
 
 ## OWASP Top 10 (2021) coverage
 
-A review of what this build does for each category, including what it doesn't. Statuses are from reading the code; there are no automated security tests.
+A review of what this build does for each category, including what it doesn't. Statuses are from reading the code; the automated tests cover the sign-in and admin guards, account sharing, the license gate and session ending (see Testing and tooling), not the rest.
 
 | # | Category | What is in place | Gaps |
 |---|---|---|---|
 | A01 | Broken access control | Every data lookup filters by `owner`; shared accounts go through `resolveAccountAccess` (owner / readwrite / readonly, else 404); `requireAuth` / `requireAdmin` / `requireBusiness` guards; CSRF double-submit on all of `/api` | a new non-API POST route must add the CSRF check by hand; each handler must remember to call its access check (no central policy layer) |
 | A02 | Cryptographic failures | bcrypt (12 rounds); AES-256-GCM per-user keys for notes, payee and customer details and secrets; reset tokens random 256-bit, stored as SHA-256; cookies `HttpOnly`, `Secure` over HTTPS | Keys derive from one install secret; plain HTTP is the default until TLS or a proxy is set up |
 | A03 | Injection | No SQL (MongoDB through Mongoose, which casts values); `middleware/rejectOperators.js` refuses `$`-operator and prototype-pollution keys in bodies and queries; regex input escaped; no shell or `child_process` use; all user text inserted into HTML goes through `BWEscape.html` (browser) or `escapeHtml` (email); EJS `<%= %>` escapes; CSP is nonce-based with no inline script; CSV exports neutralize formulas | Multipart fields (parsed by multer inside a route) are not covered by `rejectOperators` |
-| A04 | Insecure design | Per-IP rate limits, growing delay per account, session revocation, server-side input limits, share roles | No MFA; no automated tests of business rules or access control |
+| A04 | Insecure design | Per-IP rate limits, growing delay per account, session revocation, server-side input limits, share roles | No MFA; automated tests cover access control (guards, sharing) but not business rules |
 | A05 | Security misconfiguration | Helmet plus a nonce CSP; non-root container; unique secrets generated at first start; errors don't leak internals (`friendlyError`, generic 500) | HTTP by default; `TRUST_PROXY` unset trusts every `X-Forwarded-For` hop; demo mode is a separate switch to keep off in production |
 | A06 | Vulnerable and outdated components | `npm audit` reported 0 vulnerabilities on 2026-10-15 after the 1.3.5 updates; the committed `package-lock.json` is what the Docker build installs; Express 5, Mongoose 9, bcrypt 6, Helmet 8; no third-party scripts | Audits are manual: re-run `npm audit` before each release (new advisories appear all the time); `multer` was not flagged by the audit |
 | A07 | Identification and authentication failures | Throttle and rate limits, 8 to 128 character passwords, new session id at every sign-in, per-user session revocation and a 12-hour idle timeout, LDAP certificates verified | No MFA; no breached-password check; no self-service password change screen |

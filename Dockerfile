@@ -12,7 +12,7 @@ COPY package.json package-lock.json ./
 # docker-entrypoint.sh, see below) — kept, unlike build-essential/python3.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential python3 gosu \
-    && npm install --omit=dev \
+    && npm ci --omit=dev \
     && apt-get purge -y --auto-remove build-essential python3 \
     && rm -rf /var/lib/apt/lists/*
 

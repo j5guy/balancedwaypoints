@@ -1,6 +1,6 @@
 ---
 title: Testing and tooling
-summary: "What testing exists (very little), how to check changes locally, and the video and screenshot tools."
+summary: "The automated tests and lint, how to check changes locally, and the video and screenshot tools."
 space: administration
 path: balanced-testing-and-tooling
 parent: balanced-waypoints-admin
@@ -14,11 +14,22 @@ sidebar_position: 20
 
 ## Automated tests
 
-There is **no automated test suite** in this repository: no unit, integration or end-to-end tests, and no test runner script. `@playwright/test` is installed as a dev dependency only to drive the video and screenshot tools below. The `test` branch pipeline (`.gitea/workflows/test.yml`) deploys to a test server; it is a manual smoke-test environment, not a test run.
+`npm test` runs a small suite (`test/`, Node's built-in test runner, no database or server needed) and `npm run lint` runs ESLint (`eslint.config.js`: real mistakes only, not style; warnings don't fail). Both run in the `test` and `master` workflows right after `npm ci`, before the stylesheet is built or the service restarts. ESLint 10 needs Node 20.19 or newer. `@playwright/test` is still only for the video and screenshot tools below; there are no browser or end-to-end tests.
+
+What the tests cover (34 checks):
+
+- **Sign-in and admin guards** (`auth.test.js`): a signed-out visitor is sent to sign in (pages) or gets 401 (API); only `isAdmin` users pass the admin guards; a report API key opens only what it should, and malformed headers are refused.
+- **Account sharing** (`sharing.test.js`): the owner, a read-only share, a read-write share and a stranger, for one account and for managing another owner's data; strangers get 404 and read-only users cannot write.
+- **License gate and Business add-on** (`license.test.js`): pages redirect to `/license` and the API answers 402 without an active license, the activation paths stay open, add-ons need an active license, admin keys include every add-on, and Business mode needs both the add-on and the person's own switch.
+- **Sessions and sign-in delay** (`sessions.test.js`): sessions older than the cutoff are ended, revoking keeps the caller's own session, deleted accounts are ended, and the growing delay after wrong passwords.
+
+`test/helpers.js` has `fakeRes()`, `run(middleware, req)` and `stub(t, object, name, fn)` (replaces a database call for one test). Add a `*.test.js` file and `npm test` picks it up. When you add a role, a permission or a guard, add its case in the same change.
 
 Practical checks while developing:
 
 ```bash
+npm test                         # the suite
+npm run lint                     # ESLint
 node --check path/to/file.js     # syntax check one file
 npm run build-css                # does the Sass still compile?
 npm start                        # needs MongoDB and sessionSecret (see below)

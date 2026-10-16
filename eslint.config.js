@@ -23,6 +23,12 @@ module.exports = [
         }
     },
     {
+        // The recording and screenshot scripts run Node, but hand functions to Playwright (page.evaluate and
+        // friends) that execute inside the browser page, so window and document are legitimate names there.
+        files: ['videos/**/*.js', 'screenshots/**/*.js'],
+        languageOptions: { globals: { ...globals.node, ...globals.browser } }
+    },
+    {
         // Browser scripts served from public/ are ignored above; these are server-side only.
         files: ['test/**/*.js'],
         languageOptions: { globals: { ...globals.node } }

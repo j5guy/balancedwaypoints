@@ -31,6 +31,11 @@ jobs:
       - name: Clone or Pull Latest Code
         run: |
           if [ -d "${{ env.WEB_DIR }}/.git" ]; then
+            # package-lock.json used to be generated here by `npm install` and left untracked; once it is
+            # committed, the pull aborts ("untracked working tree files would be overwritten"). Remove it
+            # while it is untracked so the pull can bring in the committed copy.
+            git -C "${{ env.WEB_DIR }}" ls-files --error-unmatch package-lock.json >/dev/null 2>&1 \
+              || rm -f "${{ env.WEB_DIR }}/package-lock.json"
             git -C "${{ env.WEB_DIR }}" reset --hard HEAD
             git -C "${{ env.WEB_DIR }}" pull
           else

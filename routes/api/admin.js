@@ -7,7 +7,8 @@ const backupUpload = require('../../config/backupUpload');
 router.use(requireApiAdmin);
 
 router.get('/users', adminController.listUsers);
-router.put('/users/:id', adminController.updateUser);
+router.post('/users', adminController.createUser);
+router.put('/users/:id',adminController.updateUser);
 router.put('/users/:id/admin', adminController.setAdmin);
 router.put('/users/:id/password', adminController.resetUserPassword);
 router.post('/users/:id/reset-link', adminController.createResetLink);

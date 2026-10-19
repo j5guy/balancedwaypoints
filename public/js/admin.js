@@ -154,9 +154,66 @@
         }
     });
 
+    // ── Add user modal ────────────────────────────────────────────
+    const addBtn = document.getElementById('add-user-btn');
+    const addOverlay = document.getElementById('add-user-overlay');
+    const addErrorBox = document.getElementById('add-user-error');
+    const addFields = {
+        email: document.getElementById('add-user-email'),
+        displayName: document.getElementById('add-user-display-name'),
+        password: document.getElementById('add-user-password'),
+        confirm: document.getElementById('add-user-password-confirm'),
+        isAdmin: document.getElementById('add-user-admin')
+    };
+
+    function closeAddModal() {
+        addOverlay.hidden = true;
+    }
+
+    addBtn.addEventListener('click', () => {
+        addErrorBox.hidden = true;
+        addFields.email.value = '';
+        addFields.displayName.value = '';
+        addFields.password.value = '';
+        addFields.confirm.value = '';
+        addFields.isAdmin.checked = false;
+        addOverlay.hidden = false;
+        addFields.email.focus();
+    });
+    document.getElementById('cancel-add-user-btn').addEventListener('click', closeAddModal);
+    addOverlay.addEventListener('click', (e) => {
+        if (e.target === addOverlay) closeAddModal();
+    });
+
+    document.getElementById('save-add-user-btn').addEventListener('click', async () => {
+        addErrorBox.hidden = true;
+        const fail = (msg) => {
+            addErrorBox.textContent = msg;
+            addErrorBox.hidden = false;
+        };
+        if (addFields.password.value.length < 8) return fail('Password must be at least 8 characters');
+        if (addFields.password.value !== addFields.confirm.value) return fail("Passwords don't match");
+        try {
+            await window.BWApi.apiFetch('/api/admin/users', {
+                method: 'POST',
+                body: {
+                    email: addFields.email.value.trim(),
+                    displayName: addFields.displayName.value.trim(),
+                    password: addFields.password.value,
+                    isAdmin: addFields.isAdmin.checked
+                }
+            });
+            closeAddModal();
+            await load();
+        } catch (err) {
+            fail(err.message || 'Something went wrong');
+        }
+    });
+
     async function load() {
         try {
-            const { users } = await window.BWApi.apiFetch('/api/admin/users');
+            const { users, canCreate } = await window.BWApi.apiFetch('/api/admin/users');
+            addBtn.hidden = !canCreate;
             tbody.innerHTML = '';
             users.forEach(u => tbody.appendChild(row(u)));
         } catch (err) {

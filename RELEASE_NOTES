@@ -1,3 +1,12 @@
+v1.4.0
+------
+New: admins can add a local account from Admin > Users ("Add user"): email, optional display name, password (entered twice) and an Administrator
+checkbox. POST /api/admin/users (adminController.createUser) validates like sign-up (email, 8-128 character password, display name length,
+duplicate email -> 409), hashes with bcrypt, sets notifyEmail to the login email and sends no email. It works while public sign-up is off
+(SIGNUP_DISABLED). While LDAP sign-in is enabled it refuses (400) and the button is hidden: GET /api/admin/users now returns canCreate
+(false when LDAP is enabled) alongside users.
+Upgrade: nothing to do. Try adding a user with LDAP off, then confirm the button is gone with LDAP on.
+
 v1.3.8
 ------
 Added: tests and linting. `npm test` runs 34 checks of the sign-in and admin guards, account sharing (owner, read-only, read-write, stranger), the license gate and Business add-on, session ending and the sign-in delay; `npm run lint` runs ESLint. The test and master workflows run both after `npm ci` and stop before restarting the service if either fails. See the Testing and tooling admin page.

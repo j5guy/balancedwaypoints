@@ -3,6 +3,7 @@
 <main class="page page-admin-users">
     <div class="page-header">
         <h1>Users</h1>
+        <button type="button" class="btn btn-primary" id="add-user-btn" hidden>Add user</button>
     </div>
     <div id="users-error" class="form-error" hidden></div>
     <div class="table-wrap">
@@ -14,6 +15,37 @@
         </table>
     </div>
 </main>
+
+<div class="modal-overlay" id="add-user-overlay" hidden>
+    <div class="modal-card">
+        <h3>Add user</h3>
+        <p class="form-error" id="add-user-error" hidden></p>
+        <div class="form-group">
+            <label for="add-user-email">Email</label>
+            <input type="email" id="add-user-email" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label for="add-user-display-name">Display name <span class="form-hint">(optional)</span></label>
+            <input type="text" id="add-user-display-name" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label for="add-user-password">Password</label>
+            <input type="password" id="add-user-password" minlength="8" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+            <label for="add-user-password-confirm">Confirm password</label>
+            <input type="password" id="add-user-password-confirm" minlength="8" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" id="add-user-admin"> Administrator</label>
+        </div>
+        <p class="form-hint">They aren't notified — pass the password on yourself. They can change it from My Account after signing in.</p>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="save-add-user-btn">Create</button>
+            <button type="button" class="btn btn-secondary" id="cancel-add-user-btn">Cancel</button>
+        </div>
+    </div>
+</div>
 
 <div class="modal-overlay" id="edit-user-overlay" hidden>
     <div class="modal-card">

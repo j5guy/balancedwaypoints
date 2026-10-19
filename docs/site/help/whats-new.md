@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.4.0
+
+- Administrators can add users from **Admin > Users** with the new **Add user** button (not shown while LDAP sign-in is on). It works even when public sign-up is off. See [Manage users](../administering/manage-users.md#add-a-user).
+
 ## v1.3.7
 
 - **Verify the directory's certificate (ldaps://)** is now a checkbox on **Admin > LDAP**, so you no longer need an environment variable to turn the check off for a self-signed directory. It takes effect at the next login. A login that fails on the certificate now says so. See [LDAP sign-in](../administering/ldap-sign-in.md).

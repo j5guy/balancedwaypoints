@@ -1,6 +1,6 @@
 ---
 title: Manage users
-summary: List users, grant admin, edit details, set a password, generate a reset link and delete a user.
+summary: List users, add a user, grant admin, edit details, set a password, generate a reset link and delete a user.
 order: 136
 ---
 
@@ -38,6 +38,12 @@ Their personal backup **files** on disk are left alone (so you can still restore
 There is no undo. Download or back up first if there's any doubt. See [Backup and restore](backup-and-restore.md).
 :::
 
-## Creating users
+## Add a user
 
-New people sign up themselves at `/auth/signup`, or can be created with `node scripts/createUser.js` ([Command-line tools](command-line-tools.md)). With [LDAP](ldap-sign-in.md), accounts are created at first login.
+Click **Add user** at the top of the page. Enter an **Email**, an optional **Display name**, a **Password** (8 to 128 characters, entered twice) and tick **Administrator** if they should be one, then click **Create**. This works even when public sign-up is turned off. The person isn't notified, so pass the password on yourself; they can change it from My Account after signing in.
+
+The button isn't shown while [LDAP sign-in](ldap-sign-in.md) is enabled, because accounts are created automatically at first login.
+
+## Other ways to create users
+
+People can also sign up themselves at `/auth/signup` (unless it's turned off), or be created with `node scripts/createUser.js` ([Command-line tools](command-line-tools.md)).

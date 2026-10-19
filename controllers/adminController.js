@@ -46,9 +46,45 @@ function serializeUser(user) {
     };
 }
 
+async function ldapIsEnabled() {
+    const cfg = await resolveLdapConfig().catch(() => null);
+    return !!(cfg && cfg.enabled);
+}
+
 async function listUsers(req, res) {
     const users = await usersDb.list();
-    res.json({ users: users.map(serializeUser) });
+    // canCreate tells the Users page whether to offer "Add user" (not while LDAP is the sign-in source).
+    res.json({ users: users.map(serializeUser), canCreate: !(await ldapIsEnabled()) });
+}
+
+// Lets an admin add a local account directly (e.g. when sign-up is turned off). Not offered while LDAP
+// sign-in is enabled — accounts are provisioned from the directory at first login instead.
+async function createUser(req, res) {
+    if (await ldapIsEnabled()) {
+        return res.status(400).json({ error: 'LDAP sign-in is enabled — accounts are created automatically when people first sign in' });
+    }
+    const email = String((req.body || {}).email || '').toLowerCase().trim();
+    const password = String((req.body || {}).password || '');
+    const displayName = String((req.body || {}).displayName || '').trim() || email.split('@')[0];
+    const isAdmin = !!(req.body || {}).isAdmin;
+
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+    const problem = firstProblem(
+        checkEmail(email),
+        checkPassword(password),
+        checkText('Display name', displayName, { max: LIMITS.displayName })
+    );
+    if (problem) return res.status(400).json({ error: problem });
+
+    if (await usersDb.findByEmail(email)) return res.status(409).json({ error: 'An account with that email already exists' });
+
+    const user = await usersDb.create({
+        email, displayName, isAdmin,
+        passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
+        notifyEmail: email
+    });
+    logger.info(`Account created for ${email}${isAdmin ? ' (admin)' : ''} by ${req.session.email}`);
+    res.status(201).json(serializeUser(user));
 }
 
 // Only email/displayName — the two profile fields also user-editable by
@@ -610,7 +646,7 @@ function disableTls(req, res) {
 }
 
 module.exports = {
-    listUsers, updateUser, setAdmin, signOutUser, removeUser, resetUserPassword, createResetLink,
+    listUsers, createUser, updateUser, setAdmin, signOutUser, removeUser, resetUserPassword, createResetLink,
     getLdapSettings, updateLdapSettings, resetLdapSettings, testLdapSettings,
     getMailSettings, updateMailSettings, clearMailSettings, testMailSettings,
     getBackupSettings, updateBackupSettings, checkBackupDestination,

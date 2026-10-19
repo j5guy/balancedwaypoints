@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.4.0',
+        highlights: [
+            'Administrators can now add users themselves from Admin > Users'
+        ],
+        notes: [
+            {
+                title: 'Add user',
+                text: 'Admin > Users has an "Add user" button (when the server isn\'t using LDAP sign-in). Enter an email, a password twice, and optionally a display name and whether they are an administrator. This works even if public sign-up is turned off. The person isn\'t emailed, so pass the password on yourself; they can change it from My Account.'
+            }
+        ]
+    },
+    {
         version: 'v1.3.7',
         highlights: [
             'Turn the ldaps:// certificate check off from the Admin > LDAP page',

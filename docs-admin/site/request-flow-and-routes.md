@@ -46,6 +46,7 @@ sidebar_position: 4
 | `POST /admin/settings/tls`, `POST /admin/settings/tls/disable` | `requireAdmin` | Multipart and plain form posts with a hidden `_csrf` field, checked by `doubleCsrfProtection` (after multer for the upload); see [Auth and sessions](auth-and-sessions.md#csrf). |
 | `GET /license`, `GET /license/checkout` | none (exempt from the license gate) | |
 | `GET /help`, `POST /help` | none | POST forwards a ticket to the support service. |
+| `GET /help/comment`, `POST /help/comment` | none | POST forwards a comment (`controllers/commentController.js`) to the support service's `POST /api/comments`. Same honeypot, CSRF field and in-memory limit (5 per 15 minutes per IP) as the ticket form. |
 | `GET /demo`, `POST /demo/start` | demo mode only | |
 | `GET /metrics` | token if set | `404` when disabled in settings. |
 

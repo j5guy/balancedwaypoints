@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.0',
+        highlights: [
+            'Leave a comment from the Help page: feedback that goes to the team without opening a ticket'
+        ]
+    },
+    {
         version: 'v1.4.0',
         highlights: [
             'Administrators can now add users themselves from Admin > Users'

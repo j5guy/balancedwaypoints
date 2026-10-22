@@ -17,9 +17,10 @@ Balanced runs as one container plus a MongoDB container, described by a single `
 
 ## Install
 
+1. Create a folder, such as `balancedwaypoints`, and save the compose file below into it as `docker-compose.yml`.
+2. From that folder, start Balanced and watch its log:
+
 ```bash
-mkdir balancedwaypoints && cd balancedwaypoints
-curl -O https://raw.githubusercontent.com/j5guy/balancedwaypoints/master/dist-example/docker-compose.yml
 docker compose up -d && docker compose logs app
 ```
 
@@ -27,7 +28,7 @@ The logs print `Balanced Waypoints server running at http://localhost:5570`. Ope
 
 Every setting is an `environment:` entry in that file. Edit it and run `docker compose up -d` again to apply a change.
 
-::: details Show the docker-compose file
+::: details The docker-compose.yml file to save
 ```yaml
 services:
   app:

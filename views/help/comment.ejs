@@ -1,0 +1,41 @@
+<%- include('../components/head', { title: 'Leave a comment' }) %>
+<%- include('../components/nav') %>
+
+<main class="page page-auth">
+    <div class="auth-card">
+        <h1>Leave a comment</h1>
+
+        <% if (sent) { %>
+            <div class="form-success">Thanks — your comment has been sent.</div>
+            <a href="/help/comment" class="btn btn-secondary btn-block">Send another</a>
+        <% } else { %>
+            <p class="form-hint" style="margin-bottom: 18px;">
+                Tell us what's working, what isn't, or what you'd like to see. We read every comment, but we don't reply to them.
+                Need an answer? <a href="/help">Send a help ticket</a> instead.
+            </p>
+
+            <% if (error) { %><div class="form-error"><%= error %></div><% } %>
+
+            <form action="/help/comment" method="POST" class="form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                <div class="form-group">
+                    <label for="message">Your comment *</label>
+                    <textarea id="message" name="message" rows="7" required maxlength="5000"><%= values.message || '' %></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="name">Your name</label>
+                    <input type="text" id="name" name="name" value="<%= values.name || '' %>" autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" value="<%= values.email || '' %>" autocomplete="email">
+                    <span class="form-hint">Optional. Only if you're happy for us to contact you about your comment.</span>
+                </div>
+                <div hidden aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+                <button type="submit" class="btn btn-primary btn-block">Send comment</button>
+            </form>
+        <% } %>
+    </div>
+</main>
+
+<%- include('../components/footer') %>

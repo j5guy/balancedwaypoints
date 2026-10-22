@@ -17,6 +17,15 @@ You'll see "Thanks — your ticket has been sent" with a ticket number and a lin
 
 You can send up to 5 tickets every 15 minutes from one address. If the server can't reach our support system (for example it has no internet access) you'll see "We couldn't send your ticket right now. Please email support@allthewaypoints.com instead."
 
+## Leave a comment
+
+For feedback that isn't a request for help, click **Help** and then **Leave a comment** (or go to `/help/comment`). Write your
+comment, and add your name and email if you like; both are optional. Click **Send comment**. A comment doesn't open a ticket and
+we don't reply to it, but the team reads it. If you need an answer, send a ticket instead.
+
+It is sent the same way a ticket is (your comment, the app version and that it's a self-hosted install), with the same limit of 5
+every 15 minutes from one address.
+
 ## By email
 
 Write to **support@allthewaypoints.com**.

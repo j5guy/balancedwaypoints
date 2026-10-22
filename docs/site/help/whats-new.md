@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.0
+
+- You can leave a comment from the **Help** page. It goes to the team without opening a ticket. See [Contact support](contact-support.md#leave-a-comment).
+
 ## v1.4.0
 
 - Administrators can add users from **Admin > Users** with the new **Add user** button (not shown while LDAP sign-in is on). It works even when public sign-up is off. See [Manage users](../administering/manage-users.md#add-a-user).

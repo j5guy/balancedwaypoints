@@ -3,6 +3,7 @@
         Balanced Waypoints
         <span class="muted">v<%= locals.buildInfo ? buildInfo.version : '' %><%= (locals.buildInfo && buildInfo.commit) ? ' (' + buildInfo.commit + ')' : '' %></span>
         <a href="/whats-new" class="footer-pill">What's new</a>
+        <a href="https://support.allthewaypoints.com/docs/balanced-waypoints/overview" class="footer-pill" target="_blank" rel="noopener noreferrer">Docs</a>
         <% if (locals.updateStatus && updateStatus.updateAvailable) { %>
         <a href="#" class="update-available-link" id="update-available-link">Update Available! (v<%= updateStatus.latestVersion %>)</a>
         <% } %>

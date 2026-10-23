@@ -1,0 +1,3 @@
+# Balanced Waypoints is a private app: nothing in it is meant to be indexed.
+User-agent: *
+Disallow: /

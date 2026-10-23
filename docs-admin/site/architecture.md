@@ -16,7 +16,7 @@ sidebar_position: 3
 
 | Layer | Choice |
 |---|---|
-| Runtime | Node.js 20 (Docker image `node:20-bookworm-slim`) |
+| Runtime | Node.js 24 (Docker image `node:24-bookworm-slim`) |
 | Web framework | Express 5, server-side rendering with EJS |
 | Database | MongoDB (bundled `mongo:7` in the sample compose file) through Mongoose 9 |
 | Sessions | `express-session` with the **default in-memory store** (12-hour rolling cookie) |

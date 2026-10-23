@@ -14,7 +14,7 @@ sidebar_position: 14
 
 ## The image (`Dockerfile`)
 
-- Base `node:20-bookworm-slim` (Debian, so bcrypt's prebuilt native binary works). `npm install --omit=dev` runs with `build-essential` and `python3` as a compile fallback, purged in the same layer; `gosu` stays.
+- Base `node:24-bookworm-slim` (Debian, so bcrypt's prebuilt native binary works). `npm install --omit=dev` runs with `build-essential` and `python3` as a compile fallback, purged in the same layer; `gosu` stays.
 - `COPY . .`, then `npx sass public/scss/main.scss public/css/main.css --style=compressed --no-source-map`.
 - An unprivileged `app` user owns `logs`, `public/uploads`, `backups`, `.secrets`, `.secrets/tls`.
 - **No session secret is baked in**: `docker-entrypoint.sh` generates one on first start into `.secrets/session-secret`.

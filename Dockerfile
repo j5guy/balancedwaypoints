@@ -1,6 +1,6 @@
 # Debian-based (not alpine) so bcrypt's prebuilt native binary works without
 # compiling from source, on the platforms it has one for (notably amd64).
-FROM node:20-bookworm-slim
+FROM node:24-bookworm-slim
 
 WORKDIR /app
 

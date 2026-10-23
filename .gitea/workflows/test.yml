@@ -37,6 +37,21 @@ jobs:
             mkdir -p "${{ env.WEB_DIR }}"
             git clone -b test "${{ env.REPO_URL }}" "${{ env.WEB_DIR }}"
           fi
+          # Stop an accidental `git add -A && git commit` on this server from committing runtime state
+          # (.secrets/, .env, backups/) — see .githooks/pre-commit.
+          chmod +x "${{ env.WEB_DIR }}"/.githooks/* 2>/dev/null || true
+          git -C "${{ env.WEB_DIR }}" config core.hooksPath .githooks
+
+      # Runtime state must never be tracked; a bad commit stops here before anything is built or pushed.
+      - name: Guard against committed secrets
+        run: |
+          bad=$(git ls-files | grep -E '^(\.secrets/|\.env$|backups/)' || true)
+          if [ -n "$bad" ]; then
+            echo "Tracked files that must never be committed:" >&2
+            echo "$bad" >&2
+            exit 1
+          fi
+        working-directory: ${{ env.WEB_DIR }}
 
       - name: Install NPM Packages
         run: "npm ci"

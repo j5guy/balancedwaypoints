@@ -46,6 +46,8 @@ Both mount `/app/.data` (`DATA_HOST_DIR`, volume `appdata-data`) so Admin > Sett
 
 Both deploy workflows run directly on a server (a systemd service), so the same code is deployed two ways: as a plain Node service for the live site, and as the Docker image for self-hosters. The image isn't deployed by `test.yml`.
 
+Runtime state is never committed. `.secrets/`, `.env` and `backups/` are in `.gitignore`, so `git add -A` on a server skips them. `.githooks/pre-commit` refuses a commit that stages them anyway (`git add -f`), and both deploy workflows turn the hook on (`git config core.hooksPath .githooks`) after every pull. A `Guard against committed secrets` step then fails the run if any of those paths is tracked, before anything is built. To turn the hook on in a local clone, run `git config core.hooksPath .githooks`.
+
 ## Cutting a release
 
 1. Bump `version` in `package.json` (the footer, update check and release tags read it).

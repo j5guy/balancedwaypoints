@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuses commits that include runtime state or credentials. The deploy workflows turn this hook on in the
+# server checkouts (git config core.hooksPath .githooks), so an accidental `git add -A && git commit` there
+# is stopped before it can be pushed. To turn it on in your own clone: git config core.hooksPath .githooks
+blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(\.secrets/|\.env$|\.env\.[^/]+$|backups/|public/css/.*\.map$)' | grep -v '^\.env\.example$')
+if [ -n "$blocked" ]; then
+    echo "Commit refused: these files are runtime state or credentials and must never be committed:" >&2
+    echo "$blocked" | sed 's/^/  /' >&2
+    echo "Unstage them with: git reset HEAD -- <file>   (they are listed in .gitignore, so 'git add -A' skips them; only 'git add -f' forces them in)" >&2
+    exit 1
+fi
+exit 0

@@ -14,3 +14,6 @@ public/css/main.css.map
 *.log
 public/uploads/*
 !public/uploads/.gitkeep
+
+# Runtime state written by the running app (session secret, admin password, settings). Never commit it.
+.secrets/

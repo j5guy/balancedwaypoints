@@ -552,6 +552,7 @@ async function postOccurrence(req, res) {
     const postDate = postTo === 'today' ? new Date() : postTo === 'scheduled' ? resolvedDate(override, occDate) : new Date(customDate);
 
     let txn;
+    try {
     if (schedule.transferAccount) {
         const { outgoing } = await transactionsDb.createTransfer({
             owner: access.ownerId,
@@ -597,6 +598,11 @@ async function postOccurrence(req, res) {
             scheduleOccurrenceDate: occDate,
             autopay: !!schedule.autopay
         });
+    }
+    } catch (err) {
+        // Unique index on schedule + occurrence + account: already posted.
+        if (err.code === 11000) return res.status(409).json({ error: 'This occurrence has already been posted' });
+        throw err;
     }
     await advanceNextDatePastPosted(schedule);
 

@@ -31,7 +31,9 @@ jobs:
           work="$(mktemp -d)"
           git clone --depth 1 --branch test "${{ env.REPO_URL }}" "$work/repo"
           curl -fsSL "${{ vars.DOCS_TEST_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
-          DOCS_URL="${{ vars.DOCS_TEST_URL }}" DOCS_TOKEN="${{ secrets.DOCS_TEST_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+          # curl trusts the system certificate store but Node does not unless told to; the test docs host's certificate is
+          # only verifiable through it.
+          NODE_USE_SYSTEM_CA=1 DOCS_URL="${{ vars.DOCS_TEST_URL }}" DOCS_TOKEN="${{ secrets.DOCS_TEST_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
             node "$work/docs-sync.js" "$work/repo/docs/site" --space "${{ env.DOCS_SPACE }}" --prune
           rm -rf "$work"
 
@@ -40,6 +42,6 @@ jobs:
           work="$(mktemp -d)"
           git clone --depth 1 --branch test "${{ env.REPO_URL }}" "$work/repo"
           curl -fsSL "${{ vars.DOCS_TEST_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
-          DOCS_URL="${{ vars.DOCS_TEST_URL }}" DOCS_TOKEN="${{ secrets.ADMIN_DOCS_TEST_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+          NODE_USE_SYSTEM_CA=1 DOCS_URL="${{ vars.DOCS_TEST_URL }}" DOCS_TOKEN="${{ secrets.ADMIN_DOCS_TEST_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
             node "$work/docs-sync.js" "$work/repo/docs-admin/site" --space "${{ env.DOCS_ADMIN_SPACE }}" --prune
           rm -rf "$work"

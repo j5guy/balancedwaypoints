@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.7
+
+- A reconciled transaction can no longer have its amount or date changed, be moved to another account, or be deleted until you unreconcile it (click its 🔒). That keeps the next reconcile in step with your statement. Notes, payee and category can still be edited. See [Reconcile an account](../register/reconcile.md#unreconcile).
+
 ## v1.5.6
 
 - Reconciling is safer: clicking **Finish** twice, or unreconciling the same transaction from two tabs, can no longer apply it twice. If the account was just reconciled elsewhere you see a message asking you to reload. See [Reconcile an account](../register/reconcile.md).

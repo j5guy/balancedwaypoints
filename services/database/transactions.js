@@ -201,6 +201,9 @@ const createTransfer = async ({ owner, fromAccount, toAccount, date, amountCents
     return { outgoing: decorate(outgoing), incoming: decorate(incoming) };
 };
 
+// True if either leg of the transfer is reconciled (editing or deleting the pair would shift both accounts).
+const transferHasReconciledLeg = async (transferId, ownerId) => !!(await Transaction.exists({ transferId, owner: ownerId, cleared: 'reconciled' }));
+
 const removeTransferPair = async (transferId, ownerId) => Transaction.deleteMany({ transferId, owner: ownerId }).exec();
 
 // Keeps both legs of a transfer in sync on edit — date/amountCents/notes are
@@ -310,5 +313,5 @@ const sumForCategoryMonth = async (categoryId, month, ownerId) => {
 module.exports = {
     list, findById, findByIdRaw, findByImportedIds, existsForAccount, create, update, remove,
     createTransfer, updateTransferPair, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
-    markReconciled, revertReconciled, unreconcile
+    markReconciled, revertReconciled, transferHasReconciledLeg, unreconcile
 };

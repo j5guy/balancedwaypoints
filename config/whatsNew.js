@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.7',
+        highlights: [
+            'Reconciled transactions are now protected: unreconcile one before changing its amount or date or deleting it'
+        ]
+    },
+    {
         version: 'v1.5.6',
         highlights: [
             'Reconciling and unreconciling can no longer be applied twice by a double-click or a second open tab'

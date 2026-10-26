@@ -192,6 +192,7 @@ async function convertToTransfer(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
     if (existing.transferId) return res.status(400).json({ error: 'This is already a transfer' });
+    if (existing.cleared === 'reconciled') return res.status(400).json({ error: RECONCILED_LOCKED });
     if (existing.splits && existing.splits.length) {
         return res.status(400).json({ error: "Split transactions can't be converted to a transfer — remove the splits first" });
     }
@@ -227,6 +228,20 @@ async function convertToTransfer(req, res) {
         notes: existing.notes
     });
     res.status(201).json({ outgoing: serialize(outgoing), incoming: serialize(incoming) });
+}
+
+// The account's reconcile checkpoint (lastReconciledBalanceCents) already includes every reconciled
+// transaction's amount, so changing a reconciled row's amount or date, moving it to another account or
+// deleting it would leave the checkpoint wrong and the next Reconcile session unable to match the statement.
+// Those changes are refused until the row is unreconciled (which backs its amount out of the checkpoint).
+// Category, payee, tags, notes, project and splits (which always add up to the same amount) stay editable.
+const RECONCILED_LOCKED = 'This transaction is reconciled. Unreconcile it first (click its lock) before changing its amount or date, moving it to another account or deleting it.';
+const sameDay = (a, b) => new Date(a).toISOString().slice(0, 10) === new Date(b).toISOString().slice(0, 10);
+function changesReconciledFields(existing, { account, date, amountCents }, { absoluteAmount = false } = {}) {
+    const abs = (n) => (absoluteAmount ? Math.abs(n) : n);
+    return (amountCents !== undefined && abs(Number(amountCents)) !== abs(existing.amountCents))
+        || (date !== undefined && !sameDay(date, existing.date))
+        || (account !== undefined && String(account) !== String(existing.account));
 }
 
 async function update(req, res) {
@@ -267,6 +282,10 @@ async function update(req, res) {
         if (existing.cleared === 'reconciled' && cleared !== undefined && cleared !== 'reconciled') {
             return res.status(400).json({ error: 'Use the unreconcile action to change a reconciled transaction\'s cleared status' });
         }
+        if (changesReconciledFields(existing, { date, amountCents }, { absoluteAmount: true })
+            && (existing.cleared === 'reconciled' || await transactions.transferHasReconciledLeg(existing.transferId, access.ownerId))) {
+            return res.status(400).json({ error: RECONCILED_LOCKED });
+        }
         if (date !== undefined || amountCents !== undefined || notes !== undefined) {
             const legs = await transactions.updateTransferPair(existing.transferId, access.ownerId, {
                 date, amountCents: amountCents !== undefined ? Number(amountCents) : undefined, notes
@@ -292,6 +311,10 @@ async function update(req, res) {
     // backs this amount out of the account's checkpoint.
     if (existing.cleared === 'reconciled' && cleared !== undefined && cleared !== 'reconciled') {
         return res.status(400).json({ error: 'Use the unreconcile action to change a reconciled transaction\'s cleared status' });
+    }
+
+    if (existing.cleared === 'reconciled' && changesReconciledFields(existing, { account, date, amountCents })) {
+        return res.status(400).json({ error: RECONCILED_LOCKED });
     }
 
     // Moving a transaction to a different account requires write access to
@@ -354,6 +377,9 @@ async function remove(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
 
+    if (existing.cleared === 'reconciled' || (existing.transferId && await transactions.transferHasReconciledLeg(existing.transferId, access.ownerId))) {
+        return res.status(400).json({ error: RECONCILED_LOCKED });
+    }
     if (existing.transferId) {
         await transactions.removeTransferPair(existing.transferId, access.ownerId);
     } else {

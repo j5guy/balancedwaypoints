@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.4
+
+- Mail server addresses (**My Account > Mail Server** and **Admin > Mail Server**) must now point at a public host. A mail server on your own network is refused unless an administrator sets `ALLOW_PRIVATE_OUTBOUND=true` (see [Environment variables](../administering/environment-variables.md)). A server set with `SMTP_HOST` is not affected.
+
 ## v1.5.3
 
 - Backup destinations must now be the backups folder or a folder inside it, and **Keep this many backups** is limited to 100. If you saved a destination elsewhere, it is ignored and the default folder is used until you change it. See [Backup and restore](../administering/backup-and-restore.md#destination).

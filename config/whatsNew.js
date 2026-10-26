@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.4',
+        highlights: [
+            'Mail server addresses must now be public hosts; a server on your own network needs the administrator to allow it'
+        ]
+    },
+    {
         version: 'v1.5.3',
         highlights: [
             'Backups can now only be saved inside the backups folder, and "Keep this many backups" is limited to 100'

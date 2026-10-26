@@ -40,4 +40,5 @@ Use **My Account > Email notifications > Send test weekly summary**. It reports 
 ## Troubleshooting
 
 - **No emails arrive.** Check there is a mail server (site or personal), that the notification address is set and that your provider allows SMTP logins (Gmail needs an app password). The container's log (`docker compose logs app`) shows send failures.
+- **Test says the address "points to a private or internal network".** Mail server hosts saved in Balanced (Admin > Mail Server or a person's own) must resolve to public addresses. For a relay on your network, set `ALLOW_PRIVATE_OUTBOUND=true` or configure it with `SMTP_HOST` (environment servers aren't checked).
 - **Test says the connection failed.** Verify host, port and the TLS setting: ports 465 usually need TLS on, 587 usually off.

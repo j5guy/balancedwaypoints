@@ -32,16 +32,13 @@ function isPrivateAddress(ip) {
     return v6 === '::' || v6 === '::1' || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith('ff');
 }
 
-async function assertPublicHttpsUrl(raw) {
-    let url;
-    try {
-        url = new URL(String(raw));
-    } catch (err) {
-        throw new UnsafeUrlError('That is not a valid address');
-    }
-    if (url.protocol !== 'https:') throw new UnsafeUrlError('The address must start with https://');
-    if (process.env.ALLOW_PRIVATE_OUTBOUND === 'true') return url;
-    const host = url.hostname.replace(/^\[|\]$/g, '');
+// Resolves a bare host name or IP (no scheme) and refuses it if any address is private. Returns the first
+// address so a caller that connects itself (SMTP) can connect to exactly what was checked instead of
+// resolving again; `address` is null when ALLOW_PRIVATE_OUTBOUND=true skips the check.
+async function assertPublicHost(rawHost) {
+    if (process.env.ALLOW_PRIVATE_OUTBOUND === 'true') return { address: null };
+    const host = String(rawHost || '').trim().replace(/^\[|\]$/g, '');
+    if (!host) throw new UnsafeUrlError('A host is required');
     let addresses;
     try {
         addresses = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true });
@@ -51,7 +48,19 @@ async function assertPublicHttpsUrl(raw) {
     if (!addresses.length || addresses.some((a) => isPrivateAddress(a.address))) {
         throw new UnsafeUrlError('That address points to a private or internal network, which isn\'t allowed');
     }
+    return { address: addresses[0].address };
+}
+
+async function assertPublicHttpsUrl(raw) {
+    let url;
+    try {
+        url = new URL(String(raw));
+    } catch (err) {
+        throw new UnsafeUrlError('That is not a valid address');
+    }
+    if (url.protocol !== 'https:') throw new UnsafeUrlError('The address must start with https://');
+    await assertPublicHost(url.hostname);
     return url;
 }
 
-module.exports = { assertPublicHttpsUrl, isPrivateAddress, UnsafeUrlError };
+module.exports = { assertPublicHttpsUrl, assertPublicHost, isPrivateAddress, UnsafeUrlError };

@@ -18,6 +18,8 @@ const exportTransports = require('../services/logging/exportTransports');
 const pushgatewayService = require('../services/metrics/pushgateway');
 const userData = require('../services/database/userData');
 const systemMailer = require('../services/mail/systemMailer');
+const { checkMailHost } = require('../services/mail/safeTransport');
+const { UnsafeUrlError } = require('../utils/safeUrl');
 const passwordResetsDb = require('../services/database/passwordResets');
 const { webFQDN, webPort } = require('../config/config');
 const appUrl = require('../services/settings/appUrl');
@@ -204,6 +206,17 @@ function parseMailInput(body) {
     return { host, port, secure, user, from, pass };
 }
 
+// Refuses a mail server on a private or internal network (SSRF); see services/mail/safeTransport.js.
+async function mailHostProblem(host) {
+    try {
+        await checkMailHost(host);
+        return null;
+    } catch (err) {
+        if (err instanceof UnsafeUrlError) return err.message;
+        throw err;
+    }
+}
+
 // Never echoes the stored password back — only whether one exists. `managedBy`
 // is 'env' when environment variables are in charge and the page is read-only.
 async function serializeMail() {
@@ -226,6 +239,8 @@ async function updateMailSettings(req, res) {
     if (current && current.source === 'env') return res.status(400).json({ error: 'The mail server is set by environment variables on this install and can\'t be changed here' });
     const parsed = parseMailInput(req.body);
     if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const unsafe = await mailHostProblem(parsed.host);
+    if (unsafe) return res.status(400).json({ error: unsafe });
     await settingsDb.setMailSettings(parsed);
     res.json(await serializeMail());
 }
@@ -247,6 +262,8 @@ async function testMailSettings(req, res) {
     if (hasBody) {
         const parsed = parseMailInput(req.body);
         if (parsed.error) return res.status(400).json({ error: parsed.error });
+        const unsafe = await mailHostProblem(parsed.host);
+        if (unsafe) return res.status(400).json({ error: unsafe });
         if (!parsed.pass) {
             const existing = await systemMailer.resolve();
             if (existing) parsed.pass = existing.pass;

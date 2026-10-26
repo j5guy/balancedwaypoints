@@ -89,4 +89,4 @@ Yes: set `DISABLE_SIGNUP: "true"` in the compose file. Only the first account ca
 Yes (64-bit OS; Pi 4 needs MongoDB 4.4.18). See [Raspberry Pi](../administering/raspberry-pi.md).
 
 ### Where do I report a bug or ask for a feature?
-Through the **Help** page ([Contact support](contact-support.md)) or the project's GitHub issues.
+Send a ticket from the **Help** page. Tickets go to our support system, Answered. See [Contact support](contact-support.md). You can also email support@allthewaypoints.com.

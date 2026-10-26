@@ -30,6 +30,7 @@ What the tests cover:
 - **Budget math** (`envelope.test.js`, real database): Ready to Assign and category balances month by month with income, a split, on- and off-budget transfers and the UTC-midnight month boundary; the on-budget total always equals Ready to Assign plus the category balances; another owner's data never leaks in.
 - **Auto-enter** (`scheduler.test.js`, real database): concurrent runs post each occurrence once, catch-up, an occurrence posted by hand or skipped is not posted, transfer schedules leave complete pairs, and two processes posting the same transfer leave one pair and no orphan.
 - **Reconcile** (`reconcile.test.js`, real database): finishing a session, double and concurrent submits, unreconcile (once, and two at a time), and edit and delete of reconciled rows, all judged by `lastReconciledBalanceCents`.
+- **Index check** (`scheduledIndexCheck.test.js`, real database): duplicate scheduled rows stop the unique occurrence index and raise an admin notice with the count and the script to run; it clears once the duplicates are gone; the same occurrence on two accounts is not a duplicate.
 
 Tests marked "real database" use `mongodb-memory-server` (a dev dependency; `test/dbHelpers.js` starts a throwaway MongoDB per test file and registers an owner key). The first run downloads a `mongod` binary, so the machine running the tests needs internet access once, or set `MONGOMS_SYSTEM_BINARY` to an installed `mongod`. They take longer than the others.
 

@@ -50,7 +50,7 @@ Everything in `server.js`, top to bottom:
 5. Body parsers (`urlencoded`, `json` with a 2 MB limit), `method-override`, `cookie-parser`, then `rejectOperators` (refuses `$` and prototype-pollution keys in the body and query), then `limitStrings` (no single string over 20,000 characters).
 6. Morgan "combined" access log into Winston.
 7. The session, then the session guard (`middleware/sessionGuard.js`), which ends sessions older than the account's `sessionsValidAfter`.
-8. A locals middleware: app name, build info, update status, admin flag, theme colors, effective timezone, demo flags. It also wraps `res.render` so the one-time demo credentials are cleared only when a page actually renders.
+8. A locals middleware: app name, build info, update status, admin flag, theme colors, effective timezone, demo flags, and `startupIssues` (admins only; see `services/health/startupIssues.js`, shown as a banner by `views/components/nav.ejs`). It also wraps `res.render` so the one-time demo credentials are cleared only when a page actually renders.
 9. **`accessGate`** (`middleware/accessGate.js` → `middleware/license.js`): redirects to `/license` (or answers 402 for `/api`) when no active license exists. Only `/license`, `/api/license` and `/api/auth/csrf-token` are exempt.
 10. `attachBusiness`: sets `businessAvailable` and `businessEnabled` for views and routes.
 11. Routers (see [Request flow and routes](request-flow-and-routes.md)): `/license`, `/` pages, `/auth`, `/admin`, `/help`, `/demo` (demo mode only), `/api`.

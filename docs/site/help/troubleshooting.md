@@ -90,6 +90,8 @@ order: 141
 
 **A backup failed.** The message on **Admin > Backups > Recent runs** says why (usually the destination isn't mounted or isn't writable). Use **Check location**.
 
+**A red "Needs attention" banner about duplicate scheduled transactions (administrators only).** Your data has a schedule occurrence posted more than once, so the safeguard against it can't switch on. Run `docker compose exec app node scripts/dedupeScheduledTransactions.js` (it only lists what it would remove), check the list, run it again with `--apply`, then restart. See [Command-line tools](../administering/command-line-tools.md).
+
 **TLS upload fails.** The certificate and key must be a matching PEM pair, each under 64 KB.
 
 ## Still stuck?

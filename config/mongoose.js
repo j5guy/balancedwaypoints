@@ -1,6 +1,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const buildMongoUri = require('./mongoUri');
+const { checkScheduledTransactionIndex } = require('../services/health/scheduledIndexCheck');
 
 // Run the schema validators (name lengths, whole-number cents, enums) on update queries too, not only on save(): most
 // of this app writes through findOneAndUpdate, which skips them by default.
@@ -60,6 +61,10 @@ const mongooseConnect = async () => {
     } catch (err) {
         console.error(`⚠️  Legacy dashboard widgets repair failed: ${err.message}`);
     }
+
+    // Builds the unique index that stops a schedule occurrence being posted twice. If the database already holds
+    // duplicates it can't be built; the app still starts, and admins are shown what to run (a banner, plus the log).
+    await checkScheduledTransactionIndex();
 };
 
 module.exports = mongooseConnect;

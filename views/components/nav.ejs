@@ -44,6 +44,11 @@
         <button type="button" id="theme-toggle" class="theme-toggle" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">🌙</button>
     </div>
 </nav>
+<% if (locals.startupIssues && startupIssues.length) { %>
+    <% startupIssues.forEach(function (issue) { %>
+        <div class="form-error startup-issue-banner" role="alert"><strong>Needs attention (administrators only):</strong> <%= issue.message %></div>
+    <% }) %>
+<% } %>
 <% if (locals.demoCredentials) { %>
     <div class="form-success demo-credentials-banner">
         <strong>Your demo login</strong> — save this if you want to come back later today:<br>

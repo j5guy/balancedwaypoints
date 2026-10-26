@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.12',
+        highlights: [
+            'Administrators are now warned if duplicate scheduled transactions are blocking the protection against posting a schedule twice'
+        ],
+        notes: [
+            {
+                title: 'Duplicate scheduled transactions',
+                text: 'The protection added in v1.5.2 against posting the same schedule twice cannot switch on if your data already contains duplicates. When that happens, administrators now see a banner at the top of every page naming the fix: run the dedupe script (a dry run first, then with --apply) and restart. The banner is also written to the server log. Nothing is deleted automatically.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.10',
         highlights: [
             'Posting a scheduled transaction "today" in the evening no longer dates it tomorrow'

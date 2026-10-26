@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.13',
+        highlights: [
+            'The Budget page loads faster, especially with many categories or a long history'
+        ],
+        notes: [
+            {
+                title: 'Faster Budget page',
+                text: 'The Budget page, assigning money and copying last month\'s budget now gather every category\'s activity in one pass instead of one query per category, so they respond noticeably faster with many categories or years of transactions. The numbers are the same. The first start after updating adds a database index, which can take a moment on a large register.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.12',
         highlights: [
             'Administrators are now warned if duplicate scheduled transactions are blocking the protection against posting a schedule twice'

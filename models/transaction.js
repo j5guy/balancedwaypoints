@@ -72,6 +72,8 @@ transactionSchema.index({ owner: 1, account: 1, date: -1 });
 transactionSchema.index({ owner: 1, account: 1, sortOrder: -1 });
 transactionSchema.index({ owner: 1, importedId: 1 }, { sparse: true });
 transactionSchema.index({ owner: 1, category: 1, date: 1 });
+// Budget activity for split lines (services/budget/envelope.js activityByCategory, category reports).
+transactionSchema.index({ owner: 1, 'splits.category': 1, date: 1 });
 transactionSchema.index({ owner: 1, schedule: 1, scheduleOccurrenceDate: 1 }, { sparse: true });
 // A schedule occurrence can post at most one row per account (a transfer or
 // autopay posts one row on each of two DIFFERENT accounts, hence `account` in

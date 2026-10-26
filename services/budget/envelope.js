@@ -41,25 +41,37 @@ async function onBudgetAccountBalanceThroughMonth(month, ownerId) {
     return startingTotal + (agg ? agg.total : 0);
 }
 
-async function activityForCategoryThroughMonth(categoryId, month, ownerId, { exact = false } = {}) {
+// Activity for every category in one pass: { through } is everything dated before the end of `month`, { exact } is
+// just that month. A transaction counts toward its own category, and each split line toward its line's category
+// (a split transaction has no category of its own). One aggregation with two branches replaces the two-per-
+// category round trips this used to make, which scanned the owner's whole history each time. Returns
+// Map(categoryId string -> { through, exact }).
+async function activityByCategory(month, ownerId) {
     const end = monthEndExclusive(month);
-    const dateFilter = exact
-        ? { $gte: new Date(`${month}-01T00:00:00.000Z`), $lt: end }
-        : { $lt: end };
-    const catId = new mongoose.Types.ObjectId(categoryId);
-    const ownerObjectId = new mongoose.Types.ObjectId(ownerId);
-
-    const [direct] = await Transaction.aggregate([
-        { $match: { owner: ownerObjectId, category: catId, date: dateFilter } },
-        { $group: { _id: null, total: { $sum: '$amountCents' } } }
+    const monthStart = new Date(`${month}-01T00:00:00.000Z`);
+    const inMonth = (amount) => ({ $sum: { $cond: [{ $gte: ['$date', monthStart] }, amount, 0] } });
+    const [facets] = await Transaction.aggregate([
+        { $match: { owner: new mongoose.Types.ObjectId(ownerId), date: { $lt: end } } },
+        { $facet: {
+            direct: [
+                { $match: { category: { $ne: null } } },
+                { $group: { _id: '$category', through: { $sum: '$amountCents' }, exact: inMonth('$amountCents') } }
+            ],
+            splits: [
+                { $unwind: '$splits' },
+                { $group: { _id: '$splits.category', through: { $sum: '$splits.amountCents' }, exact: inMonth('$splits.amountCents') } }
+            ]
+        } }
     ]);
-    const [splitAgg] = await Transaction.aggregate([
-        { $match: { owner: ownerObjectId, 'splits.category': catId, date: dateFilter } },
-        { $unwind: '$splits' },
-        { $match: { 'splits.category': catId } },
-        { $group: { _id: null, total: { $sum: '$splits.amountCents' } } }
-    ]);
-    return (direct ? direct.total : 0) + (splitAgg ? splitAgg.total : 0);
+    const byCategory = new Map();
+    for (const row of [...facets.direct, ...facets.splits]) {
+        const key = String(row._id);
+        const entry = byCategory.get(key) || { through: 0, exact: 0 };
+        entry.through += row.through;
+        entry.exact += row.exact;
+        byCategory.set(key, entry);
+    }
+    return byCategory;
 }
 
 // Full summary for the budget page: per-category assigned/activity for the
@@ -83,24 +95,23 @@ async function summary(month, ownerId) {
         if (row.month === month) assignedThisMonthByCategory.set(key, row.assignedCents);
     });
 
-    const categoryResults = await Promise.all(budgetable.map(async (category) => {
+    const activity = await activityByCategory(month, ownerId);
+    const activityOf = (category) => activity.get(String(category._id)) || { through: 0, exact: 0 };
+
+    const categoryResults = budgetable.map((category) => {
         const key = String(category._id);
-        const assignedThroughMonth = assignedThroughMonthByCategory.get(key) || 0;
-        const assignedThisMonth = assignedThisMonthByCategory.get(key) || 0;
-        const activityThroughMonth = await activityForCategoryThroughMonth(category._id, month, ownerId);
-        const activityThisMonth = await activityForCategoryThroughMonth(category._id, month, ownerId, { exact: true });
         return {
             category,
-            assignedCents: assignedThisMonth,
-            activityCents: activityThisMonth,
-            balanceCents: assignedThroughMonth + activityThroughMonth
+            assignedCents: assignedThisMonthByCategory.get(key) || 0,
+            activityCents: activityOf(category).exact,
+            balanceCents: (assignedThroughMonthByCategory.get(key) || 0) + activityOf(category).through
         };
-    }));
+    });
 
-    const incomeCategoryResults = await Promise.all(incomeCategoriesList.map(async (category) => ({
+    const incomeCategoryResults = incomeCategoriesList.map((category) => ({
         category,
-        activityCents: await activityForCategoryThroughMonth(category._id, month, ownerId, { exact: true })
-    })));
+        activityCents: activityOf(category).exact
+    }));
 
     const totalCategoryBalance = categoryResults.reduce((sum, c) => sum + c.balanceCents, 0);
     const onBudgetBalance = await onBudgetAccountBalanceThroughMonth(month, ownerId);
@@ -115,4 +126,4 @@ async function summary(month, ownerId) {
     };
 }
 
-module.exports = { summary, monthEndExclusive, onBudgetAccountBalanceThroughMonth, activityForCategoryThroughMonth };
+module.exports = { summary, monthEndExclusive, onBudgetAccountBalanceThroughMonth, activityByCategory };

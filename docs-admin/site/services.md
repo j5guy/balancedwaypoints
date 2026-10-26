@@ -30,7 +30,7 @@ Notable behavior in `transactions.js`: `SORTS` (newest, oldest, manual), `manual
 
 ## `services/budget/envelope.js`
 
-`summary(month, ownerId)` returns Ready to Assign and per-category `assigned`, `activity` and `balance`. All figures are "as of the end of the month": balance = assigned through the month + activity through the month; Ready to Assign = on-budget account balances through the month − the sum of category balances. Income categories only get activity. Nothing is stored.
+`summary(month, ownerId)` returns Ready to Assign and per-category `assigned`, `activity` and `balance`. All figures are "as of the end of the month": balance = assigned through the month + activity through the month; Ready to Assign = on-budget account balances through the month − the sum of category balances. Income categories only get activity. Nothing is stored. Activity for every category comes from one aggregation, `activityByCategory(month, ownerId)`: `$match` on owner and `date` before the end of the month, then a `$facet` with a direct branch (group by `category`) and an unwound-splits branch (group by `splits.category`), each summing the whole history and the viewed month (`$cond` on `date >= month start`); the results are merged per category in JS. It is backed by the `{ owner, category, date }` and `{ owner, splits.category, date }` indexes. `categoryBudgets.copyMonth` writes with one `bulkWrite`.
 
 ## `services/schedules/`
 

@@ -134,3 +134,19 @@ test("another owner's data never leaks into the figures", async () => {
     assert.equal(jan.onBudgetBalanceCents, 308500);
     assert.equal(jan.readyToAssignCents, 295000);
 });
+
+test('copying a month creates the target rows, overwrites existing ones and leaves other months alone', async () => {
+    const { owner } = await seed();
+    const categoryBudgetsDb = require('../services/database/categoryBudgets');
+    const groceries = await Category.findOne({ owner, name: 'Groceries' });
+    await CategoryBudget.create({ owner, category: groceries._id, month: '2026-03', assignedCents: 1 });   // gets overwritten
+
+    const copied = await categoryBudgetsDb.copyMonth('2026-01', '2026-03', owner);
+
+    assert.equal(copied, 3);
+    const march = await CategoryBudget.find({ owner, month: '2026-03' });
+    assert.equal(march.length, 3);
+    assert.equal(march.find((r) => String(r.category) === String(groceries._id)).assignedCents, 20000);
+    assert.equal(await CategoryBudget.countDocuments({ owner, month: '2026-01' }), 3);
+    assert.equal(await CategoryBudget.countDocuments({ owner, month: '2026-02' }), 1);
+});

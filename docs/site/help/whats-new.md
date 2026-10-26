@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.13
+
+- The **Budget** page, assigning money and **Copy last month** are faster, especially with many categories or years of history. Nothing else changes. The first start after updating adds a database index, which can take a moment on a large register.
+
 ## v1.5.12
 
 - Administrators see a banner when duplicate scheduled transactions stop the protection against posting a schedule twice from switching on, with the command that fixes it. See [Troubleshooting](troubleshooting.md#server-and-data).

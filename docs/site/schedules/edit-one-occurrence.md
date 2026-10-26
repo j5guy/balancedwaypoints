@@ -16,7 +16,7 @@ Sometimes one month is different: the electric bill is higher, the paycheck land
 |---|---|
 | Change the date, amount, payee, category, tags or notes | Edit the fields, choose **Applies to**, click **Save edit** |
 | Skip it for good | **Delete occurrence(s)** |
-| Make it a real transaction now | Choose **Today**, **Its scheduled date** or **A custom date**, click **Post transaction** |
+| Make it a real transaction now | Choose **Today** (your own date, using your timezone from My Account), **Its scheduled date** or **A custom date**, click **Post transaction** |
 | Delete the whole schedule | **Delete this schedule entirely** |
 
 **Applies to** can be **Just this occurrence**, **This and the next N occurrences (including this one)**, or **This and every occurrence after**. Overlapping edits are reconciled automatically: a new edit replaces the part of an older one it overlaps.

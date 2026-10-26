@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.10
+
+- **Post transaction > Today** now uses your own date. Posting in the evening no longer dates the transaction tomorrow (and, at the end of a month, no longer counts it in next month's budget). If you posted such a transaction before, edit its date. See [Edit, skip or post one occurrence](../schedules/edit-one-occurrence.md).
+
 ## v1.5.9
 
 - Transfers are more reliable: if saving one side of a transfer fails, the other side is no longer left behind, and converting a transaction to a transfer can no longer lose the original if something goes wrong.

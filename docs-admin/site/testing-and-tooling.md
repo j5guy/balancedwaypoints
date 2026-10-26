@@ -25,6 +25,7 @@ What the tests cover:
 - **Reconciled rows** (`reconcileLock.test.js`): a reconciled transaction refuses a new amount, date or account and refuses deletion, accepts unchanged values and other edits, and a transfer with a reconciled leg refuses amount changes and deletion (400 "Unreconcile it first").
 - **Foreign references** (`foreignRefs.test.js`): a category, payee, tag or split-line category that is not the owner's (or is not a valid id) is refused with a 400 when creating a transaction, and the owner's own are accepted.
 - **Transfer pairs** (`transferPairs.test.js`): when a leg fails (E11000), the legs saved for that transfer id are deleted and the error is rethrown, the cleanup is scoped to that id, a failing cleanup does not hide the error, and converting to a transfer keeps the original when creating the pair fails.
+- **Calendar dates** (`calendarDate.test.js`): "today" in a zone is that zone's own day (23:30 Eastern on the 31st stays the 31st, in summer and winter, and a zone ahead of UTC gets its later day), and a date or timestamp from a client reduces to its written day or is rejected.
 
 `test/helpers.js` has `fakeRes()`, `run(middleware, req)` and `stub(t, object, name, fn)` (replaces a database call for one test). Add a `*.test.js` file and `npm test` picks it up. When you add a role, a permission or a guard, add its case in the same change.
 

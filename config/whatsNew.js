@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.10',
+        highlights: [
+            'Posting a scheduled transaction "today" in the evening no longer dates it tomorrow'
+        ]
+    },
+    {
         version: 'v1.5.9',
         highlights: [
             'Transfers no longer leave a lone half behind if saving fails, and converting to a transfer cannot lose the original'

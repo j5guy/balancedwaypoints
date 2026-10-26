@@ -9,6 +9,9 @@ const { projectSchedule, advanceNextDatePastPosted } = require('../services/sche
 const { resolve: resolveOverride, resolvedDate } = require('../services/schedules/occurrenceOverrides');
 const { firstOccurrenceOnOrAfter } = require('../services/schedules/nextOccurrence');
 const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
+const { todayInZone, toCalendarDate } = require('../utils/timezone');
+const timezoneSettings = require('../services/settings/timezone');
+const usersDb = require('../services/database/users');
 
 // The only ordinals accepted for an 'ordinalWeekday' schedule (see
 // models/schedule.js) — 1st through 4th, or -1 for "last", matching the
@@ -556,7 +559,17 @@ async function postOccurrence(req, res) {
     const occDate = new Date(occurrenceDate);
     const override = resolveOverride(schedule.occurrenceOverrides, occDate, schedule.frequency);
     const fields = override || schedule;
-    const postDate = postTo === 'today' ? new Date() : postTo === 'scheduled' ? resolvedDate(override, occDate) : new Date(customDate);
+    // Posted dates are calendar days (UTC midnight), not instants: `today` is the poster's own today.
+    let postDate;
+    if (postTo === 'today') {
+        const poster = await usersDb.findById(req.session.userId);
+        postDate = todayInZone(timezoneSettings.resolveTimezone(poster && poster.preferences && poster.preferences.timezone));
+    } else if (postTo === 'scheduled') {
+        postDate = resolvedDate(override, occDate);
+    } else {
+        postDate = toCalendarDate(customDate);
+        if (!postDate) return res.status(400).json({ error: 'customDate must be a valid date' });
+    }
 
     let txn;
     try {

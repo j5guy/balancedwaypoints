@@ -21,7 +21,24 @@ const runScheduleReminderEmails = require('../jobs/scheduleReminderEmailJob');
 const runWeeklyReportEmails = require('../jobs/weeklyReportEmailJob');
 const logger = require('../../utils/logger');
 
+// The midnight tick and the boot-time run (or a slow run and the next tick)
+// can overlap; two concurrent passes would both read the same due schedules
+// and each post every occurrence. Skip a pass if one is already in flight.
+// (Across processes, the unique index on Transaction is the backstop — see
+// models/transaction.js and the E11000 handling below.)
+let running = false;
+
 async function runDueSchedules() {
+    if (running) return;
+    running = true;
+    try {
+        await runDueSchedulesOnce();
+    } finally {
+        running = false;
+    }
+}
+
+async function runDueSchedulesOnce() {
     // Deliberately unscoped — this cron run is supposed to process every
     // user's due schedules in one pass (see services/database/schedules.js's
     // findDue). Each schedule already carries its own `owner`, which just
@@ -40,6 +57,7 @@ async function runDueSchedules() {
             for (let i = 0; i < MAX_CATCH_UP && active && date <= now; i++) {
                 const override = resolveOverride(schedule.occurrenceOverrides, date, schedule.frequency);
                 if (!(override && override.skip)) {
+                  try {
                     // A per-occurrence edit replaces the schedule's own details.
                     const fields = override || schedule;
                     const postDate = resolvedDate(override, date);
@@ -88,6 +106,11 @@ async function runDueSchedules() {
                         });
                     }
                     logger.info(`Auto-entered schedule "${schedule.name}" for ${date.toISOString().slice(0, 10)}`);
+                  } catch (err) {
+                    // Duplicate key = another run already posted this occurrence.
+                    if (err.code !== 11000) throw err;
+                    logger.warn(`Schedule "${schedule.name}" already posted for ${date.toISOString().slice(0, 10)}; skipping`);
+                  }
                 }
                 date = nextOccurrence(date, schedule.frequency);
                 active = !schedule.endDate || date <= schedule.endDate;

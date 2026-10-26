@@ -11,6 +11,24 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.3',
+        highlights: [
+            'Backups can now only be saved inside the backups folder, and "Keep this many backups" is limited to 100'
+        ]
+    },
+    {
+        version: 'v1.5.2',
+        highlights: [
+            'Fixed scheduled transactions sometimes being entered twice on the same day'
+        ],
+        notes: [
+            {
+                title: 'Duplicate scheduled entries',
+                text: 'Schedules that enter themselves automatically could occasionally post the same occurrence twice. That can no longer happen. If you already have duplicates, your administrator can remove them with the cleanup script described in the release notes.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.0',
         highlights: [
             'Leave a comment from the Help page: feedback that goes to the team without opening a ticket'

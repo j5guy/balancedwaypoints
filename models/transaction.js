@@ -73,6 +73,15 @@ transactionSchema.index({ owner: 1, account: 1, sortOrder: -1 });
 transactionSchema.index({ owner: 1, importedId: 1 }, { sparse: true });
 transactionSchema.index({ owner: 1, category: 1, date: 1 });
 transactionSchema.index({ owner: 1, schedule: 1, scheduleOccurrenceDate: 1 }, { sparse: true });
+// A schedule occurrence can post at most one row per account (a transfer or
+// autopay posts one row on each of two DIFFERENT accounts, hence `account` in
+// the key). Backstop against the auto-enter cron posting the same occurrence
+// twice when two runs overlap. If duplicates already exist this index can't
+// build — run scripts/dedupeScheduledTransactions.js, then restart.
+transactionSchema.index(
+    { schedule: 1, scheduleOccurrenceDate: 1, account: 1 },
+    { unique: true, partialFilterExpression: { schedule: { $type: 'objectId' }, scheduleOccurrenceDate: { $type: 'date' } } }
+);
 
 module.exports = mongoose.model('Transaction', transactionSchema);
 module.exports.CLEARED_STATES = CLEARED_STATES;

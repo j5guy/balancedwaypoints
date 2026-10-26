@@ -1,7 +1,12 @@
-v1.5.2
+v1.5.3
 ------
 Fixed (security): the backup destination (Admin > Backups and My Account > Backups) was any folder the process could reach, and it was used to write, list, download, delete and restore backup files. It must now be the backups folder (/app/backups, the BACKUP_HOST_DIR mount) or a subfolder of it: services/backup/backupService.js resolves the path (relative names are under the backups folder), refuses `..`, absolute paths outside it and symlinks that leave it, in parseBackupSettingsInput (400), checkDestination (Check location and every run) and resolveDestination (a previously saved outside path is ignored with a log warning and the default is used). "Keep this many backups" is now capped at 100 (was only >= 1); the number boxes have max="100".
 Upgrade: if you set a custom destination outside /app/backups, mount that location under /app/backups (or set BACKUP_HOST_DIR to it) and enter the new path; until then backups go to the default folder.
+
+v1.5.2
+------
+Fixed: auto-entered schedules could post the same occurrence twice (e.g. every Friday). services/schedules/scheduler.js runDueSchedules had no guard against overlapping runs (the 00:05 cron, the boot-time run, or a second instance during a deploy), so each read the same due schedules and posted every occurrence. It now skips a pass while one is already running, and models/transaction.js has a unique partial index on schedule + scheduleOccurrenceDate + account (a transfer/autopay posts one row on each of two different accounts, so account is in the key). A duplicate-key error is treated as "already posted": the scheduler skips it, and POST /api/schedules/:id/post returns 409.
+Upgrade: existing duplicates stop the new index from building (the app still starts, without the cross-instance protection). Run `node scripts/dedupeScheduledTransactions.js` (dry run, lists what it would delete), then `node scripts/dedupeScheduledTransactions.js --apply`, then restart. It keeps one row per occurrence (a reconciled one if any, else the oldest), removes both linked rows of a duplicate transfer/autopay, and skips reconciled duplicates for you to review.
 
 v1.5.1
 ------

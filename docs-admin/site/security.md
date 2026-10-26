@@ -54,7 +54,7 @@ This is a review of the code, not a penetration test. Gaps are listed so you can
 11. **Unescaped HTML in the browser.** Several scripts build rows with template strings containing names (categories, payees, rules, accounts). The CSP stops injected scripts from running, but markup injection is possible, notably by a read-write collaborator who names something with HTML. Escape on output when touching those scripts.
 12. **Possible CSP/inline style conflict (unverified).** The CSP `style-src` allows only same-origin and a nonce, yet many templates and scripts use inline `style="..."` attributes. Browsers enforce that; check the browser console for refused-style messages and, if present, either move those styles into the SCSS or add `style-src-attr`.
 13. **Dependency note:** `multer` 1.x is deprecated upstream. `npm audit` did not flag the installed 1.4.5-lts.2 on 2026-10-15, but plan a move to 2.x and re-run `npm audit` before each release.
-14. **Import commit** doesn't verify that the target account (or a row's category id) belongs to the caller; the consequence is limited to the caller's own data but it should be validated.
+14. **Import commit** (fixed in 1.5.5): the account, each row's category and project are checked against the caller, rows are validated and deduplicated, and a request is limited to 5000 rows. Still open: `{ owner, importedId }` is not a unique index, so two simultaneous imports on different servers could both insert a row.
 15. **Mixed-case names**: payee and tag uniqueness is case-sensitive, so look-alikes can coexist.
 16. **Update and license checks** reveal the install's IP and version to the respective services; there's no setting to disable the update check.
 

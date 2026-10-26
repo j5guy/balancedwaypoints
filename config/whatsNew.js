@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.5',
+        highlights: [
+            'Importing no longer stops at the first bad row, and importing the same file twice no longer creates duplicates'
+        ]
+    },
+    {
         version: 'v1.5.4',
         highlights: [
             'Mail server addresses must now be public hosts; a server on your own network needs the administrator to allow it'

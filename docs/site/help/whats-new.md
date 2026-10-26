@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.5
+
+- Importing is safer: a row with a bad date, amount or category is skipped with a message instead of stopping the whole import, rows you already imported are skipped if you send the same file again, and a single import is limited to 5,000 rows. See [Duplicates and rules during import](../import-sync/duplicates-and-rules.md).
+
 ## v1.5.4
 
 - Mail server addresses (**My Account > Mail Server** and **Admin > Mail Server**) must now point at a public host. A mail server on your own network is refused unless an administrator sets `ALLOW_PRIVATE_OUTBOUND=true` (see [Environment variables](../administering/environment-variables.md)). A server set with `SMTP_HOST` is not affected.

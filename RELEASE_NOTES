@@ -1,3 +1,9 @@
+v1.5.8
+------
+Fixed (security): a category, payee or tag id (including split-line categories) sent when creating or editing a transaction or schedule, editing a schedule occurrence, or assigning a budget was stored as-is, so a signed-in person could attach another household's id; reading it back loaded the other person's category/tag names and decrypted their payee name. New services/database/refs.js unknownRef(ownerId, { category, payee, tags, splits }) counts the matching documents owned by the account's owner (same idea as projectsDb.allOwnedBy) and the routes answer 400 "Unknown category", "Unknown payee" or "Unknown tag" (a malformed id counts as unknown). Called next to every projectsAreValid in transactionsController (create, update) and schedulesController (create, update, setOccurrenceOverride), and in budgetsController.assign. New test/foreignRefs.test.js.
+Not covered: rows already saved with a foreign id before this fix (none are created by the app itself), and the auto-enter job only posts what the schedule already holds.
+Upgrade: nothing to do.
+
 v1.5.7
 ------
 Fixed: a reconciled transaction could be edited or deleted in ways that left the account's reconcile checkpoint (lastReconciledBalanceCents) wrong, so the next Reconcile session could not match the statement. controllers/transactionsController.js now answers 400 ("Unreconcile it first") when a reconciled row's amount or date changes, when it is moved to another account, when it is deleted, or when it is converted to a transfer; for a transfer the same applies if either leg is reconciled (new transactions.transferHasReconciledLeg). Values sent unchanged are accepted (the register sends whole rows), and category, payee, tags, notes, project and splits (which always add up to the same amount) stay editable. New test/reconcileLock.test.js covers it.

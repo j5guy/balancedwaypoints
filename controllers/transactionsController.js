@@ -6,6 +6,7 @@ const categoriesDb = require('../services/database/categories');
 const payeesDb = require('../services/database/payees');
 const tagsDb = require('../services/database/tags');
 const projectsDb = require('../services/database/projects');
+const refs = require('../services/database/refs');
 const { applyRules } = require('../services/rules/applyRules');
 const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
 
@@ -138,6 +139,8 @@ async function create(req, res) {
     const splitError = validateSplits(amountCents, splits);
     if (splitError) return res.status(400).json({ error: splitError });
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
 
     const t = await transactions.create({
         owner: access.ownerId,
@@ -305,6 +308,8 @@ async function update(req, res) {
     const splitError = validateSplits(effectiveAmount, effectiveSplits);
     if (splitError) return res.status(400).json({ error: splitError });
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
 
     // Same reasoning as the transfer branch above — moving OUT of
     // 'reconciled' has to go through unreconcile() instead, which also

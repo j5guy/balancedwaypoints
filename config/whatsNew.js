@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.8',
+        highlights: [
+            'Security: categories, payees and tags on transactions, schedules and budgets must now be your own'
+        ]
+    },
+    {
         version: 'v1.5.7',
         highlights: [
             'Reconciled transactions are now protected: unreconcile one before changing its amount or date or deleting it'

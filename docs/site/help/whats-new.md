@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.8
+
+- Security: categories, payees and tags you pick on a transaction, schedule or budget are now checked to be yours. Nothing changes in normal use.
+
 ## v1.5.7
 
 - A reconciled transaction can no longer have its amount or date changed, be moved to another account, or be deleted until you unreconcile it (click its 🔒). That keeps the next reconcile in step with your statement. Notes, payee and category can still be edited. See [Reconcile an account](../register/reconcile.md#unreconcile).

@@ -1,6 +1,7 @@
 const schedules = require('../services/database/schedules');
 const transactionsDb = require('../services/database/transactions');
 const projectsDb = require('../services/database/projects');
+const refs = require('../services/database/refs');
 const accountShares = require('../services/database/accountShares');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { FREQUENCY_UNITS } = require('../models/schedule');
@@ -167,6 +168,8 @@ async function create(req, res) {
     const access = await requireAccountAccess(req, res, account, { write: true });
     if (!access) return;
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
     if (amountCents === undefined) return res.status(400).json({ error: 'amountCents is required' });
     if (!nextDate) return res.status(400).json({ error: 'nextDate is required' });
@@ -262,6 +265,8 @@ async function update(req, res) {
     const badInput = inputProblem(req.body);
     if (badInput) return res.status(400).json({ error: badInput });
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
     let resolvedFrequency = null;
     if (frequency !== undefined) {
         resolvedFrequency = resolveFrequency(frequency);
@@ -474,6 +479,8 @@ async function setOccurrenceOverride(req, res) {
 
     const { occurrenceDate, date, scope, count, skip, amountCents, category, project, payee, tags, notes, splits } = req.body || {};
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
     if (!occurrenceDate) return res.status(400).json({ error: 'occurrenceDate is required' });
     if (!['single', 'count', 'forever'].includes(scope)) return res.status(400).json({ error: 'scope must be "single", "count", or "forever"' });
     if (scope === 'count' && !(Number(count) > 0)) return res.status(400).json({ error: 'count must be a positive number' });

@@ -13,5 +13,7 @@ if (!files.length) {
 
 // The tests exercise code that reads the session secret; give it a throwaway one so no .env is needed.
 const env = { ...process.env, sessionSecret: process.env.sessionSecret || 'test-only-secret-'.padEnd(48, 'x'), NODE_ENV: 'test' };
-const result = spawnSync(process.execPath, ['--test', ...files], { stdio: 'inherit', env });
+// `--coverage` (npm run test:coverage, used by CI) prints Node's built-in per-file coverage table after the run.
+const coverage = process.argv.includes('--coverage') ? ['--experimental-test-coverage'] : [];
+const result = spawnSync(process.execPath, ['--test', ...coverage, ...files], { stdio: 'inherit', env });
 process.exit(result.status === null ? 1 : result.status);

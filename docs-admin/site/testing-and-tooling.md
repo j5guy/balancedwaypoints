@@ -26,6 +26,12 @@ What the tests cover:
 - **Foreign references** (`foreignRefs.test.js`): a category, payee, tag or split-line category that is not the owner's (or is not a valid id) is refused with a 400 when creating a transaction, and the owner's own are accepted.
 - **Transfer pairs** (`transferPairs.test.js`): when a leg fails (E11000), the legs saved for that transfer id are deleted and the error is rethrown, the cleanup is scoped to that id, a failing cleanup does not hide the error, and converting to a transfer keeps the original when creating the pair fails.
 - **Calendar dates** (`calendarDate.test.js`): "today" in a zone is that zone's own day (23:30 Eastern on the 31st stays the 31st, in summer and winter, and a zone ahead of UTC gets its later day), and a date or timestamp from a client reduces to its written day or is rejected.
+- **Recurrence stepping** (`nextOccurrence.test.js`): month-end (leap years, day 30/31 clamping), 2nd and last weekday, year rollover, DST-spanning weekly steps, snapping a start date onto a rule, and `advanceOccurrences`/`occurrencesBetween`.
+- **Budget math** (`envelope.test.js`, real database): Ready to Assign and category balances month by month with income, a split, on- and off-budget transfers and the UTC-midnight month boundary; the on-budget total always equals Ready to Assign plus the category balances; another owner's data never leaks in.
+- **Auto-enter** (`scheduler.test.js`, real database): concurrent runs post each occurrence once, catch-up, an occurrence posted by hand or skipped is not posted, transfer schedules leave complete pairs, and two processes posting the same transfer leave one pair and no orphan.
+- **Reconcile** (`reconcile.test.js`, real database): finishing a session, double and concurrent submits, unreconcile (once, and two at a time), and edit and delete of reconciled rows, all judged by `lastReconciledBalanceCents`.
+
+Tests marked "real database" use `mongodb-memory-server` (a dev dependency; `test/dbHelpers.js` starts a throwaway MongoDB per test file and registers an owner key). The first run downloads a `mongod` binary, so the machine running the tests needs internet access once, or set `MONGOMS_SYSTEM_BINARY` to an installed `mongod`. They take longer than the others.
 
 `test/helpers.js` has `fakeRes()`, `run(middleware, req)` and `stub(t, object, name, fn)` (replaces a database call for one test). Add a `*.test.js` file and `npm test` picks it up. When you add a role, a permission or a guard, add its case in the same change.
 
@@ -33,6 +39,7 @@ Practical checks while developing:
 
 ```bash
 npm test                         # the suite
+npm run test:coverage            # the suite plus a per-file coverage table (CI uses this)
 npm run lint                     # ESLint
 node --check path/to/file.js     # syntax check one file
 npm run build-css                # does the Sass still compile?

@@ -221,7 +221,8 @@ async function convertToTransfer(req, res) {
     const fromAccount = isOutgoing ? existing.account : toAccount;
     const realToAccount = isOutgoing ? toAccount : existing.account;
 
-    await transactions.remove(req.params.id, access.ownerId);
+    // The pair is created first and the original removed only once that worked, so a failure here can't
+    // lose the person's transaction.
     const { outgoing, incoming } = await transactions.createTransfer({
         owner: access.ownerId,
         fromAccount,
@@ -230,6 +231,18 @@ async function convertToTransfer(req, res) {
         amountCents: Math.abs(existing.amountCents),
         notes: existing.notes
     });
+    let removed;
+    try {
+        removed = await transactions.remove(req.params.id, access.ownerId);
+    } catch (err) {
+        await transactions.removeTransferPair(outgoing.transferId, access.ownerId);
+        throw err;
+    }
+    if (!removed) {
+        // Someone else removed the original meanwhile; don't leave a transfer made from nothing.
+        await transactions.removeTransferPair(outgoing.transferId, access.ownerId);
+        return res.status(404).json({ error: 'Not found' });
+    }
     res.status(201).json({ outgoing: serialize(outgoing), incoming: serialize(incoming) });
 }
 

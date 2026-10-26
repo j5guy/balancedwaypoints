@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.9',
+        highlights: [
+            'Transfers no longer leave a lone half behind if saving fails, and converting to a transfer cannot lose the original'
+        ]
+    },
+    {
         version: 'v1.5.8',
         highlights: [
             'Security: categories, payees and tags on transactions, schedules and budgets must now be your own'

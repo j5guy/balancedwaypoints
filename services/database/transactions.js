@@ -5,6 +5,7 @@ require('../../models/project'); // registers the model populateOpts' project pa
 const { encryptNotes, decryptNotes, decryptSplitsInPlace, encryptSplitsForWrite } = require('./notesCrypto');
 const { decorate: decoratePayee } = require('./payees');
 const accountsDb = require('./accounts');
+const logger = require('../../utils/logger');
 
 const populateOpts = ['payee', 'category', 'tags', 'splits.category', 'project', 'splits.project'];
 
@@ -187,6 +188,22 @@ const unreconcile = async (id, ownerId) => {
 // Both legs are marked cleared immediately — a transfer moves money between
 // two of your own accounts, so unlike a regular transaction there's no
 // external institution whose posting you're waiting to reconcile against.
+// Saves the two legs of a transfer (or autopay) pair as one unit. Model.create([a, b]) saves each document on
+// its own, so when one leg fails (a duplicate-occurrence E11000 from an overlapping run, a validation error)
+// the other could already be saved and leave an orphan half-pair that can't be edited. insertMany stops at the
+// first failure; whatever it did save for this transferId is then deleted before the error is rethrown. The
+// delete is scoped to this call's own transferId, so a pair another run saved is never touched.
+const insertPair = async (docs, transferId, ownerId) => {
+    try {
+        return await Transaction.insertMany(docs, { ordered: true });
+    } catch (err) {
+        await Transaction.deleteMany({ transferId, owner: ownerId }).exec().catch((cleanupErr) => {
+            logger.error(`Transfer cleanup failed for ${transferId}: ${cleanupErr.message}`);
+        });
+        throw err;
+    }
+};
+
 const createTransfer = async ({ owner, fromAccount, toAccount, date, amountCents, notes, schedule = null, scheduleOccurrenceDate = null }) => {
     const transferId = new mongoose.Types.ObjectId();
     const encryptedNotes = encryptNotes(notes, owner);
@@ -194,10 +211,10 @@ const createTransfer = async ({ owner, fromAccount, toAccount, date, amountCents
         manualSortOrderFor(fromAccount, owner, date),
         manualSortOrderFor(toAccount, owner, date)
     ]);
-    const [outgoing, incoming] = await Transaction.create([
+    const [outgoing, incoming] = await insertPair([
         { owner, account: fromAccount, transferAccount: toAccount, date, amountCents: -Math.abs(amountCents), transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, cleared: 'cleared', sortOrder: outSortOrder },
         { owner, account: toAccount, transferAccount: fromAccount, date, amountCents: Math.abs(amountCents), transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, cleared: 'cleared', sortOrder: inSortOrder }
-    ]);
+    ], transferId, owner);
     return { outgoing: decorate(outgoing), incoming: decorate(incoming) };
 };
 
@@ -259,10 +276,10 @@ const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, dat
         manualSortOrderFor(autopayFromAccount, owner, date),
         manualSortOrderFor(account, owner, date)
     ]);
-    const [draft, bill] = await Transaction.create([
+    const [draft, bill] = await insertPair([
         { owner, account: autopayFromAccount, transferAccount: account, date, amountCents: -Math.abs(amountCents), transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, cleared: 'cleared', autopay: true, sortOrder: draftSortOrder },
         { owner, account, transferAccount: autopayFromAccount, date, amountCents, payee, category, project, splits: encryptedSplits, tags: tags || [], transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, autopay: true, sortOrder: billSortOrder }
-    ]);
+    ], transferId, owner);
     return { draft: decorate(draft), bill: decorate(bill) };
 };
 
@@ -313,5 +330,5 @@ const sumForCategoryMonth = async (categoryId, month, ownerId) => {
 module.exports = {
     list, findById, findByIdRaw, findByImportedIds, existsForAccount, create, update, remove,
     createTransfer, updateTransferPair, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
-    markReconciled, revertReconciled, transferHasReconciledLeg, unreconcile
+    insertPair, markReconciled, revertReconciled, transferHasReconciledLeg, unreconcile
 };

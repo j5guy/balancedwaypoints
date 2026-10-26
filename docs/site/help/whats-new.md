@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.9
+
+- Transfers are more reliable: if saving one side of a transfer fails, the other side is no longer left behind, and converting a transaction to a transfer can no longer lose the original if something goes wrong.
+
 ## v1.5.8
 
 - Security: categories, payees and tags you pick on a transaction, schedule or budget are now checked to be yours. Nothing changes in normal use.

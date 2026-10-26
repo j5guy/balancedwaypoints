@@ -1,3 +1,8 @@
+v1.5.2
+------
+Fixed (security): the backup destination (Admin > Backups and My Account > Backups) was any folder the process could reach, and it was used to write, list, download, delete and restore backup files. It must now be the backups folder (/app/backups, the BACKUP_HOST_DIR mount) or a subfolder of it: services/backup/backupService.js resolves the path (relative names are under the backups folder), refuses `..`, absolute paths outside it and symlinks that leave it, in parseBackupSettingsInput (400), checkDestination (Check location and every run) and resolveDestination (a previously saved outside path is ignored with a log warning and the default is used). "Keep this many backups" is now capped at 100 (was only >= 1); the number boxes have max="100".
+Upgrade: if you set a custom destination outside /app/backups, mount that location under /app/backups (or set BACKUP_HOST_DIR to it) and enter the new path; until then backups go to the default folder.
+
 v1.5.1
 ------
 Changed: the Docker image now runs on Node.js 24 LTS (it was Node.js 20, which reached end of life in April 2026). package.json now declares `"engines": { "node": ">=24" }` and a `.nvmrc` pins 24. Upgrading: rebuild the image (`docker compose build --pull`). If you run it without Docker, install Node.js 24 or newer first.

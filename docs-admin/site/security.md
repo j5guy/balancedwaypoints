@@ -34,7 +34,7 @@ This is a review of the code, not a penetration test. Gaps are listed so you can
 - **Tenant isolation**: every data-access function filters by `owner`; foreign ids return 404. Shares are explicit and per account ([Permissions](permissions.md)).
 - **Encryption at rest** of notes, payee and customer details and saved secrets ([Encryption](encryption.md)).
 - **API keys** are hashed, only valid on report endpoints, and shown once.
-- **Uploads**: held in memory only, size-limited (10 MB bank files, 250 MB restores, 64 KB certificates); backup file names are validated against a strict pattern before any path is built, so downloads/deletes can't traverse directories.
+- **Uploads**: held in memory only, size-limited (10 MB bank files, 250 MB restores, 64 KB certificates); backup file names are validated against a strict pattern before any path is built, so downloads/deletes can't traverse directories, and the backup destination folder must be the backups folder or a subfolder of it (symlinks included; [Backup internals](backup-internals.md#destination-confinement)).
 - **Business CSV** prefixes cells that start with `=`, `+`, `-`, `@` so spreadsheets won't run them.
 - **Container**: the entrypoint drops from root to an unprivileged `app` user (via `gosu`) before running Node; the bundled MongoDB isn't published on a host port.
 - **Outbound calls** are limited to: the licensing service, GHCR (update check), the support service (Help), SimpleFIN and Stripe (if connected) and your SMTP, syslog, webhook and Pushgateway endpoints.

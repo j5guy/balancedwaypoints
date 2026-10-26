@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.2
+
+- Backup destinations must now be the backups folder or a folder inside it, and **Keep this many backups** is limited to 100. If you saved a destination elsewhere, it is ignored and the default folder is used until you change it. See [Backup and restore](../administering/backup-and-restore.md#destination).
+
 ## v1.5.0
 
 - You can leave a comment from the **Help** page. It goes to the team without opening a ticket. See [Contact support](contact-support.md#leave-a-comment).

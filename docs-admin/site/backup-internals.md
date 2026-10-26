@@ -40,7 +40,16 @@ Documents are the raw stored form (`collection.find()`), serialized with BSON EJ
 
 ## Running a backup
 
-`runBackup(ctx, {trigger, triggeredBy})`: resolve the destination (setting, else the default `<app>/backups`), create the default folder if needed, probe writability (writes and deletes a temp file), dump, gzip, write the file, apply retention (sort matching names, delete all but the newest `retentionCount`), and record a `BackupRun`. Failures are recorded and returned, not thrown. The whole dump is held in memory.
+`runBackup(ctx, {trigger, triggeredBy})`: resolve the destination (setting, else the default `<app>/backups`; see Destination confinement below), create the default folder if needed, probe writability (writes and deletes a temp file), dump, gzip, write the file, apply retention (sort matching names, delete all but the newest `retentionCount`), and record a `BackupRun`. Failures are recorded and returned, not thrown. The whole dump is held in memory.
+
+## Destination confinement
+
+File names are locked to a pattern, and the destination folder is too: it must be `DEFAULT_DIR` (`<app>/backups`, the `BACKUP_HOST_DIR` mount) or a subfolder. Otherwise a destination would let a backup write, list, delete or restore in any folder the process can reach.
+
+- `normalizeDestination(input)` does `path.resolve(DEFAULT_DIR, input)` (relative input is under the backups folder) and returns `null` unless the result stays inside it.
+- `parseBackupSettingsInput` rejects a bad destination with a `400` before it is saved, stores the default as `null`, and limits `retentionCount` to 1 through `MAX_RETENTION_COUNT` (100).
+- `checkDestination` (the **Check location** button, and every run) applies the same rule and also compares `fs.realpath` of the folder with the real backups folder, so a symlink inside it can't point outside.
+- `resolveDestination` re-validates what is stored, so a value saved by an older version is ignored: it logs a warning and uses the default folder.
 
 ## Restoring
 

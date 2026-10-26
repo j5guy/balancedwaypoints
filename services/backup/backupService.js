@@ -29,6 +29,24 @@ const gzip = promisify(zlib.gzip);
 const gunzip = promisify(zlib.gunzip);
 
 const DEFAULT_DIR = path.join(global.appRoot, 'backups');
+const MAX_RETENTION_COUNT = 100;
+
+// Every destination, default or custom, must be the backups directory or a
+// subfolder of it (the Docker volume / BACKUP_HOST_DIR mount). Without this a
+// destination is a write/delete/restore primitive into any folder the process
+// can reach. Relative input is taken as relative to DEFAULT_DIR; returns the
+// resolved absolute path, or null if it would land outside.
+function isInside(root, target) {
+    const rel = path.relative(root, target);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+function normalizeDestination(input) {
+    const raw = String(input || '').trim();
+    if (!raw || raw.includes('\0')) return null;
+    const resolved = path.resolve(DEFAULT_DIR, raw);
+    return isInside(DEFAULT_DIR, resolved) ? resolved : null;
+}
+const DESTINATION_ERROR = `Destination must be the backups folder (${DEFAULT_DIR}) or a subfolder of it`;
 const FILE_PREFIX = 'balancedwaypoints-backup-';
 const TIMESTAMP = '\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z';
 const SITE_FILE_PATTERN = new RegExp(`^${FILE_PREFIX}site-${TIMESTAMP}\\.json\\.gz$`);
@@ -94,12 +112,22 @@ function ownerScopedCollections() {
 }
 
 async function resolveDestination(ctx) {
+    let stored;
     if (ctx.scope === 'user') {
         const user = await usersDb.findById(ctx.userId);
-        return (user && user.backup && user.backup.destination) || DEFAULT_DIR;
+        stored = user && user.backup && user.backup.destination;
+    } else {
+        const settings = await settingsDb.getBackupSettings();
+        stored = settings.destination;
     }
-    const settings = await settingsDb.getBackupSettings();
-    return settings.destination || DEFAULT_DIR;
+    if (!stored) return DEFAULT_DIR;
+    // A value saved before destinations were confined must not be honored.
+    const safe = normalizeDestination(stored);
+    if (!safe) {
+        logger.warn(`Backup destination "${stored}" is outside ${DEFAULT_DIR}; using the default folder instead`);
+        return DEFAULT_DIR;
+    }
+    return safe;
 }
 
 async function resolveRetentionCount(ctx) {
@@ -125,18 +153,30 @@ async function ensureDefaultDir() {
 // permissions check) — this is what catches a disconnected network mount,
 // a read-only filesystem, or a typo'd path before a scheduled run ever
 // gets there.
-async function checkDestination(destPath) {
+async function checkDestination(input) {
+    const destPath = normalizeDestination(input);
+    if (!destPath) return { ok: false, destination: String(input || '').trim(), message: DESTINATION_ERROR };
     let stat;
     try {
         stat = await fs.promises.stat(destPath);
     } catch (err) {
         return {
             ok: false,
-            message: `"${destPath}" doesn't exist or isn't reachable (${err.code}). If this is meant to be a network location, make sure it's mounted into the app container at exactly this path.`
+            destination: destPath,
+            message: `"${destPath}" doesn't exist or isn't reachable (${err.code}). If this is meant to be a network location, mount it into the backups folder (or point BACKUP_HOST_DIR at it).`
         };
     }
     if (!stat.isDirectory()) {
-        return { ok: false, message: `"${destPath}" exists but isn't a directory.` };
+        return { ok: false, destination: destPath, message: `"${destPath}" exists but isn't a directory.` };
+    }
+
+    // A symlink inside the backups folder must not lead back out of it.
+    try {
+        const realRoot = await fs.promises.realpath(DEFAULT_DIR).catch(() => DEFAULT_DIR);
+        const realDest = await fs.promises.realpath(destPath);
+        if (!isInside(realRoot, realDest)) return { ok: false, destination: destPath, message: DESTINATION_ERROR };
+    } catch (err) {
+        return { ok: false, destination: destPath, message: `"${destPath}" isn't reachable (${err.code}).` };
     }
 
     const probe = path.join(destPath, `.bw-write-test-${crypto.randomBytes(6).toString('hex')}`);
@@ -144,9 +184,9 @@ async function checkDestination(destPath) {
         await fs.promises.writeFile(probe, 'ok');
         await fs.promises.unlink(probe);
     } catch (err) {
-        return { ok: false, message: `"${destPath}" isn't writable (${err.code}).` };
+        return { ok: false, destination: destPath, message: `"${destPath}" isn't writable (${err.code}).` };
     }
-    return { ok: true, message: 'Location is available and writable.' };
+    return { ok: true, destination: destPath, message: 'Location is available and writable.' };
 }
 
 async function dumpDatabase(ctx) {
@@ -340,10 +380,14 @@ function parseBackupSettingsInput(body) {
     if (!['disabled', 'daily', 'weekly'].includes(frequency)) return { error: 'Invalid frequency' };
     if (!TIME_PATTERN.test(time)) return { error: 'Time must be in HH:MM (24h) format' };
     if (frequency === 'weekly' && !(dayOfWeek >= 0 && dayOfWeek <= 6)) return { error: 'dayOfWeek must be 0-6' };
-    if (!(retentionCount >= 1)) return { error: 'retentionCount must be at least 1' };
+    if (!(retentionCount >= 1 && retentionCount <= MAX_RETENTION_COUNT)) {
+        return { error: `retentionCount must be between 1 and ${MAX_RETENTION_COUNT}` };
+    }
+    const safeDestination = destination ? normalizeDestination(destination) : null;
+    if (destination && !safeDestination) return { error: DESTINATION_ERROR };
 
     return {
-        destination: destination || null,
+        destination: safeDestination && safeDestination !== DEFAULT_DIR ? safeDestination : null,
         frequency,
         time,
         dayOfWeek: Number.isInteger(dayOfWeek) ? dayOfWeek : 0,
@@ -352,7 +396,7 @@ function parseBackupSettingsInput(body) {
 }
 
 module.exports = {
-    DEFAULT_DIR, OBJECT_ID_PATTERN,
+    DEFAULT_DIR, MAX_RETENTION_COUNT, OBJECT_ID_PATTERN,
     patternForScope,
     resolveDestination, checkDestination, runBackup,
     listBackupFiles, deleteBackupFile,

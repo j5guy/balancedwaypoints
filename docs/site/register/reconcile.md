@@ -37,3 +37,7 @@ Click a transaction's 🔒 and confirm. It returns to cleared and the checkpoint
 ## Who can reconcile
 
 The account's owner, and anyone with **read-write** access. Not available on home and vehicle accounts.
+
+## If you see "reconciled in another window"
+
+The same account was reconciled (or one of the selected transactions changed) from another tab or device while you were working. Nothing is applied twice and nothing from your attempt is kept. Reload the page and start the session again.

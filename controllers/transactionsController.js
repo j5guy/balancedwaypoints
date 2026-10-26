@@ -449,11 +449,29 @@ async function finishReconcile(req, res) {
         });
     }
 
-    await transactions.markReconciled(transactionIds, accountId, access.ownerId);
-    const updated = await accounts.update(accountId, {
-        lastReconciledDate: statementDate,
-        lastReconciledBalanceCents: Number(statementBalanceCents)
-    }, access.ownerId);
+    // A double-submit or a second tab must not reconcile the same rows twice. The checkpoint is moved first,
+    // and only if it still holds the values read above, so just one of two identical submits gets past this
+    // point; the rows are then flipped only if every one was still unreconciled. If not, everything this
+    // request changed is put back.
+    const expected = {
+        balanceCents: account.lastReconciledBalanceCents != null ? account.lastReconciledBalanceCents : null,
+        date: account.lastReconciledDate || null
+    };
+    const next = { balanceCents: Number(statementBalanceCents), date: statementDate };
+    if (!(await accounts.advanceReconcileCheckpoint(accountId, access.ownerId, expected, next))) {
+        return res.status(409).json({ error: 'This account was just reconciled in another window. Reload and try again.' });
+    }
+    const flipped = await transactions.markReconciled(transactionIds, accountId, access.ownerId);
+    if (flipped !== transactionIds.length) {
+        if (flipped > 0) {
+            for (const previous of new Set(matched.map((t) => t.cleared))) {
+                await transactions.revertReconciled(matched.filter((t) => t.cleared === previous).map((t) => t._id), accountId, access.ownerId, previous);
+            }
+        }
+        await accounts.advanceReconcileCheckpoint(accountId, access.ownerId, next, expected);
+        return res.status(409).json({ error: 'Some of the selected transactions changed while you were reconciling. Reload and try again.' });
+    }
+    const updated = await accounts.findById(accountId, access.ownerId);
     res.json({ ok: true, lastReconciledDate: updated.lastReconciledDate, lastReconciledBalanceCents: updated.lastReconciledBalanceCents });
 }
 

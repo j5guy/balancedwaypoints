@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.6
+
+- Reconciling is safer: clicking **Finish** twice, or unreconciling the same transaction from two tabs, can no longer apply it twice. If the account was just reconciled elsewhere you see a message asking you to reload. See [Reconcile an account](../register/reconcile.md).
+
 ## v1.5.5
 
 - Importing is safer: a row with a bad date, amount or category is skipped with a message instead of stopping the whole import, rows you already imported are skipped if you send the same file again, and a single import is limited to 5,000 rows. See [Duplicates and rules during import](../import-sync/duplicates-and-rules.md).

@@ -24,7 +24,7 @@ One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`
 
 Conventions: queries always include `owner`; writes go through `prepareWrite()` and reads through `decorate()` when a model has encrypted fields; payees are matched by a blind index (`nameHash`), never by decrypting.
 
-Notable behavior in `transactions.js`: `SORTS` (newest, oldest, manual), `manualSortOrderFor()` (slots a new row into manual order by date), `createTransfer()` (two cleared legs sharing a `transferId`), `createAutopayOccurrence()` (a bill leg and a draft leg), `updateTransferPair()`, `markReconciled()` / `unreconcile()` (also adjusts the account's reconcile checkpoint).
+Notable behavior in `transactions.js`: `SORTS` (newest, oldest, manual), `manualSortOrderFor()` (slots a new row into manual order by date), `createTransfer()` (two cleared legs sharing a `transferId`), `createAutopayOccurrence()` (a bill leg and a draft leg), `updateTransferPair()`, `markReconciled()` (skips already reconciled rows, returns the count) / `revertReconciled()` / `unreconcile()` (atomic: one `findOneAndUpdate` on a still-reconciled row, then `$inc` on the account's reconcile checkpoint).
 
 ## `services/budget/envelope.js`
 

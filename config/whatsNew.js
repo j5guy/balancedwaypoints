@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.6',
+        highlights: [
+            'Reconciling and unreconciling can no longer be applied twice by a double-click or a second open tab'
+        ]
+    },
+    {
         version: 'v1.5.5',
         highlights: [
             'Importing no longer stops at the first bad row, and importing the same file twice no longer creates duplicates'

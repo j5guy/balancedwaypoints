@@ -140,8 +140,15 @@ const remove = (id, ownerId) => Transaction.findOneAndDelete({ _id: id, owner: o
 // update()/remove() above) so a tampered id list from the client can't
 // reach into a different account than the one the reconcile session itself
 // was authorized against.
-const markReconciled = (ids, accountId, ownerId) =>
-    Transaction.updateMany({ _id: { $in: ids }, account: accountId, owner: ownerId }, { cleared: 'reconciled' }).exec();
+// The filter skips rows that are already reconciled, so a double-submit can't flip them twice; the caller
+// compares the returned modifiedCount with ids.length (finishReconcile does).
+const markReconciled = async (ids, accountId, ownerId) => {
+    const result = await Transaction.updateMany({ _id: { $in: ids }, account: accountId, owner: ownerId, cleared: { $ne: 'reconciled' } }, { cleared: 'reconciled' }).exec();
+    return result.modifiedCount;
+};
+// Undoes markReconciled for rows that went from `previous` to 'reconciled' (finishReconcile's rollback).
+const revertReconciled = (ids, accountId, ownerId, previous) =>
+    Transaction.updateMany({ _id: { $in: ids }, account: accountId, owner: ownerId, cleared: 'reconciled' }, { cleared: previous }).exec();
 
 // Unreconciling a transaction can't just flip its own `cleared` flag back —
 // the account's lastReconciledBalanceCents is a single running checkpoint
@@ -155,17 +162,18 @@ const markReconciled = (ids, accountId, ownerId) =>
 // exactly as they were; only this one drops back to 'cleared' and reappears
 // as a future candidate, adding its amount back in once it's checked off
 // again. Returns null if the transaction isn't actually reconciled.
+//
+// Both writes are single atomic updates: the flip only matches a row that is still 'reconciled' (so a
+// double-click or a second tab gets null and backs nothing out twice), and the checkpoint is adjusted with
+// $inc (so two different unreconciles can't overwrite each other's result).
 const unreconcile = async (id, ownerId) => {
-    const target = await Transaction.findOne({ _id: id, owner: ownerId }).exec();
-    if (!target || target.cleared !== 'reconciled') return null;
+    const target = await Transaction.findOneAndUpdate({ _id: id, owner: ownerId, cleared: 'reconciled' }, { cleared: 'cleared' }).exec();
+    if (!target) return null;
 
-    const account = await Account.findOne({ _id: target.account, owner: ownerId }).exec();
-    await Transaction.updateOne({ _id: id }, { cleared: 'cleared' });
-    if (account && account.lastReconciledBalanceCents != null) {
-        await accountsDb.update(target.account, {
-            lastReconciledBalanceCents: account.lastReconciledBalanceCents - target.amountCents
-        }, ownerId);
-    }
+    await Account.updateOne(
+        { _id: target.account, owner: ownerId, lastReconciledBalanceCents: { $ne: null } },
+        { $inc: { lastReconciledBalanceCents: -target.amountCents } }
+    ).exec();
 
     return decorate(await Transaction.findOne({ _id: id, owner: ownerId }).populate(populateOpts).exec());
 };
@@ -302,5 +310,5 @@ const sumForCategoryMonth = async (categoryId, month, ownerId) => {
 module.exports = {
     list, findById, findByIdRaw, findByImportedIds, existsForAccount, create, update, remove,
     createTransfer, updateTransferPair, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
-    markReconciled, unreconcile
+    markReconciled, revertReconciled, unreconcile
 };

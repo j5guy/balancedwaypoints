@@ -6,6 +6,7 @@ const categoriesDb = require('../services/database/categories');
 const payeesDb = require('../services/database/payees');
 const tagsDb = require('../services/database/tags');
 const projectsDb = require('../services/database/projects');
+const refs = require('../services/database/refs');
 const { applyRules } = require('../services/rules/applyRules');
 const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
 
@@ -138,6 +139,8 @@ async function create(req, res) {
     const splitError = validateSplits(amountCents, splits);
     if (splitError) return res.status(400).json({ error: splitError });
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
 
     const t = await transactions.create({
         owner: access.ownerId,
@@ -192,6 +195,7 @@ async function convertToTransfer(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
     if (existing.transferId) return res.status(400).json({ error: 'This is already a transfer' });
+    if (existing.cleared === 'reconciled') return res.status(400).json({ error: RECONCILED_LOCKED });
     if (existing.splits && existing.splits.length) {
         return res.status(400).json({ error: "Split transactions can't be converted to a transfer — remove the splits first" });
     }
@@ -217,7 +221,8 @@ async function convertToTransfer(req, res) {
     const fromAccount = isOutgoing ? existing.account : toAccount;
     const realToAccount = isOutgoing ? toAccount : existing.account;
 
-    await transactions.remove(req.params.id, access.ownerId);
+    // The pair is created first and the original removed only once that worked, so a failure here can't
+    // lose the person's transaction.
     const { outgoing, incoming } = await transactions.createTransfer({
         owner: access.ownerId,
         fromAccount,
@@ -226,7 +231,33 @@ async function convertToTransfer(req, res) {
         amountCents: Math.abs(existing.amountCents),
         notes: existing.notes
     });
+    let removed;
+    try {
+        removed = await transactions.remove(req.params.id, access.ownerId);
+    } catch (err) {
+        await transactions.removeTransferPair(outgoing.transferId, access.ownerId);
+        throw err;
+    }
+    if (!removed) {
+        // Someone else removed the original meanwhile; don't leave a transfer made from nothing.
+        await transactions.removeTransferPair(outgoing.transferId, access.ownerId);
+        return res.status(404).json({ error: 'Not found' });
+    }
     res.status(201).json({ outgoing: serialize(outgoing), incoming: serialize(incoming) });
+}
+
+// The account's reconcile checkpoint (lastReconciledBalanceCents) already includes every reconciled
+// transaction's amount, so changing a reconciled row's amount or date, moving it to another account or
+// deleting it would leave the checkpoint wrong and the next Reconcile session unable to match the statement.
+// Those changes are refused until the row is unreconciled (which backs its amount out of the checkpoint).
+// Category, payee, tags, notes, project and splits (which always add up to the same amount) stay editable.
+const RECONCILED_LOCKED = 'This transaction is reconciled. Unreconcile it first (click its lock) before changing its amount or date, moving it to another account or deleting it.';
+const sameDay = (a, b) => new Date(a).toISOString().slice(0, 10) === new Date(b).toISOString().slice(0, 10);
+function changesReconciledFields(existing, { account, date, amountCents }, { absoluteAmount = false } = {}) {
+    const abs = (n) => (absoluteAmount ? Math.abs(n) : n);
+    return (amountCents !== undefined && abs(Number(amountCents)) !== abs(existing.amountCents))
+        || (date !== undefined && !sameDay(date, existing.date))
+        || (account !== undefined && String(account) !== String(existing.account));
 }
 
 async function update(req, res) {
@@ -267,6 +298,10 @@ async function update(req, res) {
         if (existing.cleared === 'reconciled' && cleared !== undefined && cleared !== 'reconciled') {
             return res.status(400).json({ error: 'Use the unreconcile action to change a reconciled transaction\'s cleared status' });
         }
+        if (changesReconciledFields(existing, { date, amountCents }, { absoluteAmount: true })
+            && (existing.cleared === 'reconciled' || await transactions.transferHasReconciledLeg(existing.transferId, access.ownerId))) {
+            return res.status(400).json({ error: RECONCILED_LOCKED });
+        }
         if (date !== undefined || amountCents !== undefined || notes !== undefined) {
             const legs = await transactions.updateTransferPair(existing.transferId, access.ownerId, {
                 date, amountCents: amountCents !== undefined ? Number(amountCents) : undefined, notes
@@ -286,12 +321,18 @@ async function update(req, res) {
     const splitError = validateSplits(effectiveAmount, effectiveSplits);
     if (splitError) return res.status(400).json({ error: splitError });
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
 
     // Same reasoning as the transfer branch above — moving OUT of
     // 'reconciled' has to go through unreconcile() instead, which also
     // backs this amount out of the account's checkpoint.
     if (existing.cleared === 'reconciled' && cleared !== undefined && cleared !== 'reconciled') {
         return res.status(400).json({ error: 'Use the unreconcile action to change a reconciled transaction\'s cleared status' });
+    }
+
+    if (existing.cleared === 'reconciled' && changesReconciledFields(existing, { account, date, amountCents })) {
+        return res.status(400).json({ error: RECONCILED_LOCKED });
     }
 
     // Moving a transaction to a different account requires write access to
@@ -354,6 +395,9 @@ async function remove(req, res) {
     const access = await requireAccountAccess(req, res, existing.account, { write: true });
     if (!access) return;
 
+    if (existing.cleared === 'reconciled' || (existing.transferId && await transactions.transferHasReconciledLeg(existing.transferId, access.ownerId))) {
+        return res.status(400).json({ error: RECONCILED_LOCKED });
+    }
     if (existing.transferId) {
         await transactions.removeTransferPair(existing.transferId, access.ownerId);
     } else {
@@ -449,11 +493,29 @@ async function finishReconcile(req, res) {
         });
     }
 
-    await transactions.markReconciled(transactionIds, accountId, access.ownerId);
-    const updated = await accounts.update(accountId, {
-        lastReconciledDate: statementDate,
-        lastReconciledBalanceCents: Number(statementBalanceCents)
-    }, access.ownerId);
+    // A double-submit or a second tab must not reconcile the same rows twice. The checkpoint is moved first,
+    // and only if it still holds the values read above, so just one of two identical submits gets past this
+    // point; the rows are then flipped only if every one was still unreconciled. If not, everything this
+    // request changed is put back.
+    const expected = {
+        balanceCents: account.lastReconciledBalanceCents != null ? account.lastReconciledBalanceCents : null,
+        date: account.lastReconciledDate || null
+    };
+    const next = { balanceCents: Number(statementBalanceCents), date: statementDate };
+    if (!(await accounts.advanceReconcileCheckpoint(accountId, access.ownerId, expected, next))) {
+        return res.status(409).json({ error: 'This account was just reconciled in another window. Reload and try again.' });
+    }
+    const flipped = await transactions.markReconciled(transactionIds, accountId, access.ownerId);
+    if (flipped !== transactionIds.length) {
+        if (flipped > 0) {
+            for (const previous of new Set(matched.map((t) => t.cleared))) {
+                await transactions.revertReconciled(matched.filter((t) => t.cleared === previous).map((t) => t._id), accountId, access.ownerId, previous);
+            }
+        }
+        await accounts.advanceReconcileCheckpoint(accountId, access.ownerId, next, expected);
+        return res.status(409).json({ error: 'Some of the selected transactions changed while you were reconciling. Reload and try again.' });
+    }
+    const updated = await accounts.findById(accountId, access.ownerId);
     res.json({ ok: true, lastReconciledDate: updated.lastReconciledDate, lastReconciledBalanceCents: updated.lastReconciledBalanceCents });
 }
 

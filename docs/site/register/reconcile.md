@@ -34,6 +34,12 @@ Click **Back** to change the date or balance, or **Cancel** to leave without cha
 
 Click a transaction's 🔒 and confirm. It returns to cleared and the checkpoint balance is lowered by its amount.
 
+A reconciled transaction is protected: you can't change its amount or date, move it to another account, convert it to a transfer or delete it until you unreconcile it ("This transaction is reconciled. Unreconcile it first..."). For a transfer, that applies when either side is reconciled. You can still edit its payee, category, tags and notes.
+
 ## Who can reconcile
 
 The account's owner, and anyone with **read-write** access. Not available on home and vehicle accounts.
+
+## If you see "reconciled in another window"
+
+The same account was reconciled (or one of the selected transactions changed) from another tab or device while you were working. Nothing is applied twice and nothing from your attempt is kept. Reload the page and start the session again.

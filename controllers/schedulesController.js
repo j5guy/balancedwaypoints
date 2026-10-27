@@ -1,6 +1,7 @@
 const schedules = require('../services/database/schedules');
 const transactionsDb = require('../services/database/transactions');
 const projectsDb = require('../services/database/projects');
+const refs = require('../services/database/refs');
 const accountShares = require('../services/database/accountShares');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { FREQUENCY_UNITS } = require('../models/schedule');
@@ -8,6 +9,9 @@ const { projectSchedule, advanceNextDatePastPosted } = require('../services/sche
 const { resolve: resolveOverride, resolvedDate } = require('../services/schedules/occurrenceOverrides');
 const { firstOccurrenceOnOrAfter } = require('../services/schedules/nextOccurrence');
 const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
+const { todayInZone, toCalendarDate } = require('../utils/timezone');
+const timezoneSettings = require('../services/settings/timezone');
+const usersDb = require('../services/database/users');
 
 // The only ordinals accepted for an 'ordinalWeekday' schedule (see
 // models/schedule.js) — 1st through 4th, or -1 for "last", matching the
@@ -167,6 +171,8 @@ async function create(req, res) {
     const access = await requireAccountAccess(req, res, account, { write: true });
     if (!access) return;
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
     if (!String(name || '').trim()) return res.status(400).json({ error: 'name is required' });
     if (amountCents === undefined) return res.status(400).json({ error: 'amountCents is required' });
     if (!nextDate) return res.status(400).json({ error: 'nextDate is required' });
@@ -262,6 +268,8 @@ async function update(req, res) {
     const badInput = inputProblem(req.body);
     if (badInput) return res.status(400).json({ error: badInput });
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
     let resolvedFrequency = null;
     if (frequency !== undefined) {
         resolvedFrequency = resolveFrequency(frequency);
@@ -474,6 +482,8 @@ async function setOccurrenceOverride(req, res) {
 
     const { occurrenceDate, date, scope, count, skip, amountCents, category, project, payee, tags, notes, splits } = req.body || {};
     if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+    const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+    if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
     if (!occurrenceDate) return res.status(400).json({ error: 'occurrenceDate is required' });
     if (!['single', 'count', 'forever'].includes(scope)) return res.status(400).json({ error: 'scope must be "single", "count", or "forever"' });
     if (scope === 'count' && !(Number(count) > 0)) return res.status(400).json({ error: 'count must be a positive number' });
@@ -549,7 +559,17 @@ async function postOccurrence(req, res) {
     const occDate = new Date(occurrenceDate);
     const override = resolveOverride(schedule.occurrenceOverrides, occDate, schedule.frequency);
     const fields = override || schedule;
-    const postDate = postTo === 'today' ? new Date() : postTo === 'scheduled' ? resolvedDate(override, occDate) : new Date(customDate);
+    // Posted dates are calendar days (UTC midnight), not instants: `today` is the poster's own today.
+    let postDate;
+    if (postTo === 'today') {
+        const poster = await usersDb.findById(req.session.userId);
+        postDate = todayInZone(timezoneSettings.resolveTimezone(poster && poster.preferences && poster.preferences.timezone));
+    } else if (postTo === 'scheduled') {
+        postDate = resolvedDate(override, occDate);
+    } else {
+        postDate = toCalendarDate(customDate);
+        if (!postDate) return res.status(400).json({ error: 'customDate must be a valid date' });
+    }
 
     let txn;
     try {

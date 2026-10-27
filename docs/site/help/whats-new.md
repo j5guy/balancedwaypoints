@@ -8,6 +8,46 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.13
+
+- The **Budget** page, assigning money and **Copy last month** are faster, especially with many categories or years of history. Nothing else changes. The first start after updating adds a database index, which can take a moment on a large register.
+
+## v1.5.12
+
+- Administrators see a banner when duplicate scheduled transactions stop the protection against posting a schedule twice from switching on, with the command that fixes it. See [Troubleshooting](troubleshooting.md#server-and-data).
+
+## v1.5.10
+
+- **Post transaction > Today** now uses your own date. Posting in the evening no longer dates the transaction tomorrow (and, at the end of a month, no longer counts it in next month's budget). If you posted such a transaction before, edit its date. See [Edit, skip or post one occurrence](../schedules/edit-one-occurrence.md).
+
+## v1.5.9
+
+- Transfers are more reliable: if saving one side of a transfer fails, the other side is no longer left behind, and converting a transaction to a transfer can no longer lose the original if something goes wrong.
+
+## v1.5.8
+
+- Security: categories, payees and tags you pick on a transaction, schedule or budget are now checked to be yours. Nothing changes in normal use.
+
+## v1.5.7
+
+- A reconciled transaction can no longer have its amount or date changed, be moved to another account, or be deleted until you unreconcile it (click its 🔒). That keeps the next reconcile in step with your statement. Notes, payee and category can still be edited. See [Reconcile an account](../register/reconcile.md#unreconcile).
+
+## v1.5.6
+
+- Reconciling is safer: clicking **Finish** twice, or unreconciling the same transaction from two tabs, can no longer apply it twice. If the account was just reconciled elsewhere you see a message asking you to reload. See [Reconcile an account](../register/reconcile.md).
+
+## v1.5.5
+
+- Importing is safer: a row with a bad date, amount or category is skipped with a message instead of stopping the whole import, rows you already imported are skipped if you send the same file again, and a single import is limited to 5,000 rows. See [Duplicates and rules during import](../import-sync/duplicates-and-rules.md).
+
+## v1.5.4
+
+- Mail server addresses (**My Account > Mail Server** and **Admin > Mail Server**) must now point at a public host. A mail server on your own network is refused unless an administrator sets `ALLOW_PRIVATE_OUTBOUND=true` (see [Environment variables](../administering/environment-variables.md)). A server set with `SMTP_HOST` is not affected.
+
+## v1.5.3
+
+- Backup destinations must now be the backups folder or a folder inside it, and **Keep this many backups** is limited to 100. If you saved a destination elsewhere, it is ignored and the default folder is used until you change it. See [Backup and restore](../administering/backup-and-restore.md#destination).
+
 ## v1.5.0
 
 - You can leave a comment from the **Help** page. It goes to the team without opening a ticket. See [Contact support](contact-support.md#leave-a-comment).

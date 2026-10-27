@@ -39,3 +39,7 @@ All cron times use the process clock, which `server.js` forces to **`America/New
 - **The update check** ticks hourly and runs once the configured interval has elapsed, so intervals above 24 hours work.
 - **Backups** use the same cron mechanism: `buildCronExpression` accepts `HH:MM` and a weekday. Saving settings re-arms the task, destroying the old one with `task.destroy()` (`reloadSite`, `reloadUser`). At boot `reloadAll()` arms the site task and one per user. Deleting a user stops their task.
 - **Errors** are caught and logged; a failed run doesn't stop later ones.
+
+## Calendar dates and "today"
+
+Transaction dates are calendar days stored as UTC midnight. When code needs "today" for a stored date it must not use `new Date()`: `utils/timezone.js` `todayInZone(timeZone)` gives the person's own day (their timezone preference, else `resolveTimezone` default) and `toCalendarDate(value)` reduces a date or timestamp from a client to its calendar day. `postOccurrence` uses both; the auto-enter job posts the scheduled date, not "now".

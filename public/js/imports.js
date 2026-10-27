@@ -183,7 +183,9 @@
         }
     });
 
-    document.getElementById('commit-btn').addEventListener('click', async () => {
+    const commitBtn = document.getElementById('commit-btn');
+    commitBtn.addEventListener('click', async () => {
+        if (commitBtn.disabled) return;
         const rows = [];
         document.querySelectorAll('#preview-tbody tr').forEach(tr => {
             if (!tr.querySelector('[data-include]').checked) return;
@@ -205,6 +207,7 @@
         });
         if (rows.length === 0) return showError(new Error('No rows selected'));
 
+        commitBtn.disabled = true;
         try {
             const result = await window.BWApi.apiFetch('/api/imports/commit', {
                 method: 'POST',
@@ -212,14 +215,14 @@
             });
             document.getElementById('preview-section').hidden = true;
             document.getElementById('preview-summary').textContent = '';
-            if (result.warnings && result.warnings.length) {
-                alert(`Imported ${result.created} transaction(s), but ${result.warnings.length} payee/category couldn't be resolved:\n\n${result.warnings.join('\n')}`);
-            } else {
-                alert(`Imported ${result.created} transaction(s).`);
-            }
+            const notes = [...(result.errors || []), ...(result.warnings || [])];
+            const skipped = result.duplicates ? ` ${result.duplicates} already imported row(s) were skipped.` : '';
+            alert(`Imported ${result.created} transaction(s).${skipped}` + (notes.length ? `\n\nPlease check:\n${notes.join('\n')}` : ''));
             document.getElementById('import-file').value = '';
         } catch (err) {
             showError(err);
+        } finally {
+            commitBtn.disabled = false;
         }
     });
 

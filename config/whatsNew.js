@@ -11,6 +11,126 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.13',
+        highlights: [
+            'The Budget page loads faster, especially with many categories or a long history'
+        ],
+        notes: [
+            {
+                title: 'Faster Budget page',
+                text: 'The Budget page, assigning money and copying last month\'s budget now gather every category\'s activity in one pass instead of one query per category, so they respond noticeably faster with many categories or years of transactions. The numbers are the same. The first start after updating adds a database index, which can take a moment on a large register.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.12',
+        highlights: [
+            'Administrators are now warned if duplicate scheduled transactions are blocking the protection against posting a schedule twice'
+        ],
+        notes: [
+            {
+                title: 'Duplicate scheduled transactions',
+                text: 'The protection added in v1.5.2 against posting the same schedule twice cannot switch on if your data already contains duplicates. When that happens, administrators now see a banner at the top of every page naming the fix: run the dedupe script (a dry run first, then with --apply) and restart. The banner is also written to the server log. Nothing is deleted automatically.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.10',
+        highlights: [
+            'Posting a scheduled transaction "today" in the evening no longer dates it tomorrow'
+        ],
+        notes: [
+            {
+                title: 'Post transaction uses your date',
+                text: 'When you post a scheduled transaction with Today, it now gets your own date, using the timezone in My Account. Before, posting in the evening could date it tomorrow, and on the last evening of a month it could count toward next month\'s budget. A custom date keeps the day you typed. Transactions you posted this way earlier keep their date; open them in the register to correct it.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.9',
+        highlights: [
+            'Transfers no longer leave a lone half behind if saving fails, and converting to a transfer cannot lose the original'
+        ],
+        notes: [
+            {
+                title: 'Safer transfers',
+                text: 'If saving one side of a transfer fails (for example when a scheduled transfer is posted twice at the same moment), the other side is no longer left behind on its own. Converting a transaction to a transfer now creates the transfer first and only then removes the original, so a failure can\'t lose your transaction.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.8',
+        highlights: [
+            'Security: categories, payees and tags on transactions, schedules and budgets must now be your own'
+        ],
+        notes: [
+            {
+                title: 'Your own categories, payees and tags',
+                text: 'Categories, payees and tags you choose on a transaction, a schedule, a schedule occurrence or a budget are now checked to be yours. Nothing changes in normal use; a request that points at someone else\'s item is refused with "Unknown category", "Unknown payee" or "Unknown tag".'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.7',
+        highlights: [
+            'Reconciled transactions are now protected: unreconcile one before changing its amount or date or deleting it'
+        ],
+        notes: [
+            {
+                title: 'Reconciled transactions are protected',
+                text: 'A reconciled transaction can no longer have its amount or date changed, be moved to another account, be converted to a transfer or be deleted until you unreconcile it (click its lock). For a transfer this applies when either side is reconciled. That keeps your next reconcile in step with your bank statement. You can still edit the payee, category, tags and notes.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.6',
+        highlights: [
+            'Reconciling and unreconciling can no longer be applied twice by a double-click or a second open tab'
+        ],
+        notes: [
+            {
+                title: 'Reconcile cannot be applied twice',
+                text: 'Clicking Finish twice, or finishing or unreconciling from two browser tabs at once, can no longer apply the same change twice. If the account was just reconciled elsewhere you are asked to reload the page.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.5',
+        highlights: [
+            'Importing no longer stops at the first bad row, and importing the same file twice no longer creates duplicates'
+        ],
+        notes: [
+            {
+                title: 'Safer imports',
+                text: 'A row with a bad date, amount, category or tag name is now skipped with a message instead of stopping the whole import, and the result lists anything that needs a look. Rows you already imported are skipped if you send the same file again, a second import for the same account can\'t start while one is running, and one import is limited to 5,000 rows. A category you pick on an imported row must be one of yours.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.4',
+        highlights: [
+            'Mail server addresses must now be public hosts; a server on your own network needs the administrator to allow it'
+        ],
+        notes: [
+            {
+                title: 'Mail server addresses',
+                text: 'The mail server you enter under My Account and Admin > Mail Server must now be on a public address, not on your own network or the server itself. A server set with the SMTP_HOST environment variable is not affected. If your mail relay is on your own network, ask your administrator to set ALLOW_PRIVATE_OUTBOUND=true.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.3',
+        highlights: [
+            'Backups can now only be saved inside the backups folder, and "Keep this many backups" is limited to 100'
+        ],
+        notes: [
+            {
+                title: 'Backup locations',
+                text: 'The backup folder you choose under Admin > Backups and My Account > Backups must be the backups folder or a folder inside it (/app/backups in Docker). A location outside it is ignored and the default folder is used until you change it; mount your network location under the backups folder instead. "Keep this many backups" can now be 1 to 100.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.2',
         highlights: [
             'Fixed scheduled transactions sometimes being entered twice on the same day'

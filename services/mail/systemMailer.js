@@ -15,6 +15,7 @@
 const nodemailer = require('nodemailer');
 const settingsDb = require('../database/settings');
 const logger = require('../../utils/logger');
+const { pinTransportOptions } = require('./safeTransport');
 
 function fromEnv() {
     const host = (process.env.SMTP_HOST || '').trim();
@@ -45,6 +46,12 @@ const transportOptions = (cfg) => ({
     auth: cfg.user ? { user: cfg.user, pass: cfg.pass || '' } : undefined
 });
 
+// A host from SMTP_HOST is the operator's own choice and may be a private mail relay; a host saved from
+// Admin > Mail Server (or typed into its Test form, which has no `source`) is checked like a user's.
+async function safeOptions(cfg, options) {
+    return cfg.source === 'env' ? options : pinTransportOptions(options);
+}
+
 async function isConfigured() {
     return !!(await resolve());
 }
@@ -58,7 +65,13 @@ async function sendSystemMail(message) {
 async function sendSystemMailDetailed({ to, subject, html }) {
     const cfg = await resolve();
     if (!cfg) return { ok: false, reason: null };
-    const transporter = nodemailer.createTransport(transportOptions(cfg));
+    let transporter;
+    try {
+        transporter = nodemailer.createTransport(await safeOptions(cfg, transportOptions(cfg)));
+    } catch (err) {
+        logger.error(`System mail to ${to} failed: ${err.message}`);
+        return { ok: false, reason: err.message };
+    }
     try {
         await transporter.sendMail({ from: cfg.from, to, subject, html });
         return { ok: true };
@@ -73,7 +86,12 @@ async function sendSystemMailDetailed({ to, subject, html }) {
 // For the admin page's Test button: checks the login works, then sends a real
 // message so a wrong From address or a blocked relay shows up too.
 async function sendTest(cfg, to) {
-    const transporter = nodemailer.createTransport({ ...transportOptions(cfg), connectionTimeout: 8000, greetingTimeout: 8000 });
+    let transporter;
+    try {
+        transporter = nodemailer.createTransport({ ...(await safeOptions(cfg, transportOptions(cfg))), connectionTimeout: 8000, greetingTimeout: 8000 });
+    } catch (err) {
+        return { ok: false, message: err.message };
+    }
     try {
         await transporter.verify();
         await transporter.sendMail({

@@ -30,6 +30,7 @@ docker compose exec app sh -c 'sessionSecret="$(cat /app/.secrets/session-secret
 | `migrateToOwnerKeys.js [--apply]` | Moves data from the shared encryption key to per-person keys. Dry run without `--apply`. **Stop the app first** when applying. |
 | `migrateToOwnership.js <owner-email>` | One-time, for installs that predate per-person data: assigns every existing document to one user. |
 | `convertToTransfers.js "<category A>" "<category B>" "<account A>" "<account B>" [--apply]` | Pairs transactions that were categorized as stand-ins for transfers (for example "To Savings" and "From Savings") into real transfers. Dry run unless `--apply`; names must match exactly. |
+| `dedupeScheduledTransactions.js [--apply]` | Removes schedule occurrences that were posted more than once (it keeps a reconciled row, else the oldest, and removes both sides of a transfer). Dry run without `--apply`; restart the app afterward. Run it when the "Needs attention" banner asks you to. |
 | `fixCategoryGroupIndex.js` | One-time repair: drops old unique indexes that weren't scoped by owner. |
 | `clearLdapBindPassword.js` | Clears an LDAP bind password that can't be decrypted (copied from another server) so the LDAP page loads again; re-enter the password afterward. |
 

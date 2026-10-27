@@ -14,7 +14,9 @@ const timezoneSettings = require('../services/settings/timezone');
 const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
 const { generateApiKey } = require('../utils/apiKeyCrypto');
 const { resolveUserSmtp, testUserSmtp, sendMailAsUserDetailed } = require('../services/mail/userMailer');
-const weeklyReportEmail = require('../services/mail/weeklyReportEmail');
+const { checkMailHost } = require('../services/mail/safeTransport');
+const { UnsafeUrlError } = require('../utils/safeUrl');
+const weeklyReportEmail =require('../services/mail/weeklyReportEmail');
 const appUrl = require('../services/settings/appUrl');
 const logger = require('../utils/logger');
 const { LIMITS, firstProblem, checkText } = require('../utils/validate');
@@ -85,9 +87,22 @@ async function getAccount(req, res) {
     res.json({ ...serializeAccount(user), businessAvailable: await hasAddon(ADDON_BUSINESS) });
 }
 
+// Refuses a mail server on a private or internal network (SSRF); see services/mail/safeTransport.js.
+async function hostProblem(host) {
+    try {
+        await checkMailHost(host);
+        return null;
+    } catch (err) {
+        if (err instanceof UnsafeUrlError) return err.message;
+        throw err;
+    }
+}
+
 async function updateSmtp(req, res) {
     const parsed = parseSmtpInput(req.body);
     if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const unsafe = await hostProblem(parsed.host);
+    if (unsafe) return res.status(400).json({ error: unsafe });
 
     const user = await usersDb.findById(req.session.userId);
     if (!user) return res.status(404).json({ error: 'Not found' });
@@ -133,6 +148,8 @@ async function testSmtp(req, res) {
     if (hasBody) {
         const parsed = parseSmtpInput(req.body);
         if (parsed.error) return res.status(400).json({ error: parsed.error });
+        const unsafe = await hostProblem(parsed.host);
+        if (unsafe) return res.status(400).json({ error: unsafe });
         const user = await usersDb.findById(req.session.userId);
         if (!parsed.pass) {
             const existing = user && resolveUserSmtp(user);

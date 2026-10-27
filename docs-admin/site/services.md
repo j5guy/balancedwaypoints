@@ -24,11 +24,13 @@ One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`
 
 Conventions: queries always include `owner`; writes go through `prepareWrite()` and reads through `decorate()` when a model has encrypted fields; payees are matched by a blind index (`nameHash`), never by decrypting.
 
-Notable behavior in `transactions.js`: `SORTS` (newest, oldest, manual), `manualSortOrderFor()` (slots a new row into manual order by date), `createTransfer()` (two cleared legs sharing a `transferId`), `createAutopayOccurrence()` (a bill leg and a draft leg), `updateTransferPair()`, `markReconciled()` / `unreconcile()` (also adjusts the account's reconcile checkpoint).
+`refs.js`: `unknownRef(ownerId, {category, payee, tags, splits})` returns "Unknown category/payee/tag" unless every id is one this owner has.
+
+Notable behavior in `transactions.js`: `SORTS` (newest, oldest, manual), `manualSortOrderFor()` (slots a new row into manual order by date), `insertPair()` (saves a two-leg pair with `insertMany({ ordered: true })` and, on any error, deletes what was saved for that `transferId` before rethrowing; used by `createTransfer()` and `createAutopayOccurrence()` so a duplicate-occurrence E11000 or a validation error leaves no orphan leg), `createTransfer()` (two cleared legs sharing a `transferId`), `createAutopayOccurrence()` (a bill leg and a draft leg), `updateTransferPair()`, `markReconciled()` (skips already reconciled rows, returns the count) / `revertReconciled()` / `transferHasReconciledLeg()` / `unreconcile()` (atomic: one `findOneAndUpdate` on a still-reconciled row, then `$inc` on the account's reconcile checkpoint).
 
 ## `services/budget/envelope.js`
 
-`summary(month, ownerId)` returns Ready to Assign and per-category `assigned`, `activity` and `balance`. All figures are "as of the end of the month": balance = assigned through the month + activity through the month; Ready to Assign = on-budget account balances through the month − the sum of category balances. Income categories only get activity. Nothing is stored.
+`summary(month, ownerId)` returns Ready to Assign and per-category `assigned`, `activity` and `balance`. All figures are "as of the end of the month": balance = assigned through the month + activity through the month; Ready to Assign = on-budget account balances through the month − the sum of category balances. Income categories only get activity. Nothing is stored. Activity for every category comes from one aggregation, `activityByCategory(month, ownerId)`: `$match` on owner and `date` before the end of the month, then a `$facet` with a direct branch (group by `category`) and an unwound-splits branch (group by `splits.category`), each summing the whole history and the viewed month (`$cond` on `date >= month start`); the results are merged per category in JS. It is backed by the `{ owner, category, date }` and `{ owner, splits.category, date }` indexes. `categoryBudgets.copyMonth` writes with one `bulkWrite`.
 
 ## `services/schedules/`
 

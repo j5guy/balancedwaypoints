@@ -33,6 +33,17 @@ const findById = async (id, ownerId) => decorate(await Account.findOne({ _id: id
 const create = async (data) => decorate(await Account.create(prepareWrite(data)));
 const update = async (id, data, ownerId) => decorate(await Account.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec());
 
+// Moves the reconcile checkpoint only if it still holds the values the caller read (null matches "never
+// reconciled"), so two submits of the same statement can't both advance it. Returns true if this call won.
+const advanceReconcileCheckpoint = async (id, ownerId, expected, next) => {
+    const result = await Account.updateOne(
+        { _id: id, owner: ownerId, lastReconciledBalanceCents: expected.balanceCents, lastReconciledDate: expected.date },
+        { $set: { lastReconciledBalanceCents: next.balanceCents, lastReconciledDate: next.date } },
+        { runValidators: true }
+    ).exec();
+    return result.matchedCount === 1;
+};
+
 const remove = async (id, ownerId) => {
     const inUse = await Transaction.exists({ owner: ownerId, $or: [{ account: id }, { transferAccount: id }] });
     if (inUse) return null;
@@ -109,6 +120,7 @@ const balancesForAll = async (ownerId) => {
 };
 
 module.exports = {
+    advanceReconcileCheckpoint,
     list, findLinkedToSimplefin, findById, create, update, remove, forceRemove, balanceFor, balanceForAccountDoc, balancesForAll, ForceDeleteError,
     // Exported for services/database/accountShares.js, which fetches Account
     // documents directly (resolveAccountAccess, listSharedWithMe) rather than

@@ -11,6 +11,12 @@ const categoryGroupsDb = require('../services/database/categoryGroups');
 const { applyRules } = require('../services/rules/applyRules');
 const accountsDb = require('../services/database/accounts');
 const logger = require('../utils/logger');
+const { LIMITS, firstProblem, checkInt, checkDate, checkText, isObjectId, friendlyError } = require('../utils/validate');
+
+const MAX_COMMIT_ROWS = 5000;
+// Imports being written right now, per person and account, so a double-click or an impatient retry can't run
+// the same batch twice at once (the duplicate check below only sees rows that are already saved).
+const importsInProgress = new Set();
 
 // Parses the uploaded file and returns rows enriched with a duplicate flag
 // and a rule-based category/tag suggestion — nothing is written to the
@@ -45,14 +51,31 @@ async function preview(req, res) {
     res.json({ rows: preview, duplicateCount, errors });
 }
 
+// Always answers { created, duplicates, warnings, errors }: a row that can't be saved is reported in `errors`
+// and the rest still import, so the client always learns what was written. Rows whose importedId is already
+// saved (a retry of the same file) are skipped and counted in `duplicates`.
 // Body: { accountId, rows: [{ date, payeeName, amountCents, notes, importedId, categoryId, categoryName, categoryGroupName, tagNames }] }
 async function commit(req, res) {
     const { accountId, rows } = req.body || {};
     if (!accountId) return res.status(400).json({ error: 'accountId is required' });
     if (!Array.isArray(rows) || rows.length === 0) return res.status(400).json({ error: 'rows must be a non-empty array' });
+    if (rows.length > MAX_COMMIT_ROWS) return res.status(400).json({ error: `Import at most ${MAX_COMMIT_ROWS} rows at a time` });
 
     const ownerId = req.session.userId;
     if (!(await accountsDb.findById(accountId, ownerId))) return res.status(404).json({ error: 'Account not found' });
+
+    const lockKey = `${ownerId}:${accountId}`;
+    if (importsInProgress.has(lockKey)) return res.status(409).json({ error: 'An import for this account is already running' });
+    importsInProgress.add(lockKey);
+    try {
+        await commitRows(res, ownerId, accountId, rows);
+    } finally {
+        importsInProgress.delete(lockKey);
+    }
+}
+
+async function commitRows(res, ownerId, accountId, allRows) {
+    const { newRows: rows, duplicateCount } = await partitionNewRows(allRows.filter((r) => r && typeof r === 'object' && (r.importedId === undefined || r.importedId === null || typeof r.importedId === 'string')), transactionsDb, ownerId);
 
     // Every imported row would otherwise get the schema's default sortOrder
     // (Date.now() at the moment it's created) — since this loop creates rows
@@ -78,8 +101,34 @@ async function commit(req, res) {
     // it's traceable server-side) instead of quietly dropping data.
     let created = 0;
     const warnings = [];
+    const errors = [];
     for (const row of rows) {
-        const rowLabel = row.payeeName || row.notes || row.date || '(unlabeled row)';
+        if (!row || typeof row !== 'object') {
+            warnings.push('Skipped a row that was not valid');
+            continue;
+        }
+        const rowLabel = String(row.payeeName || row.notes || row.date || '(unlabeled row)').slice(0, 80);
+
+        // The client could send anything, so each row is checked before anything is created for it. A bad row
+        // is skipped with a warning instead of aborting the batch after earlier rows were already saved.
+        const tagNames = Array.isArray(row.tagNames) ? row.tagNames : [];
+        const problem = firstProblem(
+            checkDate('date', row.date),
+            checkInt('amountCents', row.amountCents),
+            checkText('payeeName', row.payeeName, { max: LIMITS.name }),
+            checkText('notes', row.notes, { max: LIMITS.text }),
+            checkText('importedId', row.importedId, { max: LIMITS.name }),
+            checkText('categoryName', row.categoryName, { max: LIMITS.name }),
+            checkText('categoryGroupName', row.categoryGroupName, { max: LIMITS.name }),
+            ...tagNames.map((name) => checkText('tag', name, { max: LIMITS.name }))
+        );
+        if (problem) {
+            warnings.push(`"${rowLabel}": skipped — ${problem}`);
+            continue;
+        }
+        // Stored as UTC midnight of the day given, like every other transaction date.
+        const parsedDate = new Date(row.date);
+        const date = new Date(Date.UTC(parsedDate.getUTCFullYear(), parsedDate.getUTCMonth(), parsedDate.getUTCDate()));
 
         let payee = null;
         if (row.payeeName) {
@@ -91,7 +140,15 @@ async function commit(req, res) {
             }
         }
 
-        const tags = await Promise.all((row.tagNames || []).map(name => tagsDb.findOrCreateByName(name, ownerId)));
+        const tags = [];
+        for (const name of tagNames) {
+            try {
+                tags.push(await tagsDb.findOrCreateByName(name, ownerId));
+            } catch (err) {
+                logger.error(`Import: failed to resolve tag "${name}" for row "${rowLabel}": ${err.message}`);
+                warnings.push(`"${rowLabel}": couldn't create/find tag "${name}" — ${err.message}`);
+            }
+        }
 
         // No categoryId was picked (the CSV named a category that doesn't
         // exist yet) — create the group and category on the fly. Group and
@@ -99,7 +156,17 @@ async function commit(req, res) {
         // one combined "couldn't resolve category" message) because a null
         // result with no thrown error could come from either step, and
         // which one it is changes where the actual bug lives.
-        let categoryId = row.categoryId || null;
+        // A picked category must be one of this owner's; a foreign or malformed id is dropped (and the
+        // category named in the file, if any, is looked up or created below instead).
+        let categoryId = null;
+        if (row.categoryId) {
+            const owned = isObjectId(String(row.categoryId)) && await categoriesDb.findById(row.categoryId, ownerId);
+            if (owned) {
+                categoryId = owned._id;
+            } else {
+                warnings.push(`"${rowLabel}": the chosen category wasn't found, so it was left uncategorized`);
+            }
+        }
         if (!categoryId && row.categoryName) {
             const groupName = row.categoryGroupName || 'Imported';
             try {
@@ -124,26 +191,31 @@ async function commit(req, res) {
 
         // A rule-suggested project rides along from the preview; only kept if
         // it is one of this owner's (the client could send anything).
-        const projectId = row.projectId && await projectsDb.allOwnedBy([row.projectId], ownerId) ? row.projectId : null;
+        const projectId = row.projectId && isObjectId(String(row.projectId)) && await projectsDb.allOwnedBy([row.projectId], ownerId) ? row.projectId : null;
 
-        await transactionsDb.create({
-            owner: ownerId,
-            account: accountId,
-            date: row.date,
-            payee: payee ? payee._id : null,
-            amountCents: Number(row.amountCents),
-            category: categoryId,
-            project: projectId,
-            cleared: 'cleared',
-            tags: tags.filter(Boolean).map(t => t._id),
-            notes: row.notes || '',
-            importedId: row.importedId || null,
-            sortOrder: sortOrder--
-        });
-        created++;
+        try {
+            await transactionsDb.create({
+                owner: ownerId,
+                account: accountId,
+                date,
+                payee: payee ? payee._id : null,
+                amountCents: Number(row.amountCents),
+                category: categoryId,
+                project: projectId,
+                cleared: 'cleared',
+                tags: tags.filter(Boolean).map(t => t._id),
+                notes: row.notes || '',
+                importedId: row.importedId || null,
+                sortOrder: sortOrder--
+            });
+            created++;
+        } catch (err) {
+            logger.error(`Import: failed to save row "${rowLabel}": ${err.stack || err.message}`);
+            errors.push(`"${rowLabel}": not imported — ${friendlyError(err)}`);
+        }
     }
 
-    res.status(201).json({ created, warnings });
+    res.status(201).json({ created, duplicates: duplicateCount, warnings, errors });
 }
 
 module.exports = { preview, commit };

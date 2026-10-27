@@ -188,6 +188,8 @@ app.use((req, res, next) => {
     res.locals.updateStatus = getUpdateStatus();
     res.locals.isAuthenticated = !!req.session.userId;
     res.locals.isAdmin = !!req.session.isAdmin;
+    // Problems found at startup that an administrator should fix (services/health/startupIssues.js); admins only.
+    res.locals.startupIssues = req.session.isAdmin ? require('./services/health/startupIssues').list() : [];
     res.locals.themeColors = req.session.themeColors || null;
     // Effective timezone for this request: the user's own pick, else the
     // admin/env instance default. Surfaced to the client via head.ejs.

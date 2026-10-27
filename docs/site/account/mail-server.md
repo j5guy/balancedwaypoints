@@ -23,5 +23,6 @@ Your server is used first for schedule reminders, the weekly summary, backup-fai
 
 ## Troubleshooting
 
+- **"That address points to a private or internal network".** Your mail server must be reachable on the public internet. If it runs on your own network, an administrator has to set `ALLOW_PRIVATE_OUTBOUND=true` (see [Environment variables](../administering/environment-variables.md)).
 - **"pass is required" or "host is required".** Every field except **From address** is required the first time.
 - **Test fails with an authentication error.** Use an app password and the right port/TLS combination.

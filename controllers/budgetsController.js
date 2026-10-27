@@ -1,5 +1,6 @@
 const envelope = require('../services/budget/envelope');
 const categoryBudgetsDb = require('../services/database/categoryBudgets');
+const refs = require('../services/database/refs');
 
 const { checkInt, isObjectId } = require('../utils/validate');
 
@@ -38,6 +39,8 @@ async function assign(req, res) {
     const problem = checkInt('assignedCents', assignedCents);
     if (problem) return res.status(400).json({ error: problem });
     if (!isObjectId(categoryId)) return res.status(404).json({ error: 'Not found' });
+    const unknown = await refs.unknownRef(req.session.userId, { category: categoryId });
+    if (unknown) return res.status(400).json({ error: unknown });
 
     await categoryBudgetsDb.assign(categoryId, month, Number(assignedCents), req.session.userId);
     const summary = await envelope.summary(month, req.session.userId);

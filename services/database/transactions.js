@@ -5,6 +5,7 @@ require('../../models/project'); // registers the model populateOpts' project pa
 const { encryptNotes, decryptNotes, decryptSplitsInPlace, encryptSplitsForWrite } = require('./notesCrypto');
 const { decorate: decoratePayee } = require('./payees');
 const accountsDb = require('./accounts');
+const logger = require('../../utils/logger');
 
 const populateOpts = ['payee', 'category', 'tags', 'splits.category', 'project', 'splits.project'];
 
@@ -140,8 +141,15 @@ const remove = (id, ownerId) => Transaction.findOneAndDelete({ _id: id, owner: o
 // update()/remove() above) so a tampered id list from the client can't
 // reach into a different account than the one the reconcile session itself
 // was authorized against.
-const markReconciled = (ids, accountId, ownerId) =>
-    Transaction.updateMany({ _id: { $in: ids }, account: accountId, owner: ownerId }, { cleared: 'reconciled' }).exec();
+// The filter skips rows that are already reconciled, so a double-submit can't flip them twice; the caller
+// compares the returned modifiedCount with ids.length (finishReconcile does).
+const markReconciled = async (ids, accountId, ownerId) => {
+    const result = await Transaction.updateMany({ _id: { $in: ids }, account: accountId, owner: ownerId, cleared: { $ne: 'reconciled' } }, { cleared: 'reconciled' }).exec();
+    return result.modifiedCount;
+};
+// Undoes markReconciled for rows that went from `previous` to 'reconciled' (finishReconcile's rollback).
+const revertReconciled = (ids, accountId, ownerId, previous) =>
+    Transaction.updateMany({ _id: { $in: ids }, account: accountId, owner: ownerId, cleared: 'reconciled' }, { cleared: previous }).exec();
 
 // Unreconciling a transaction can't just flip its own `cleared` flag back —
 // the account's lastReconciledBalanceCents is a single running checkpoint
@@ -155,17 +163,18 @@ const markReconciled = (ids, accountId, ownerId) =>
 // exactly as they were; only this one drops back to 'cleared' and reappears
 // as a future candidate, adding its amount back in once it's checked off
 // again. Returns null if the transaction isn't actually reconciled.
+//
+// Both writes are single atomic updates: the flip only matches a row that is still 'reconciled' (so a
+// double-click or a second tab gets null and backs nothing out twice), and the checkpoint is adjusted with
+// $inc (so two different unreconciles can't overwrite each other's result).
 const unreconcile = async (id, ownerId) => {
-    const target = await Transaction.findOne({ _id: id, owner: ownerId }).exec();
-    if (!target || target.cleared !== 'reconciled') return null;
+    const target = await Transaction.findOneAndUpdate({ _id: id, owner: ownerId, cleared: 'reconciled' }, { cleared: 'cleared' }).exec();
+    if (!target) return null;
 
-    const account = await Account.findOne({ _id: target.account, owner: ownerId }).exec();
-    await Transaction.updateOne({ _id: id }, { cleared: 'cleared' });
-    if (account && account.lastReconciledBalanceCents != null) {
-        await accountsDb.update(target.account, {
-            lastReconciledBalanceCents: account.lastReconciledBalanceCents - target.amountCents
-        }, ownerId);
-    }
+    await Account.updateOne(
+        { _id: target.account, owner: ownerId, lastReconciledBalanceCents: { $ne: null } },
+        { $inc: { lastReconciledBalanceCents: -target.amountCents } }
+    ).exec();
 
     return decorate(await Transaction.findOne({ _id: id, owner: ownerId }).populate(populateOpts).exec());
 };
@@ -179,6 +188,22 @@ const unreconcile = async (id, ownerId) => {
 // Both legs are marked cleared immediately — a transfer moves money between
 // two of your own accounts, so unlike a regular transaction there's no
 // external institution whose posting you're waiting to reconcile against.
+// Saves the two legs of a transfer (or autopay) pair as one unit. Model.create([a, b]) saves each document on
+// its own, so when one leg fails (a duplicate-occurrence E11000 from an overlapping run, a validation error)
+// the other could already be saved and leave an orphan half-pair that can't be edited. insertMany stops at the
+// first failure; whatever it did save for this transferId is then deleted before the error is rethrown. The
+// delete is scoped to this call's own transferId, so a pair another run saved is never touched.
+const insertPair = async (docs, transferId, ownerId) => {
+    try {
+        return await Transaction.insertMany(docs, { ordered: true });
+    } catch (err) {
+        await Transaction.deleteMany({ transferId, owner: ownerId }).exec().catch((cleanupErr) => {
+            logger.error(`Transfer cleanup failed for ${transferId}: ${cleanupErr.message}`);
+        });
+        throw err;
+    }
+};
+
 const createTransfer = async ({ owner, fromAccount, toAccount, date, amountCents, notes, schedule = null, scheduleOccurrenceDate = null }) => {
     const transferId = new mongoose.Types.ObjectId();
     const encryptedNotes = encryptNotes(notes, owner);
@@ -186,12 +211,15 @@ const createTransfer = async ({ owner, fromAccount, toAccount, date, amountCents
         manualSortOrderFor(fromAccount, owner, date),
         manualSortOrderFor(toAccount, owner, date)
     ]);
-    const [outgoing, incoming] = await Transaction.create([
+    const [outgoing, incoming] = await insertPair([
         { owner, account: fromAccount, transferAccount: toAccount, date, amountCents: -Math.abs(amountCents), transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, cleared: 'cleared', sortOrder: outSortOrder },
         { owner, account: toAccount, transferAccount: fromAccount, date, amountCents: Math.abs(amountCents), transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, cleared: 'cleared', sortOrder: inSortOrder }
-    ]);
+    ], transferId, owner);
     return { outgoing: decorate(outgoing), incoming: decorate(incoming) };
 };
+
+// True if either leg of the transfer is reconciled (editing or deleting the pair would shift both accounts).
+const transferHasReconciledLeg = async (transferId, ownerId) => !!(await Transaction.exists({ transferId, owner: ownerId, cleared: 'reconciled' }));
 
 const removeTransferPair = async (transferId, ownerId) => Transaction.deleteMany({ transferId, owner: ownerId }).exec();
 
@@ -248,10 +276,10 @@ const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, dat
         manualSortOrderFor(autopayFromAccount, owner, date),
         manualSortOrderFor(account, owner, date)
     ]);
-    const [draft, bill] = await Transaction.create([
+    const [draft, bill] = await insertPair([
         { owner, account: autopayFromAccount, transferAccount: account, date, amountCents: -Math.abs(amountCents), transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, cleared: 'cleared', autopay: true, sortOrder: draftSortOrder },
         { owner, account, transferAccount: autopayFromAccount, date, amountCents, payee, category, project, splits: encryptedSplits, tags: tags || [], transferId, ...encryptedNotes, schedule, scheduleOccurrenceDate, autopay: true, sortOrder: billSortOrder }
-    ]);
+    ], transferId, owner);
     return { draft: decorate(draft), bill: decorate(bill) };
 };
 
@@ -302,5 +330,5 @@ const sumForCategoryMonth = async (categoryId, month, ownerId) => {
 module.exports = {
     list, findById, findByIdRaw, findByImportedIds, existsForAccount, create, update, remove,
     createTransfer, updateTransferPair, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
-    markReconciled, unreconcile
+    insertPair, markReconciled, revertReconciled, transferHasReconciledLeg, unreconcile
 };

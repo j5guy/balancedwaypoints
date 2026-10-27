@@ -20,7 +20,16 @@ const assign = (categoryId, month, assignedCents, ownerId) => CategoryBudget.fin
 // toMonth (there's nothing to copy for them).
 const copyMonth = async (fromMonth, toMonth, ownerId) => {
     const rows = await forMonth(fromMonth, ownerId);
-    await Promise.all(rows.map(r => assign(r.category, toMonth, r.assignedCents, ownerId)));
+    // One round trip for every category instead of one upsert each.
+    if (rows.length) {
+        await CategoryBudget.bulkWrite(rows.map((r) => ({
+            updateOne: {
+                filter: { owner: ownerId, category: r.category, month: toMonth },
+                update: { $set: { assignedCents: r.assignedCents } },
+                upsert: true
+            }
+        })));
+    }
     return rows.length;
 };
 

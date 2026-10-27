@@ -14,11 +14,11 @@ Open **Admin > Backups**.
 
 ### Destination
 
-**Destination path** is a folder **inside the container**. Leave it blank to use the default (`/app/backups`, which the sample compose file maps to the `backups-data` volume or `BACKUP_HOST_DIR`). To back up to a NAS or another location, mount that location into the container first, then enter the container-side path. Click **Check location** to confirm it exists and is writable, and **Save** to keep it.
+**Destination path** is a folder **inside the container**, and it must be the backups folder or a subfolder of it. Leave it blank to use the default (`/app/backups`, which the sample compose file maps to the `backups-data` volume or `BACKUP_HOST_DIR`). To back up to a NAS or another location, mount that location as `/app/backups` (point `BACKUP_HOST_DIR` at it) or as a folder under it, then enter that path (for example `/app/backups/nas`). A relative name such as `nas` is taken to be under `/app/backups`. Any path outside the backups folder, including one that uses `..` or a symbolic link to leave it, is refused. Click **Check location** to confirm it exists and is writable, and **Save** to keep it.
 
 ### Schedule
 
-Choose **Frequency** (**Off — manual only**, **Daily**, **Weekly**), **Time of day**, **Day of week** (weekly) and **Keep this many backups** (older ones are deleted automatically after each run). Times follow the server clock (America/New_York). Click **Save**. If a scheduled backup fails every admin is emailed (via their own mail server, or the site's).
+Choose **Frequency** (**Off — manual only**, **Daily**, **Weekly**), **Time of day**, **Day of week** (weekly) and **Keep this many backups** (1 to 100; older ones are deleted automatically after each run). Times follow the server clock (America/New_York). Click **Save**. If a scheduled backup fails every admin is emailed (via their own mail server, or the site's).
 
 ### Run, download, delete
 

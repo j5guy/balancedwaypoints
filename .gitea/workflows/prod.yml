@@ -68,7 +68,7 @@ jobs:
         working-directory: ${{ env.WEB_DIR }}
 
       - name: Run tests (sign-in and admin guards, account sharing, license gate, sessions)
-        run: "npm test"
+        run: "npm run test:coverage"
         working-directory: ${{ env.WEB_DIR }}
 
       - name: Compile CSS

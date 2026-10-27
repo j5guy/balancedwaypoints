@@ -7,6 +7,7 @@ const nodemailer = require('nodemailer');
 const logger = require('../../utils/logger');
 const { decrypt } = require('../../utils/secretCrypto');
 const systemMailer = require('./systemMailer');
+const { pinTransportOptions } = require('./safeTransport');
 
 function buildTransporterOptions({ host, port, secure, user, pass }) {
     return {
@@ -58,7 +59,13 @@ async function sendMailAsUserDetailed(user, { subject, html, to: toOverride, all
         return { ok: false, to, reason: 'No mail server is available. Add your own on the Mail server page, or ask an admin to set up the site mail server (Admin → Mail Server).' };
     }
 
-    const transporter = nodemailer.createTransport(buildTransporterOptions(cfg));
+    let transporter;
+    try {
+        transporter = nodemailer.createTransport(await pinTransportOptions(buildTransporterOptions(cfg)));
+    } catch (err) {
+        logger.error(`Failed to send email to ${to}: ${err.message}`);
+        return { ok: false, to, reason: `Your mail server address isn't allowed: ${err.message}` };
+    }
     try {
         await transporter.sendMail({ from: cfg.from || cfg.user, to, subject, html });
         return { ok: true, to, via: 'own' };
@@ -72,11 +79,16 @@ async function sendMailAsUserDetailed(user, { subject, html, to: toOverride, all
 
 // Used by the My Account "Test connection" button.
 async function testUserSmtp(cfg) {
-    const transporter = nodemailer.createTransport({
-        ...buildTransporterOptions(cfg),
-        connectionTimeout: 5000,
-        greetingTimeout: 5000
-    });
+    let transporter;
+    try {
+        transporter = nodemailer.createTransport({
+            ...(await pinTransportOptions(buildTransporterOptions(cfg))),
+            connectionTimeout: 5000,
+            greetingTimeout: 5000
+        });
+    } catch (err) {
+        return { ok: false, message: err.message };
+    }
     try {
         await transporter.verify();
         return { ok: true };

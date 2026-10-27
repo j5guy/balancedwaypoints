@@ -10,13 +10,13 @@ order: 116
 
 ## Destination
 
-Backups are files saved on the server. Leave **Destination path** blank to use the default location shown under it. To back up to a NAS or another location, an administrator has to mount that location into the container first; then type its container-side path. Click **Check location** to confirm the folder exists and is writable.
+Backups are files saved on the server. Leave **Destination path** blank to use the default location shown under it. To back up to a NAS or another location, an administrator has to mount that location into the backups folder first; then type its path, which must be inside the backups folder (for example `/app/backups/nas`). Paths outside it are refused. Click **Check location** to confirm the folder exists and is writable.
 
 ## Schedule
 
 - **Frequency**: **Off — manual only**, **Daily** or **Weekly**.
 - **Time of day**, and for weekly, **Day of week**. Times follow the server's clock (America/New_York).
-- **Keep this many backups**: older ones are deleted automatically once this limit is passed.
+- **Keep this many backups** (1 to 100): older ones are deleted automatically once this limit is passed.
 
 Click **Save**. "On failure, you'll be emailed (via your own configured mail server) with the error", or via the site's mail server if you have none.
 

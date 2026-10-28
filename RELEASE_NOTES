@@ -1,3 +1,7 @@
+v1.5.14
+------
+Changed: multer is now `^2.5.0` (it was `^1.4.5-lts.2`). Versions before 2.5.0 can crash the whole Node.js process when a request is aborted while an asynchronous fileFilter is still pending (GHSA advisory reported by Dependabot). This app's fileFilters are all synchronous, so it wasn't exploitable here, but the alert stays open until the lockfile moves. Upgrade: run `npm install` and commit package-lock.json. No data or settings change.
+
 v1.5.13
 ------
 Changed: the Budget page does far fewer database queries. services/budget/envelope.js summary() used to run two aggregations (direct and split lines) twice for every category, income categories included, each scanning the owner's whole history, roughly 200 round trips with 50 categories. A single aggregation (activityByCategory: $match owner and date, $facet of a direct branch and an unwound-splits branch, each summing overall and for the viewed month) now feeds every category, and the results are merged in JS. The figures are unchanged; envelope.test.js (including the on-budget = Ready to Assign + category balances check) covers it. activityForCategoryThroughMonth is replaced by activityByCategory (no other callers). New index { owner, splits.category, date } on transactions (models/transaction.js); it builds in the background at start-up. categoryBudgets.copyMonth() now writes with one bulkWrite instead of one upsert per category.

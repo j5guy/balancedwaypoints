@@ -1,0 +1,57 @@
+name: Promote Balanced Waypoints to Render
+
+# Render deploys from the `render-prod` branch on GitHub, not from `master`, so a push to master never
+# rebuilds the hosted services. To release: merge master into `render-prod` on Gitea. This workflow then
+# copies that branch to GitHub.
+env:
+  REPO_URL: git@git.example.lan:/allthewaypoints/balancedwaypoints.git
+  GITHUB_REPO: github.com/j5guy/balancedwaypoints.git
+
+on:
+  push:
+    branches:
+      - render-prod
+
+jobs:
+  promote:
+    runs-on: web-prod
+    steps:
+      # A scratch clone, so the master checkout the prod workflow deploys from is never touched.
+      - name: Clone render-prod
+        run: |
+          SCRATCH=$(mktemp -d)
+          echo "SCRATCH=$SCRATCH" >> "$GITHUB_ENV"
+          git clone --branch render-prod --single-branch "${{ env.REPO_URL }}" "$SCRATCH"
+
+      # Same checks the master deploy applies, so a branch that skipped them cannot reach Render.
+      - name: Guard against committed secrets
+        run: |
+          bad=$(git ls-files | grep -E '^(\.secrets/|\.env$|backups/)' || true)
+          if [ -n "$bad" ]; then
+            echo "Tracked files that must never be committed:" >&2
+            echo "$bad" >&2
+            exit 1
+          fi
+        working-directory: ${{ env.SCRATCH }}
+
+      - name: Install NPM Packages
+        run: "npm ci"
+        working-directory: ${{ env.SCRATCH }}
+
+      - name: Lint
+        run: "npm run lint"
+        working-directory: ${{ env.SCRATCH }}
+
+      - name: Run tests
+        run: "npm run test:coverage"
+        working-directory: ${{ env.SCRATCH }}
+
+      # No --force: GitHub refuses anything that is not a fast-forward, so history on render-prod can never
+      # be rewritten from here.
+      - name: Push render-prod to GitHub
+        run: git push "https://x-access-token:${{ secrets.GHCR_TOKEN }}@${{ env.GITHUB_REPO }}" HEAD:refs/heads/render-prod
+        working-directory: ${{ env.SCRATCH }}
+
+      - name: Remove scratch clone
+        if: always()
+        run: rm -rf "${{ env.SCRATCH }}"

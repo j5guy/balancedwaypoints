@@ -40,9 +40,12 @@ Both mount `/app/.data` (`DATA_HOST_DIR`, volume `appdata-data`) so Admin > Sett
 | File | Trigger | What it does |
 |---|---|---|
 | `prod.yml` | push to `master` (ignoring `docs/site/**`, `docs-admin/**` and the docs workflows) | On the production runner: pull the code, `npm install`, compile CSS, **restart the `balancedwaypoints` systemd service**; **force-push `master` to the GitHub mirror**; read the version from `package.json`; create a GitHub release and a Gitea release for `v<version>` if absent (so **bump the version to publish**); `docker build` and push `:latest` and `:<version>` to the internal Gitea registry (amd64); then `docker buildx build` for `linux/amd64,linux/arm64` and push the same tags to `ghcr.io/j5guy/balancedwaypoints`. |
+| `promote.yaml` | push to `render-prod` | Clones `render-prod` into a scratch folder, runs the secrets guard, `npm ci`, lint and the tests, then pushes the branch to GitHub **without** `--force`. Render deploys from that GitHub branch, so merging `master` into `render-prod` is how a release reaches Render. |
 | `test.yml` | push to `test` (same ignores) | On the test runner: pull, `npm install`, compile CSS, create the systemd unit if missing (`npm start`, logs under `/var/log/node/logs`), restart it. |
 | `docs.yml` | push to `master` touching `docs/site/**`, `docs-admin/**` | Syncs the Markdown to the docs site; see [Docs publishing](docs-publishing.md). |
 | `docs-test.yml` | push to `test` touching the same | Same, to the test docs site. |
+
+**Releasing to Render.** `prod.yml` still force-pushes `master` to GitHub, but Render's service is set to build the `render-prod` branch, so that push deploys nothing there. To release, merge `master` into `render-prod` on Gitea (fast-forward only; never rewrite `render-prod`). `promote.yaml` then tests it and copies it to GitHub.
 
 Both deploy workflows run directly on a server (a systemd service), so the same code is deployed two ways: as a plain Node service for the live site, and as the Docker image for self-hosters. The image isn't deployed by `test.yml`.
 

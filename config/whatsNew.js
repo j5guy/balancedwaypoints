@@ -11,6 +11,19 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.15',
+        highlights: [
+            'Backups are always saved to the backups folder; the Destination box is gone',
+            'Backups no longer report success while saving somewhere else'
+        ],
+        notes: [
+            {
+                title: 'One backup location',
+                text: 'Backups are always written to /app/backups inside the container, and the Destination path box is removed from Admin > Backups and My Account > Backups. To back up to a NAS or another disk, mount it at /app/backups in docker-compose.yml (set BACKUP_HOST_DIR). Check location still confirms the folder exists and is writable. If an earlier destination you typed was being rejected, backups had been going to /app/backups while showing as successful; they are there now, so move older files across if you want them together.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.13',
         highlights: [
             'The Budget page loads faster, especially with many categories or a long history'

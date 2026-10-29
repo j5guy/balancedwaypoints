@@ -11,6 +11,23 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.20',
+        highlights: [
+            'Adding and editing transactions stays fast in very large registers',
+            'Editing a transaction no longer moves a row you dragged into place'
+        ],
+        notes: [
+            {
+                title: 'Faster saves on big accounts',
+                text: 'Working out where a new or re-dated transaction goes in a hand-arranged register used to read every transaction in the account each time. It now looks at just the neighbors, so adds, edits, transfers and automatic schedule postings stay quick with tens of thousands of rows. The first start after updating adds a database index, which takes a moment on a large register.'
+            },
+            {
+                title: 'Dragged rows stay put',
+                text: 'Saving a transaction without changing its date used to put a row you had dragged back to where its date says it belongs. Now it stays where you put it; changing the date still moves it.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.19',
         highlights: [
             'Invoices can no longer be overpaid by two payments recorded at the same moment'

@@ -74,7 +74,9 @@ const transactionSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 transactionSchema.index({ owner: 1, account: 1, date: -1 });
-transactionSchema.index({ owner: 1, account: 1, sortOrder: -1 });
+// Manual register order, and the neighbour lookups of manualSortOrderFor() (services/database/transactions.js),
+// which sort by exactly these fields. Also serves queries on { owner, account, sortOrder } alone.
+transactionSchema.index({ owner: 1, account: 1, sortOrder: -1, date: -1, createdAt: -1 });
 transactionSchema.index({ owner: 1, importedId: 1 }, { sparse: true });
 transactionSchema.index({ owner: 1, syncKey: 1 }, { unique: true, partialFilterExpression: { syncKey: { $type: 'string' } } });
 transactionSchema.index({ owner: 1, category: 1, date: 1 });

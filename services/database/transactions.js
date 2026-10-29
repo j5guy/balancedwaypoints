@@ -92,20 +92,32 @@ const existsForAccount = (accountId, ownerId) => Transaction.exists({ owner: own
 // jump to the very top of a manually-ordered register (SORTS.manual sorts
 // sortOrder FIRST) regardless of its actual date — this only matters under
 // 'manual' sort, since 'newest'/'oldest' already sort by date first.
-const manualSortOrderFor = async (accountId, ownerId, date, excludeId = null) => {
-    const newTime = new Date(date).getTime();
-    const query = { owner: ownerId, account: accountId };
-    if (excludeId) query._id = { $ne: excludeId };
-    const siblings = await Transaction.find(query)
-        .select('sortOrder date')
-        .sort({ sortOrder: -1, date: -1, createdAt: -1 })
-        .lean();
-    if (siblings.length === 0) return Date.now();
+const MANUAL_ORDER = { sortOrder: -1, date: -1, createdAt: -1 };
+const REVERSE_MANUAL_ORDER = { sortOrder: 1, date: 1, createdAt: 1 };
+const DAY_MS = 24 * 60 * 60 * 1000;
+const sameCalendarDay = (a, b) => Math.floor(new Date(a).getTime() / DAY_MS) === Math.floor(new Date(b).getTime() / DAY_MS);
 
-    let insertAt = siblings.findIndex((s) => new Date(s.date).getTime() <= newTime);
-    if (insertAt === -1) insertAt = siblings.length;
-    const above = insertAt > 0 ? siblings[insertAt - 1] : null;
-    const below = insertAt < siblings.length ? siblings[insertAt] : null;
+// Finds the row the new one goes directly below (the first row, in manual order, dated on or before the new date)
+// and the row directly above that one, then takes the midpoint — two single-row index lookups instead of loading
+// the account's whole history. Same result as walking the full list: the first row in manual order with
+// date <= newDate is the highest-ranked among those with date <= newDate, and the row before it is the lowest-ranked
+// of those ranking higher.
+const manualSortOrderFor = async (accountId, ownerId, date, excludeId = null) => {
+    const base = { owner: ownerId, account: accountId };
+    if (excludeId) base._id = { $ne: excludeId };
+    const pick = (query, sort) => Transaction.findOne(query).select('sortOrder date createdAt').sort(sort).lean().exec();
+
+    const below = await pick({ ...base, date: { $lte: new Date(date) } }, MANUAL_ORDER);
+    const above = below
+        ? await pick({
+            ...base,
+            $or: [
+                { sortOrder: { $gt: below.sortOrder } },
+                { sortOrder: below.sortOrder, date: { $gt: below.date } },
+                { sortOrder: below.sortOrder, date: below.date, createdAt: { $gt: below.createdAt } }
+            ]
+        }, REVERSE_MANUAL_ORDER)
+        : await pick(base, REVERSE_MANUAL_ORDER);
 
     if (above && below) return (above.sortOrder + below.sortOrder) / 2;
     if (below) return below.sortOrder + 1;
@@ -127,10 +139,13 @@ const create = async (data) => {
 // reconciled in the meantime (or doesn't exist).
 const update = async (id, data, ownerId, { unlessReconciled = false } = {}) => {
     if (data.date !== undefined) {
-        const existing = await Transaction.findOne({ _id: id, owner: ownerId }).select('account').lean();
+        const existing = await Transaction.findOne({ _id: id, owner: ownerId }).select('account date').lean();
         if (existing) {
             const account = data.account !== undefined ? data.account : existing.account;
-            data = { ...data, sortOrder: await manualSortOrderFor(account, ownerId, data.date, id) };
+            // The register sends the whole row on every save, so the date is usually the one already stored; the
+            // row keeps its place then (including a hand-arranged one).
+            const moved = String(account) !== String(existing.account) || !sameCalendarDay(data.date, existing.date);
+            if (moved) data = { ...data, sortOrder: await manualSortOrderFor(account, ownerId, data.date, id) };
         }
     }
     const filter = unlessReconciled ? { _id: id, owner: ownerId, cleared: { $ne: 'reconciled' } } : { _id: id, owner: ownerId };
@@ -250,7 +265,7 @@ const updateTransferPair = async (transferId, ownerId, { date, amountCents, note
             data.date = date;
             // Same re-derivation as update() above — each leg lives on its
             // own account, so its manual-sort position is computed separately.
-            data.sortOrder = await manualSortOrderFor(leg.account, ownerId, date, leg._id);
+            if (!sameCalendarDay(date, leg.date)) data.sortOrder = await manualSortOrderFor(leg.account, ownerId, date, leg._id);
         }
         if (encryptedNotes) Object.assign(data, encryptedNotes);
         if (amountCents !== undefined) data.amountCents = leg.amountCents < 0 ? -Math.abs(amountCents) : Math.abs(amountCents);
@@ -333,5 +348,5 @@ const sumForCategoryMonth = async (categoryId, month, ownerId) => {
 module.exports = {
     list, findById, findByIdRaw, findByImportedIds, existsForAccount, create, update, remove,
     createTransfer, updateTransferPair, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
-    insertPair, markReconciled, revertReconciled, transferHasReconciledLeg, unreconcile
+    insertPair, markReconciled, revertReconciled, transferHasReconciledLeg, unreconcile, manualSortOrderFor
 };

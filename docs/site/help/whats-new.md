@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.23
+
+- Home and vehicle registers now show the value on each row. A value of 100 followed by 98 used to read 100, then -2; it now reads 100, then 98. The estimated value and net worth use the latest entry, as before. See [Home and vehicle accounts](../accounts/home-and-vehicle.md#record-a-new-value).
+
 ## v1.5.22
 
 - Clearer steps for keeping backups on a NAS or USB drive: mount the disk at `/app/backups` itself, mount it on the host before Balanced starts, and let the container user (uid 999) write to it. The Check location error messages are explained in [Backup and restore](../administering/backup-and-restore.md#if-check-location-fails) and [Troubleshooting](troubleshooting.md#server-and-data). If you used to type a destination, see [Upgrading from a version before 1.5.15](../administering/backup-and-restore.md#upgrading-from-a-version-before-1515).

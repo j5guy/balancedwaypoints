@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.23',
+        highlights: [
+            'Home and Vehicle registers now show the value on each row, not the change from the one before'
+        ]
+    },
+    {
         version: 'v1.5.22',
         highlights: [
             'Clearer steps for keeping backups on a NAS or USB drive',

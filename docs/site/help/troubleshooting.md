@@ -92,6 +92,8 @@ order: 141
 
 **A red "Needs attention" banner about duplicate scheduled transactions (administrators only).** Your data has a schedule occurrence posted more than once, so the safeguard against it can't switch on. Run `docker compose exec app node scripts/dedupeScheduledTransactions.js` (it only lists what it would remove), check the list, run it again with `--apply`, then restart. See [Command-line tools](../administering/command-line-tools.md).
 
+**A red "Needs attention" banner about two accounts linked to the same bank account (administrators only).** Two of your accounts were linked to one SimpleFIN bank account (possible before v1.5.16), so every sync imported each transaction into both and the safeguard against it can't switch on. The banner names the accounts. Unlink one of each pair (the 🔌 button on the Accounts page), delete the rows it imported twice in the register, then restart. See [Bank sync](../import-sync/bank-sync-simplefin.md).
+
 **TLS upload fails.** The certificate and key must be a matching PEM pair, each under 64 KB.
 
 ## Still stuck?

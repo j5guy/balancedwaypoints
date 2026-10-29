@@ -12,7 +12,7 @@ Every imported row gets an **import id**:
 
 - **OFX/QFX**: the bank's own `FITID`, prefixed with the account.
 - **CSV**: a fingerprint of the account, date, amount and lowercase payee.
-- **Bank sync**: SimpleFIN's own transaction id.
+- **Bank sync**: SimpleFIN's own transaction id. Two syncs that run at the same time (or on two servers) can't both store a row: the database refuses the second copy, and each bank account can be linked to only one account of yours.
 
 A row whose id already exists in your data is skipped and counted as a duplicate in the preview, so re-importing an overlapping date range is safe. The check runs again when you click **Import**, so a double-click or a retry after an error never adds a row twice (the result says how many were skipped). A file with no ids at all, such as an OFX file without FITID values, can't be checked this way. An import takes at most 5,000 rows; split a larger file.
 

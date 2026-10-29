@@ -102,6 +102,14 @@ const accountSchema = new mongoose.Schema({
 
 accountSchema.index({ owner: 1 });
 accountSchema.index({ simplefinConnection: 1 }, { sparse: true });
+// A bank account can feed only one local account: every sync imports each remote transaction into every account
+// linked to it, so a second link doubles spending and balances. controllers/simplefinController.js link() checks
+// first; this closes the race between two link requests. If two accounts already share a link the index can't
+// build — services/health/simplefinLinkIndexCheck.js reports it at start-up.
+accountSchema.index(
+    { owner: 1, simplefinConnection: 1, simplefinAccountId: 1 },
+    { unique: true, partialFilterExpression: { simplefinConnection: { $type: 'objectId' }, simplefinAccountId: { $type: 'string' } } }
+);
 accountSchema.index({ owner: 1, group: 1 });
 
 module.exports = mongoose.model('Account', accountSchema);

@@ -29,6 +29,29 @@ function daysAgo(n) {
     return new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 }
 
+const isDuplicateKey = (err) => !!err && (err.code === 11000 || err.codeName === 'DuplicateKey' || /E11000/.test(String(err.message)));
+
+// One sync per connection at a time within this process. The boot run, the 4-hourly cron, Sync All and an account's
+// own sync button all reach this file, and two overlapping runs would each fetch the same window and each insert
+// every new row. Keyed by connection id; syncAccount shares its connection's entry because it touches the same rows.
+// (The unique syncKey index on transactions covers a second server.)
+const running = new Map();
+
+const ALREADY_RUNNING = 'A sync for this connection is already running. Try again in a minute.';
+
+function runExclusive(connectionId, kind, work) {
+    const key = String(connectionId);
+    const current = running.get(key);
+    if (current) {
+        // Two connection-wide syncs want the same outcome, so the second just shares the first's result.
+        if (kind === 'connection' && current.kind === 'connection') return current.promise;
+        return Promise.resolve({ created: 0, warnings: [ALREADY_RUNNING], alreadyRunning: true });
+    }
+    const promise = Promise.resolve().then(work).finally(() => running.delete(key));
+    running.set(key, { kind, promise });
+    return promise;
+}
+
 // Pulls and commits new transactions for one local account against its
 // already-fetched remote SimpleFIN account data. Shared by syncConnection
 // (looping over every linked account in one bridge call) and syncAccount
@@ -78,11 +101,19 @@ async function applyAccountSync(ownerId, localAccount, remote, activeRules) {
                 tags: suggestion.tags.map(t => t._id),
                 notes: row.notes || '',
                 importedId: row.importedId,
+                syncKey: row.importedId,
                 sortOrder: sortOrder--
             });
             created++;
             importedCentsSum += row.amountCents;
         } catch (err) {
+            if (isDuplicateKey(err)) {
+                // Another sync (a second server, since one process runs a single sync per connection) stored this
+                // row between partitionNewRows and now. It is in the register, so it counts toward the imported
+                // total the starting balance is derived from, but it isn't ours to count as created.
+                importedCentsSum += row.amountCents;
+                continue;
+            }
             logger.error(`SimpleFIN sync: failed to create transaction for "${localAccount.name}" (${row.importedId}): ${err.message}`);
             warnings.push(`"${localAccount.name}": couldn't save a transaction dated ${row.date.slice(0, 10)} — ${err.message}`);
         }
@@ -106,7 +137,9 @@ async function applyAccountSync(ownerId, localAccount, remote, activeRules) {
 // bridge call. Always records a lastSyncAt/status/error on the connection,
 // even on failure, so the UI can show connection health without a separate
 // polling endpoint.
-async function syncConnection(connection) {
+const syncConnection = (connection) => runExclusive(connection._id, 'connection', () => syncConnectionNow(connection));
+
+async function syncConnectionNow(connection) {
     const ownerId = connection.owner;
     const linkedAccounts = await accountsDb.findLinkedToSimplefin(connection._id, ownerId);
     if (linkedAccounts.length === 0) {
@@ -167,7 +200,9 @@ async function syncConnection(connection) {
 // though they weren't actually touched here. The account's own
 // simplefinBalanceDate (set below) is what this sync's own "how far back do
 // I need to look" decision is based on, so it stays accurate regardless.
-async function syncAccount(connection, localAccount) {
+const syncAccount = (connection, localAccount) => runExclusive(connection._id, 'account', () => syncAccountNow(connection, localAccount));
+
+async function syncAccountNow(connection, localAccount) {
     const ownerId = connection.owner;
     try {
         const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext }, connection.owner);

@@ -49,7 +49,7 @@ Notable behavior in `transactions.js`: `SORTS` (newest, oldest, manual), `manual
 
 ## `services/simplefin/` and `services/stripe/`
 
-`simplefinClient.js` claims setup tokens and fetches accounts; `syncService.js` links remote to local accounts, de-duplicates and runs rules (initial backfill 90 days, overlap 7 days). `stripe/` maps balance transactions to entries (`mapping.js`), imports them and pairs payouts with bank deposits (`syncService.js`).
+`simplefinClient.js` claims setup tokens and fetches accounts; `syncService.js` links remote to local accounts, de-duplicates and runs rules (initial backfill 90 days, overlap 7 days). `syncConnection` and `syncAccount` go through `runExclusive()`: one sync per connection at a time in the process (a second connection sync shares the running one's promise; an account sync during one returns `{ created: 0, warnings: [...], alreadyRunning: true }`). Rows are written with `syncKey` = `importedId`, and a duplicate-key error on create counts as already imported (its amount still counts toward the first-sync starting-balance reconcile). `stripe/` maps balance transactions to entries (`mapping.js`), imports them and pairs payouts with bank deposits (`syncService.js`).
 
 ## `services/mail/`
 

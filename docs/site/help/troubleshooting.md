@@ -90,6 +90,24 @@ order: 141
 
 **A backup failed.** The message on **Admin > Backups > Recent runs** says why (usually `/app/backups` isn't mounted or isn't writable). Use **Check location**. Backups always go to `/app/backups`; to send them elsewhere, change the mount in `docker-compose.yml` ([Backup and restore](../administering/backup-and-restore.md#backup-location)).
 
+**Backups show Success but never reach my backup folder.** Balanced only writes to `/app/backups` inside the container. If your folder is mounted anywhere else (such as `/backups` or `/app/backups/nas`) from a version before 1.5.15, mount it at `/app/backups` instead. See [Upgrading from a version before 1.5.15](../administering/backup-and-restore.md#upgrading-from-a-version-before-1515).
+
+**Check location says `"/app/backups" isn't writable (EIO)` (or `EACCES`, `EROFS`).** The container can't write to the folder you mounted. Work through these on the host, using your own path in place of `/mnt/budgetbackup`:
+
+1. Check that the drive or share is actually mounted: `findmnt /mnt/budgetbackup`. No output means you're looking at an empty folder on the system disk, not the drive.
+2. Write a test file there as root, then as the container's user (uid 999; `docker compose exec app id app` shows it):
+
+   ```bash
+   sudo touch /mnt/budgetbackup/test && sudo rm /mnt/budgetbackup/test
+   sudo -u '#999' touch /mnt/budgetbackup/test && sudo rm /mnt/budgetbackup/test
+   ```
+
+   If the first fails with "Input/output error", the problem is the disk or share, not Balanced: check the cable or network, `sudo dmesg | tail`, and remount it. If only the second fails, fix the ownership: `sudo chown -R 999:999 /mnt/budgetbackup`, or on a network share the owner or mount options (for example `uid=999,gid=999` for SMB/CIFS). If either fails with "Read-only file system", mount it read-write.
+3. After remounting a network share or USB drive, recreate the app container so it picks up the new mount: `docker compose up -d --force-recreate app`.
+4. Click **Check location** again. It should say "Location is available and writable."
+
+**The app keeps restarting after I mounted a backup folder.** At start-up the container sets the owner of `/app/backups` with `chown`, and stops if that fails. `docker compose logs app` shows a `chown` error such as "Operation not permitted" or "Read-only file system". Make the folder owned by uid 999 on the host or share (see the entry above) and mount it read-write.
+
 **A red "Needs attention" banner about duplicate scheduled transactions (administrators only).** Your data has a schedule occurrence posted more than once, so the safeguard against it can't switch on. Run `docker compose exec app node scripts/dedupeScheduledTransactions.js` (it only lists what it would remove), check the list, run it again with `--apply`, then restart. See [Command-line tools](../administering/command-line-tools.md).
 
 **A red "Needs attention" banner about two accounts linked to the same bank account (administrators only).** Two of your accounts were linked to one SimpleFIN bank account (possible before v1.5.16), so every sync imported each transaction into both and the safeguard against it can't switch on. The banner names the accounts. Unlink one of each pair (the 🔌 button on the Accounts page), delete the rows it imported twice in the register, then restart. See [Bank sync](../import-sync/bank-sync-simplefin.md).

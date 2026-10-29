@@ -19,7 +19,7 @@ RUN apt-get update \
 COPY . .
 RUN npx sass public/scss/main.scss public/css/main.css --style=compressed --no-source-map
 
-RUN groupadd -r app && useradd -r -g app app \
+RUN groupadd -r -g 999 app && useradd -r -u 999 -g app app \
     && mkdir -p logs public/uploads backups .secrets .secrets/tls \
     && chown -R app:app /app
 

@@ -10,7 +10,7 @@ order: 116
 
 ## Backup location
 
-Backups are files saved on the server, in the backups folder shown on the page. You can't choose a different folder here. To keep them on a NAS or another disk, an administrator mounts that location as `/app/backups` in the server's `docker-compose.yml` (see [Backup and restore](../administering/backup-and-restore.md#backup-location)). Click **Check location** to confirm the folder exists and is writable.
+Backups are files saved on the server, in the backups folder shown on the page. You can't choose a different folder here. To keep them on a NAS or another disk, an administrator mounts that location as `/app/backups` in the server's `docker-compose.yml` (see [Backup and restore](../administering/backup-and-restore.md#backup-location)). Click **Check location** to confirm the folder exists and is writable. If it reports an error, tell your administrator ([If Check location fails](../administering/backup-and-restore.md#if-check-location-fails)).
 
 ## Schedule
 

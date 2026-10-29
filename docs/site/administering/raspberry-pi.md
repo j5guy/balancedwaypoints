@@ -28,6 +28,10 @@ Because the change is in the file itself, later `docker compose up -d` runs keep
 - If MongoDB already started once on a newer image and wrote data, `4.4.18` can't open it. On a fresh install with nothing worth keeping, `docker compose down -v` clears the volumes.
 - A **Pi 5** has the required CPU features and works with the default `mongo:7`.
 
+## Backups on a USB drive
+
+To keep backups on a USB drive, mount the drive at a fixed folder on the Pi (for example `/mnt/budgetbackup`, through `/etc/fstab` so it's there after a reboot), then mount that folder at `/app/backups`: see [Backup location](backup-and-restore.md#backup-location). If the drive is unplugged or remounted while Balanced runs, **Check location** reports an error such as `EIO`. Plug it back in, remount it, then run `docker compose up -d --force-recreate app`.
+
 :::note End of life
 MongoDB 4.4.18 is past MongoDB's own end of life. That's fine for a home Pi, but plan to move to a Pi 5 or an external, supported MongoDB when you can.
 :::

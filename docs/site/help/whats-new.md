@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.18
+
+- Saving the Stripe connection form with **Create a new account for it** no longer leaves an empty account behind when the form is rejected (for example because a chosen category no longer exists). The account is created only once everything is accepted. Empty accounts left by earlier attempts are not removed; delete them on the Accounts page. See [Stripe](../business/stripe.md).
+
 ## v1.5.17
 
 - A transaction can only become **reconciled** through [Reconcile](../register/reconcile.md). Adding or editing one with the reconciled status set directly (possible through the API, not the register) is now refused, because it left the account's reconcile balance out of step. If a reconcile finishes while you are editing a transaction, saving asks you to reload instead of overwriting it.

@@ -8,6 +8,11 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.21
+
+- **For administrators: the `TRUST_PROXY` default changed.** Balanced used to believe any `X-Forwarded-For` header, so someone reaching it directly could fake a new address on every request and get around the sign-in, sign-up, password-reset and Help form limits. By default it now believes the header only from a proxy on the same machine, your local network or the Docker network, so the usual reverse-proxy setup keeps working untouched. **If your proxy or CDN reaches Balanced from a public address, set `TRUST_PROXY` to the number of proxies (usually `1`)**; otherwise every visitor shares one address for the limits and the session cookie loses its Secure flag over HTTPS. `TRUST_PROXY=true` restores the old behavior. See [Reverse proxy and HTTPS](../administering/reverse-proxy-and-https.md).
+- The Help and Leave a comment forms use the app's standard rate limiter (5 sends per 15 minutes per address).
+
 ## v1.5.20
 
 - **Large registers stay fast.** Adding or editing a transaction, posting a transfer, or an automatic schedule posting no longer reads the whole account each time to place the row in manual order. The first start after updating adds a database index, which can take a moment on a large register.

@@ -19,4 +19,14 @@ const resetLimiter = make({ windowMs: 15 * 60 * 1000, limit: 10 });
 // Generous baseline applied to the whole /api router as defense-in-depth.
 const apiBaselineLimiter = make({ windowMs: 5 * 60 * 1000, limit: 600 });
 
-module.exports = { loginLimiter, signupLimiter, forgotLimiter, resetLimiter, apiBaselineLimiter };
+// Help tickets and comments: each one is relayed to the Answered service, so this bounds how much one address can
+// send. `onLimit` renders the form's own "too many requests" message. A honeypot hit (the hidden "website" field
+// bots fill in) is answered with a fake success by the controller and doesn't count.
+const supportFormLimiter = (onLimit) => make({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    skip: (req) => !!(req.body && req.body.website),
+    handler: onLimit
+});
+
+module.exports = { make, loginLimiter, signupLimiter, forgotLimiter, resetLimiter, apiBaselineLimiter, supportFormLimiter };

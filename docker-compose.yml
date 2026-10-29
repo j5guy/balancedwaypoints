@@ -52,6 +52,13 @@ services:
       # (no trailing slash, no port unless it's non-standard). Wins over all
       # three of those.
       # APP_BASE_URL: https://budget.example.com
+      # How many reverse proxies sit in front. Leave it unset when your proxy
+      # runs on this machine, your LAN or this Docker network: its
+      # X-Forwarded-For is believed automatically. Set it to 1 (or the real
+      # number) when a proxy or CDN with a PUBLIC address reaches this app,
+      # or every visitor will look like one address and share the sign-in
+      # limits.
+      # TRUST_PROXY: 1
 
       # Email for the initial admin account. The very first person to sign
       # up at /auth/signup always becomes admin regardless of this setting.

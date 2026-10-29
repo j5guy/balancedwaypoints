@@ -18,7 +18,7 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 |---|---|
 | `server.js` | The whole app wiring: boot sequence, middleware, routers, HTTP/HTTPS listener, `restartServer()`. |
 | `config/` | `config.js` (environment → settings), `mongoUri.js`, `mongoose.js` (connect + one legacy repair), `ldapAuth.js`, `licensing.js`, `support.js`, `community.js`, `whatsNew.js` (release notes shown in the app), `upload.js` / `backupUpload.js` / `uploadCert.js` (Multer limits). |
-| `middleware/` | `session.js`, `sessionGuard.js`, `rejectOperators.js`, `limitStrings.js`, `csrf.js`, `rateLimit.js`, `loginThrottle.js`, `auth.js` (guards), `license.js` + `accessGate.js`, `business.js`, `metrics.js`, `demoRateLimit.js`, `requestContext.js`. |
+| `middleware/` | `session.js`, `sessionGuard.js`, `rejectOperators.js`, `limitStrings.js`, `csrf.js`, `rateLimit.js`, `loginThrottle.js`, `auth.js` (guards), `license.js` + `accessGate.js`, `business.js`, `metrics.js`, `demoRateLimit.js`, `requestContext.js`. (`rateLimit.js` also holds the Help and comment limiter; `utils/trustProxy.js` reads `TRUST_PROXY`; `services/help/prefill.js` fills the Help and comment forms' name and email.) |
 | `routes/` | Page routers (`pages.js`, `authPages.js`, `admin.js`, `licensePages.js`, `help.js`, `demo.js`, `metrics.js`) and `routes/api/*.js`, one router per resource. |
 | `controllers/` | One file per resource: validates input, authorizes, calls services. |
 | `models/` | 22 Mongoose schemas. See [Data model](data-model.md). |

@@ -16,7 +16,7 @@ Set these as `environment:` entries on the `app` service in `docker-compose.yml`
 | `WEB_FQDN` | `localhost` | Hostname or IP people use. Used in the startup log, links in emails and the redirect after toggling HTTPS. |
 | `WEB_PROTOCOL` | `http` | `http` or `https`. Set `https` only once HTTPS is really in front (see [Reverse proxy and HTTPS](reverse-proxy-and-https.md)). |
 | `APP_BASE_URL` | built from the three above | Full public address for links in emails, e.g. `https://budget.example.com`. Wins over them. |
-| `TRUST_PROXY` | trust the forwarded chain | A number: how many proxies sit in front. |
+| `TRUST_PROXY` | proxies on a private network | Whose `X-Forwarded-For` Balanced believes. Blank: only a proxy on the same host, your LAN or the Docker network. A number: how many proxies sit in front (use `1` for one proxy, wherever it runs). `true`: believe the whole forwarded chain (not recommended). `false`: believe none. See [Reverse proxy and HTTPS](reverse-proxy-and-https.md). |
 
 ## Accounts and sign-in
 

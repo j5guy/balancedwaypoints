@@ -62,7 +62,7 @@ Singletons: Settings, License
 `SimplefinConnection`: `label`, `accessUrl` *(enc, required)*, `lastSyncAt`, `lastSyncStatus`, `lastSyncError`. `StripeConnection`: `label`, `key` *(enc)*, `account`, `payoutAccount`, `bankDepositsImported`, `incomeCategory`, `feeCategory`, `lastCreated` (unix seconds high-water mark), sync status fields.
 
 ### Business: Entity, Project, Customer, Invoice
-`Entity`: `name`, `kind` (`business|rental`), `archived`. `Project`: `name`, `archived`. `Customer`: `name`, `email|address|phone|notes` *(enc)*, `archived`. `Invoice`: `entity`, `customer`, `number` (unique per owner), `status` (`draft|sent|void`; paid, partial and overdue are derived), `issueDate`, `dueDate`, `lines[{description(enc), quantity, unitPriceCents, category, project}]`, `payments[{date, amountCents, method, transaction}]`, `notes` *(enc)*, `sentAt`.
+`Entity`: `name`, `kind` (`business|rental`), `archived`. `Project`: `name`, `archived`. `Customer`: `name`, `email|address|phone|notes` *(enc)*, `archived`. `Invoice`: `entity`, `customer`, `number` (unique per owner), `status` (`draft|sent|void`; paid, partial and overdue are derived), `issueDate`, `dueDate`, `lines[{description(enc), quantity, unitPriceCents, category, project}]`, `payments[{date, amountCents, method, transaction}]`, `notes` *(enc)*, `sentAt`, `rev` (write counter, default 0; see [Business mode](business-mode.md)).
 
 ### Settings (`settings`, singleton `_id: 'singleton'`)
 `ldap{enabled,url,bindDN,bindPass(enc),searchBase,searchFilter,verifyCertificate}`, `mail{host,port,secure,user,from,pass(enc)}`, `backup{...}`, `timezone`, `appBaseUrl`, `updateCheck{intervalHours}`, plus the actor ids that last changed LDAP and backup settings.

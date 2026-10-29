@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.19',
+        highlights: [
+            'Invoices can no longer be overpaid by two payments recorded at the same moment'
+        ],
+        notes: [
+            {
+                title: 'Safer invoice payments',
+                text: 'Recording a payment twice at nearly the same time (a double click, two tabs) could take an invoice past its total, and voiding or editing an invoice while a payment was being recorded could leave the two out of step. Each request now checks the invoice as it is when it saves: the second payment is refused as more than the balance due, and a void or edit that loses the race asks you to reload. A deposit can no longer be claimed in full by two invoices at once. Invoices that are already overpaid are not changed; remove the extra payment.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.18',
         highlights: [
             'Saving the Stripe form with a mistake no longer leaves an empty account behind'

@@ -18,6 +18,7 @@ const MAX_NOTES = 2000;
 const MAX_NUMBER = 30;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isId = (v) => mongoose.isValidObjectId(v);
+const CHANGED = 'This invoice was changed by another request while you were working on it. Reload and try again.';
 
 const refOf = (doc) => (doc && doc._id ? { id: doc._id, name: doc.name } : null);
 
@@ -193,8 +194,12 @@ async function update(req, res) {
         data.number = number;
     }
 
+    // Changing what was billed is only allowed while there are no payments, so that write is conditional on nothing
+    // having been written since the read above (a payment recorded in between bumps rev).
+    const billing = data.lines !== undefined || data.customer !== undefined || data.entity !== undefined;
     try {
-        const invoice = await invoicesDb.update(req.params.id, data, ownerId);
+        const invoice = await invoicesDb.update(req.params.id, data, ownerId, billing ? { ifRev: existing.rev } : {});
+        if (!invoice) return res.status(409).json({ error: CHANGED });
         res.json(serialize(invoice));
     } catch (err) {
         if (err.code === 11000) return res.status(409).json({ error: 'An invoice with that number already exists' });
@@ -241,7 +246,9 @@ async function voidInvoice(req, res) {
     const invoice = await invoicesDb.findById(req.params.id, ownerId);
     if (!invoice) return res.status(404).json({ error: 'Not found' });
     if (invoice.payments.length) return res.status(400).json({ error: 'Remove the payments before voiding this invoice.' });
-    const updated = await invoicesDb.update(invoice._id, { status: 'void' }, ownerId);
+    // Conditional on no payment having arrived since the read above.
+    const updated = await invoicesDb.update(invoice._id, { status: 'void' }, ownerId, { ifRev: invoice.rev });
+    if (!updated) return res.status(409).json({ error: CHANGED });
     res.json(serialize(updated));
 }
 
@@ -340,9 +347,6 @@ async function paymentCandidates(req, res) {
 async function addPayment(req, res) {
     const ownerId = req.session.userId;
     if (!isId(req.params.id)) return res.status(404).json({ error: 'Not found' });
-    const invoice = await invoicesDb.findById(req.params.id, ownerId);
-    if (!invoice) return res.status(404).json({ error: 'Not found' });
-    if (invoice.status !== 'sent') return res.status(400).json({ error: 'Payments can only be recorded on a sent invoice' });
 
     const b = req.body || {};
     const date = parseDate(b.date);
@@ -351,27 +355,47 @@ async function addPayment(req, res) {
     if (!date) return res.status(400).json({ error: 'date must be a YYYY-MM-DD date' });
     if (!Number.isInteger(amountCents) || amountCents <= 0) return res.status(400).json({ error: 'amount must be greater than zero' });
     if (!PAYMENT_METHODS.includes(method)) return res.status(400).json({ error: 'Invalid payment method' });
-    if (amountCents > balanceCents(invoice)) return res.status(400).json({ error: 'That is more than the balance due' });
+    if (b.transaction && !isId(b.transaction)) return res.status(400).json({ error: 'Unknown transaction' });
 
-    let transactionId = null;
-    if (b.transaction) {
-        if (!isId(b.transaction)) return res.status(400).json({ error: 'Unknown transaction' });
-        const t = await transactionsDb.findById(b.transaction, ownerId);
-        if (!t) return res.status(400).json({ error: 'Unknown transaction' });
-        if (t.amountCents <= 0 || t.transferId || t.transferAccount) return res.status(400).json({ error: 'Only a deposit can be linked to a payment' });
-        if (invoice.entity) {
-            const account = await accountsDb.findById(t.account, ownerId);
-            if (!account || String(account.entity) !== String(invoice.entity._id)) {
-                return res.status(400).json({ error: "That deposit is not in one of this invoice's entity's accounts" });
+    // The rules below are checked on a copy of the invoice, and the write only happens if that copy is still
+    // current (ifRev). If another request got in first (a double click, a second tab, a void), read again and
+    // re-check against the new state: the second payment then fails with "more than the balance due" instead of
+    // overpaying the invoice.
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const invoice = await invoicesDb.findById(req.params.id, ownerId);
+        if (!invoice) return res.status(404).json({ error: 'Not found' });
+        if (invoice.status !== 'sent') return res.status(400).json({ error: 'Payments can only be recorded on a sent invoice' });
+        if (amountCents > balanceCents(invoice)) return res.status(400).json({ error: 'That is more than the balance due' });
+
+        let transaction = null;
+        if (b.transaction) {
+            transaction = await transactionsDb.findById(b.transaction, ownerId);
+            if (!transaction) return res.status(400).json({ error: 'Unknown transaction' });
+            if (transaction.amountCents <= 0 || transaction.transferId || transaction.transferAccount) return res.status(400).json({ error: 'Only a deposit can be linked to a payment' });
+            if (invoice.entity) {
+                const account = await accountsDb.findById(transaction.account, ownerId);
+                if (!account || String(account.entity) !== String(invoice.entity._id)) {
+                    return res.status(400).json({ error: "That deposit is not in one of this invoice's entity's accounts" });
+                }
             }
+            const alreadyLinked = await invoicesDb.linkedCentsForTransaction(transaction._id, ownerId);
+            if (alreadyLinked + amountCents > transaction.amountCents) return res.status(400).json({ error: 'That is more than is left on that deposit' });
         }
-        const alreadyLinked = await invoicesDb.linkedCentsForTransaction(t._id, ownerId);
-        if (alreadyLinked + amountCents > t.amountCents) return res.status(400).json({ error: 'That is more than is left on that deposit' });
-        transactionId = t._id;
-    }
 
-    const updated = await invoicesDb.addPayment(invoice._id, { date, amountCents, method, transaction: transactionId }, ownerId);
-    res.status(201).json(serialize(updated));
+        const payment = { _id: new mongoose.Types.ObjectId(), date, amountCents, method, transaction: transaction ? transaction._id : null };
+        const updated = await invoicesDb.addPayment(invoice._id, payment, ownerId, { ifRev: invoice.rev });
+        if (!updated) continue;
+
+        // A deposit can back payments on several invoices, which rev (per invoice) can't order. So check the deposit
+        // after writing: every payment on it is counted, and if they now exceed it this one is taken back. Two
+        // payments racing for the last of a deposit can both be taken back (try again), but never both kept.
+        if (transaction && await invoicesDb.linkedCentsForTransaction(transaction._id, ownerId) > transaction.amountCents) {
+            await invoicesDb.removePayment(invoice._id, payment._id, ownerId);
+            return res.status(400).json({ error: 'That is more than is left on that deposit' });
+        }
+        return res.status(201).json(serialize(updated));
+    }
+    res.status(409).json({ error: CHANGED });
 }
 
 async function removePayment(req, res) {

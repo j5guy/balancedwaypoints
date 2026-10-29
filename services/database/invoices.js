@@ -56,20 +56,28 @@ const create = async (data) => {
     const created = await Invoice.create(prepareWrite(data));
     return findById(created._id, data.owner);
 };
-const update = async (id, data, ownerId) => {
-    const updated = await Invoice.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec();
+// Every write bumps `rev`. With `ifRev` (the rev of the copy the caller checked its rules against) the write only
+// happens if nobody wrote in between; null then means "not found or changed meanwhile", and the caller re-reads.
+const guard = (id, ownerId, ifRev) => {
+    const filter = { _id: id, owner: ownerId };
+    if (ifRev !== undefined) filter.rev = ifRev ? ifRev : { $in: [0, null] };
+    return filter;
+};
+const update = async (id, data, ownerId, { ifRev } = {}) => {
+    const updated = await Invoice.findOneAndUpdate(guard(id, ownerId, ifRev), { $set: prepareWrite(data, ownerId), $inc: { rev: 1 } }, { new: true, runValidators: true }).exec();
     return updated ? findById(updated._id, ownerId) : null;
 };
 const remove = (id, ownerId) => Invoice.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 
 // $push / $pull so two payments recorded close together don't overwrite each
-// other the way re-saving the whole array would.
-const addPayment = async (id, payment, ownerId) => {
-    const updated = await Invoice.findOneAndUpdate({ _id: id, owner: ownerId }, { $push: { payments: payment } }, { new: true }).exec();
+// other the way re-saving the whole array would; `ifRev` (see above) is what keeps the rules checked on the read
+// (sent, within the balance) true at the moment of the write.
+const addPayment = async (id, payment, ownerId, { ifRev } = {}) => {
+    const updated = await Invoice.findOneAndUpdate(guard(id, ownerId, ifRev), { $push: { payments: payment }, $inc: { rev: 1 } }, { new: true }).exec();
     return updated ? findById(updated._id, ownerId) : null;
 };
 const removePayment = async (id, paymentId, ownerId) => {
-    const updated = await Invoice.findOneAndUpdate({ _id: id, owner: ownerId }, { $pull: { payments: { _id: paymentId } } }, { new: true }).exec();
+    const updated = await Invoice.findOneAndUpdate({ _id: id, owner: ownerId }, { $pull: { payments: { _id: paymentId } }, $inc: { rev: 1 } }, { new: true }).exec();
     return updated ? findById(updated._id, ownerId) : null;
 };
 

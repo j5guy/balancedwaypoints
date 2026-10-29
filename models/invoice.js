@@ -42,7 +42,12 @@ const invoiceSchema = new mongoose.Schema({
     payments: { type: [paymentSchema], default: [] },
     notesIv: { type: String, default: null },
     notesCiphertext: { type: String, default: null },
-    sentAt: { type: Date, default: null }
+    sentAt: { type: Date, default: null },
+    // Bumped by every write to the invoice (services/database/invoices.js). A write that depends on what the
+    // controller read (a payment against the balance, void, a change to lines) is made conditional on it, so a
+    // request that raced another one finds the document changed and re-checks instead of writing on stale numbers.
+    // Invoices from before it existed have none, which reads as 0.
+    rev: { type: Number, default: 0 }
 }, { timestamps: true });
 
 invoiceSchema.index({ owner: 1, number: 1 }, { unique: true });

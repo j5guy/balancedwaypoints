@@ -12,18 +12,13 @@
     <div id="backup-success" class="form-success" hidden></div>
 
     <div class="card">
-        <h3>Destination</h3>
+        <h3>Backup location</h3>
         <p class="muted">
-            A path inside the app container. Leave blank to use the bundled default
-            (<code id="backup-default-destination"></code>). To back up to a NAS or other network
-            location, mount that path into the container first, then point this at the container-side path.
+            Backups are saved to <code id="backup-default-destination"></code> inside the app container. To keep them
+            somewhere else (a NAS, another disk), mount that location at <code>/app/backups</code> in
+            <code>docker-compose.yml</code> (set <code>BACKUP_HOST_DIR</code>) and restart the app.
         </p>
-        <div class="form-group">
-            <label for="backup-destination">Destination path</label>
-            <input type="text" id="backup-destination" placeholder="/app/backups">
-        </div>
         <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="save-destination-btn">Save</button>
             <button type="button" class="btn btn-secondary" id="check-destination-btn">Check location</button>
         </div>
         <p class="muted" id="destination-check-status" style="margin-top:12px;"></p>

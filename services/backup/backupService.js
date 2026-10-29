@@ -31,22 +31,9 @@ const gunzip = promisify(zlib.gunzip);
 const DEFAULT_DIR = path.join(global.appRoot, 'backups');
 const MAX_RETENTION_COUNT = 100;
 
-// Every destination, default or custom, must be the backups directory or a
-// subfolder of it (the Docker volume / BACKUP_HOST_DIR mount). Without this a
-// destination is a write/delete/restore primitive into any folder the process
-// can reach. Relative input is taken as relative to DEFAULT_DIR; returns the
-// resolved absolute path, or null if it would land outside.
-function isInside(root, target) {
-    const rel = path.relative(root, target);
-    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
-}
-function normalizeDestination(input) {
-    const raw = String(input || '').trim();
-    if (!raw || raw.includes('\0')) return null;
-    const resolved = path.resolve(DEFAULT_DIR, raw);
-    return isInside(DEFAULT_DIR, resolved) ? resolved : null;
-}
-const DESTINATION_ERROR = `Destination must be the backups folder (${DEFAULT_DIR}) or a subfolder of it`;
+// Backups always go to the backups directory (the Docker volume / BACKUP_HOST_DIR
+// mount). There is deliberately no per-site or per-user destination: to back up
+// to a NAS or another disk, mount it at DEFAULT_DIR in the compose file.
 const FILE_PREFIX = 'balancedwaypoints-backup-';
 const TIMESTAMP = '\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z';
 const SITE_FILE_PATTERN = new RegExp(`^${FILE_PREFIX}site-${TIMESTAMP}\\.json\\.gz$`);
@@ -111,23 +98,9 @@ function ownerScopedCollections() {
     return map;
 }
 
-async function resolveDestination(ctx) {
-    let stored;
-    if (ctx.scope === 'user') {
-        const user = await usersDb.findById(ctx.userId);
-        stored = user && user.backup && user.backup.destination;
-    } else {
-        const settings = await settingsDb.getBackupSettings();
-        stored = settings.destination;
-    }
-    if (!stored) return DEFAULT_DIR;
-    // A value saved before destinations were confined must not be honored.
-    const safe = normalizeDestination(stored);
-    if (!safe) {
-        logger.warn(`Backup destination "${stored}" is outside ${DEFAULT_DIR}; using the default folder instead`);
-        return DEFAULT_DIR;
-    }
-    return safe;
+// Kept async so every caller reads the same way as the other resolve* helpers.
+async function resolveDestination() {
+    return DEFAULT_DIR;
 }
 
 async function resolveRetentionCount(ctx) {
@@ -150,12 +123,10 @@ async function ensureDefaultDir() {
 }
 
 // Existence + directory-ness + an actual write probe (not just a
-// permissions check) — this is what catches a disconnected network mount,
-// a read-only filesystem, or a typo'd path before a scheduled run ever
-// gets there.
-async function checkDestination(input) {
-    const destPath = normalizeDestination(input);
-    if (!destPath) return { ok: false, destination: String(input || '').trim(), message: DESTINATION_ERROR };
+// permissions check) — this is what catches a disconnected network mount
+// or a read-only filesystem before a scheduled run ever gets there.
+async function checkDestination() {
+    const destPath = DEFAULT_DIR;
     let stat;
     try {
         stat = await fs.promises.stat(destPath);
@@ -163,20 +134,11 @@ async function checkDestination(input) {
         return {
             ok: false,
             destination: destPath,
-            message: `"${destPath}" doesn't exist or isn't reachable (${err.code}). If this is meant to be a network location, mount it into the backups folder (or point BACKUP_HOST_DIR at it).`
+            message: `"${destPath}" doesn't exist or isn't reachable (${err.code}). Mount the backup location at ${destPath} in docker-compose.yml (set BACKUP_HOST_DIR).`
         };
     }
     if (!stat.isDirectory()) {
         return { ok: false, destination: destPath, message: `"${destPath}" exists but isn't a directory.` };
-    }
-
-    // A symlink inside the backups folder must not lead back out of it.
-    try {
-        const realRoot = await fs.promises.realpath(DEFAULT_DIR).catch(() => DEFAULT_DIR);
-        const realDest = await fs.promises.realpath(destPath);
-        if (!isInside(realRoot, realDest)) return { ok: false, destination: destPath, message: DESTINATION_ERROR };
-    } catch (err) {
-        return { ok: false, destination: destPath, message: `"${destPath}" isn't reachable (${err.code}).` };
     }
 
     const probe = path.join(destPath, `.bw-write-test-${crypto.randomBytes(6).toString('hex')}`);
@@ -229,9 +191,8 @@ async function applyRetention(destPath, pattern, retentionCount) {
 
 async function runBackup(ctx, { trigger, triggeredBy = null }) {
     const startedAt = new Date();
-    const destPath = await resolveDestination(ctx);
-    const isDefaultDestination = destPath === DEFAULT_DIR;
-    if (isDefaultDestination) await ensureDefaultDir();
+    const destPath = DEFAULT_DIR;
+    await ensureDefaultDir();
 
     const recordFields = { action: 'backup', scope: ctx.scope, user: ctx.scope === 'user' ? ctx.userId : null, trigger, triggeredBy, destination: destPath };
 
@@ -369,7 +330,6 @@ async function restoreFromFile(ctx, name, opts) {
 // Account > Backups (personal) settings forms.
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 function parseBackupSettingsInput(body) {
-    const destination = String((body || {}).destination || '').trim();
     const frequency = String((body || {}).frequency || 'disabled');
     const time = String((body || {}).time || '03:00').trim();
     const rawDayOfWeek = (body || {}).dayOfWeek;
@@ -383,11 +343,8 @@ function parseBackupSettingsInput(body) {
     if (!(retentionCount >= 1 && retentionCount <= MAX_RETENTION_COUNT)) {
         return { error: `retentionCount must be between 1 and ${MAX_RETENTION_COUNT}` };
     }
-    const safeDestination = destination ? normalizeDestination(destination) : null;
-    if (destination && !safeDestination) return { error: DESTINATION_ERROR };
 
     return {
-        destination: safeDestination && safeDestination !== DEFAULT_DIR ? safeDestination : null,
         frequency,
         time,
         dayOfWeek: Number.isInteger(dayOfWeek) ? dayOfWeek : 0,

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.15
+
+- Backups are always saved to `/app/backups`, and the **Destination path** box is gone from **Admin > Backups** and **My Account > Backups**. To back up to a NAS or another disk, mount it at `/app/backups` in `docker-compose.yml`. This fixes backups that reported success while saving to a different folder than the one typed in. See [Backup and restore](../administering/backup-and-restore.md#backup-location).
+
 ## v1.5.13
 
 - The **Budget** page, assigning money and **Copy last month** are faster, especially with many categories or years of history. Nothing else changes. The first start after updating adds a database index, which can take a moment on a large register.

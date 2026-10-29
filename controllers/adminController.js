@@ -397,14 +397,10 @@ async function updateBackupSettings(req, res) {
     res.json({ ...settings, defaultDestination: backupService.DEFAULT_DIR });
 }
 
-// Tests either the not-yet-saved destination in the request body, or (if
-// omitted) whichever destination is currently configured — same
-// test-before-save pattern as testLdapSettings above.
+// Probes that the backups folder is present and writable (a missing or
+// read-only mount is the usual cause of a failed backup).
 async function checkBackupDestination(req, res) {
-    const explicit = req.body && typeof req.body.destination === 'string' ? req.body.destination.trim() : '';
-    const destination = explicit || await backupService.resolveDestination(SITE_CTX);
-    const result = await backupService.checkDestination(destination);
-    res.json({ destination, ...result });
+    res.json(await backupService.checkDestination());
 }
 
 async function runBackupNow(req, res) {

@@ -88,7 +88,7 @@ order: 141
 
 **The LDAP admin page won't load.** Run `clearLdapBindPassword.js`; see [Command-line tools](../administering/command-line-tools.md).
 
-**A backup failed.** The message on **Admin > Backups > Recent runs** says why (usually the destination isn't mounted or isn't writable). Use **Check location**.
+**A backup failed.** The message on **Admin > Backups > Recent runs** says why (usually `/app/backups` isn't mounted or isn't writable). Use **Check location**. Backups always go to `/app/backups`; to send them elsewhere, change the mount in `docker-compose.yml` ([Backup and restore](../administering/backup-and-restore.md#backup-location)).
 
 **A red "Needs attention" banner about duplicate scheduled transactions (administrators only).** Your data has a schedule occurrence posted more than once, so the safeguard against it can't switch on. Run `docker compose exec app node scripts/dedupeScheduledTransactions.js` (it only lists what it would remove), check the list, run it again with `--apply`, then restart. See [Command-line tools](../administering/command-line-tools.md).
 

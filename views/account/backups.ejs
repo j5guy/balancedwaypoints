@@ -13,16 +13,11 @@
             anyone else's. An admin can also back up the whole site from Admin &gt; Backups.
         </p>
 
-        <h4>Destination</h4>
+        <h4>Backup location</h4>
         <p class="muted">
-            A path inside the app container. Leave blank to use the bundled default
-            (<code id="backup-default-destination"></code>). To back up to a NAS or other network
-            location, it has to be mounted into the container first — ask an admin.
+            Backups are saved on the server at <code id="backup-default-destination"></code>. To keep them on a
+            NAS or another disk, ask an admin to mount it there.
         </p>
-        <div class="form-group">
-            <label for="backup-destination">Destination path</label>
-            <input type="text" id="backup-destination" placeholder="/app/backups">
-        </div>
         <div class="btn-row">
             <button type="button" class="btn btn-secondary" id="check-destination-btn">Check location</button>
         </div>

@@ -24,7 +24,7 @@ All cron times use the process clock, which `server.js` forces to **`America/New
 | Site backup | From **Admin > Backups**: `m h * * *` (daily) or `m h * * d` (weekly) | Dumps all collections; on failure emails every admin. | `services/backup/backupScheduler.js`, `jobs/backupJob.js` |
 | Personal backups | One task per user, from their settings | Same, scoped to the user's data; emails the user on failure. | same |
 | Update check | Hourly tick (`0 * * * *`) plus at start-up | Checks GHCR once the configured interval (1 to 168 h) has elapsed. | `services/updates/*` |
-| SimpleFIN sync | `0 */4 * * *` and at start-up | Syncs every connection of every user. | `services/simplefin/simplefinScheduler.js` |
+| SimpleFIN sync | `0 */4 * * *` and at start-up | Syncs every connection of every user. A connection already being synced (Sync All, the boot run) shares the running sync instead of starting another. | `services/simplefin/simplefinScheduler.js` |
 | Stripe sync | `30 */4 * * *` and at start-up | Same for Stripe connections, **only if the Business add-on is active**. | `services/stripe/stripeScheduler.js` |
 | License check | At start-up and `30 1 * * *` | Re-validates the stored key with the licensing service. Skipped for offline keys. | `services/licensing/scheduler.js` |
 | Demo reset | At start-up and `0 3 * * *` (demo mode only) | Drops the database, restores the license record and re-creates the bootstrap admin. | `services/demo/scheduler.js` |

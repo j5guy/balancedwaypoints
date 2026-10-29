@@ -101,11 +101,19 @@ if (demoMode) {
 // View engine
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-// TRUST_PROXY: how many proxies sit in front (a number), or leave unset to
-// trust the forwarded address as before. A hosted build sets the number so
-// visitors can't fake their address to get around the per-IP limits.
-const trustProxyEnv = process.env.TRUST_PROXY;
-app.set('trust proxy', trustProxyEnv && /^\d+$/.test(trustProxyEnv) ? parseInt(trustProxyEnv, 10) : true);
+// TRUST_PROXY decides whose X-Forwarded-For / -Proto is believed (see utils/trustProxy.js). Unset trusts only a proxy
+// on a private network, so a visitor reaching Balanced directly can't fake their address to get around the per-IP
+// limits, and a proxy on the same host, LAN or Docker network works as before.
+const trustProxy = require('./utils/trustProxy').parseTrustProxy(process.env.TRUST_PROXY);
+try {
+    app.set('trust proxy', trustProxy.value);
+} catch (err) {
+    logger.warn(`TRUST_PROXY="${process.env.TRUST_PROXY}" is not valid (${err.message}); using the default.`);
+    app.set('trust proxy', require('./utils/trustProxy').DEFAULT_TRUSTED);
+}
+if (!trustProxy.explicit) {
+    logger.warn('TRUST_PROXY is not set: X-Forwarded-For is believed only from proxies on a private network. If a proxy with a public address sits in front, set TRUST_PROXY to the number of proxies (usually 1), or every visitor shares one rate limit.');
+}
 
 // Answers anything that must come before the session, body parsing and the
 // routes — see middleware/requestContext.js (empty unless a hosted build

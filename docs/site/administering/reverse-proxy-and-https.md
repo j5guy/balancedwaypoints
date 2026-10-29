@@ -27,7 +27,7 @@ Cookies work without extra settings. The session and form-protection cookies are
 |---|---|
 | `WEB_PROTOCOL: https` | Once HTTPS is really in front, so generated links use `https` and the browser is told to upgrade insecure requests. |
 | `APP_BASE_URL: https://budget.example.com` | The address people type, used for links in emails (the port 5570 is not what people use behind a proxy). Or set it under **Admin > Settings > Email link address**. |
-| `TRUST_PROXY: 1` | How many proxies sit in front, so Balanced believes the right `X-Forwarded-For` entry. Blank (the default) trusts the whole forwarded chain. |
+| `TRUST_PROXY: 1` | How many proxies sit in front, so Balanced believes the right `X-Forwarded-For` entry. Blank (the default) believes the header only when the request comes from a proxy on a private network: the same host, your LAN or the Docker network. |
 
 :::warning Don't set WEB_PROTOCOL to https if people still reach it over plain HTTP
 With `WEB_PROTOCOL: https` Balanced tells browsers to upgrade every asset request to HTTPS. If you still open it at `http://host:5570`, nothing answers on HTTPS and the page loads with **no styling or scripts**. Either always use HTTPS, or leave `WEB_PROTOCOL` as `http`.
@@ -48,6 +48,7 @@ Balanced sends a strict Content Security Policy (scripts and styles only from it
 ## Troubleshooting
 
 - **Form actions say "Invalid or missing CSRF token".** Cookies are being dropped: check the proxy isn't caching pages or stripping `Set-Cookie`, and that the address in the browser matches what the proxy forwards.
-- **Everyone gets rate limited at once.** All visitors look like one address; fix `X-Forwarded-For` and set `TRUST_PROXY`.
+- **Everyone gets rate limited at once.** All visitors look like one address: the proxy's. Balanced ignores `X-Forwarded-For` from a proxy that is not on a private network (for example a proxy or CDN with a public address in front of it), so set `TRUST_PROXY` to the number of proxies, usually `1`, and make sure the proxy sends the header. Balanced logs a warning at start-up when `TRUST_PROXY` is blank.
+- **The session cookie is missing its Secure flag over HTTPS.** Same cause: the proxy isn't believed, so `X-Forwarded-Proto` is ignored. Set `TRUST_PROXY` as above.
 - **Large restore uploads fail.** Raise the proxy's body-size limit (restores accept up to 250 MB; bank files up to 10 MB).
 - **Links in emails are wrong.** Set `APP_BASE_URL` or the admin's **Email link address**.

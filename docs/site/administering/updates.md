@@ -18,6 +18,10 @@ The compose file sets `pull_policy: always`, so plain `docker compose up -d` als
 
 Database indexes are created automatically at start-up. Occasionally a release needs a one-time script; the release notes ([What's new](../help/whats-new.md)) say so. **Back up first** ([Backup and restore](backup-and-restore.md)) before a major version.
 
+:::note Coming from a version before 1.5.15?
+Backups now always go to `/app/backups`, and the **Destination path** box is gone. If your backups were set to a host folder, add the mount at `/app/backups` and use **Check location**. See [Upgrading from a version before 1.5.15](backup-and-restore.md#upgrading-from-a-version-before-1515).
+:::
+
 To update on a schedule, wire up your own cron entry, for example weekly: `0 3 * * 0 cd /path/to/balancedwaypoints && docker compose up -d`.
 
 ## Admin > Updates

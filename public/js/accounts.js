@@ -220,7 +220,8 @@
         try {
             const result = await window.BWApi.apiFetch(`/api/accounts/${account.id}/simplefin/sync`, { method: 'POST' });
             await load();
-            if (result.warnings.length) console.warn(`SimpleFIN sync warnings for "${account.name}":`, result.warnings);
+            if (result.alreadyRunning) alert(result.warnings[0]);
+            else if (result.warnings.length) console.warn(`SimpleFIN sync warnings for "${account.name}":`, result.warnings);
         } catch (err) {
             showError(err);
             btn.disabled = false;

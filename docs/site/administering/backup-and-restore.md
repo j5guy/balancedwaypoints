@@ -14,18 +14,67 @@ Open **Admin > Backups**.
 
 ### Backup location
 
-Backups, site and personal, are always written to `/app/backups` inside the container. There is no destination setting in the app. The sample compose file maps that folder to the `backups-data` volume, or to the host path in `BACKUP_HOST_DIR`.
+Backups, site and personal, are always written to `/app/backups` inside the container. There is no destination setting in the app, and no environment variable changes the path. The sample compose file maps that folder to the `backups-data` volume, or to the host path in `BACKUP_HOST_DIR`.
 
-To back up to a NAS or another disk, mount it there in `docker-compose.yml`, in the app service's `volumes:`:
+To keep backups on a NAS, a USB disk or another folder on the host, mount that folder **at `/app/backups` itself**, not at a folder inside it. Either set `BACKUP_HOST_DIR` (in your shell or a `.env` file next to `docker-compose.yml`) and leave the compose file alone:
+
+```bash
+BACKUP_HOST_DIR=/mnt/budgetbackup
+```
+
+or **replace** the backups line in the app service's `volumes:` (keep a single line for `/app/backups`; with two, only one of them is used):
 
 ```yaml
     volumes:
-      - /mnt/nas/balanced-backups:/app/backups
+      - /mnt/budgetbackup:/app/backups
 ```
 
-(or set `BACKUP_HOST_DIR=/mnt/nas/balanced-backups` and keep the line as `${BACKUP_HOST_DIR:-backups-data}:/app/backups`), then run `docker compose up -d`. The mounted folder must be writable by the container. Click **Check location** to confirm the folder exists and is writable.
+Then run `docker compose up -d` and click **Check location**. It should say "Location is available and writable."
 
-If you used an older version that let you type a destination, that setting is ignored now. Anything backed up since then is in `/app/backups`; move older files across if you want them together.
+The folder must be:
+
+- **mounted on the host before the container starts.** If you mount or remount a network share or USB disk while Balanced is running, restart the app with `docker compose up -d --force-recreate app` so the container sees the new mount.
+- **writable by the container's `app` user, uid 999** (check with `docker compose exec app id app`). Each time the container starts it runs as root and hands `/app/backups` to that user with `chown -R`. On a local disk that is all you need. On a network share that doesn't allow `chown` (NFS with root squashing, or SMB/CIFS), the container stops at start-up instead, so set the owner on the share or in its mount options (for example `uid=999,gid=999` for SMB/CIFS).
+
+
+If **Check location** reports an error, see [If Check location fails](#if-check-location-fails).
+
+### Upgrading from a version before 1.5.15
+
+Before 1.5.15, **Admin > Backups** and **My Account > Backups** had a **Destination path** box. 1.5.15 removes it and ignores any saved value. If your backups were set to a host folder, check where they go now:
+
+- **You entered a path outside `/app/backups`** (for example `/backups`, with your folder mounted there). From 1.5.3 on, that path was refused and backups went to `/app/backups` instead, while **Recent runs** still showed **Success**. Your host folder has had no new backups since you updated to 1.5.3 or later.
+- **You mounted a folder inside `/app/backups`** (for example `/app/backups/nas`) and entered that path. Until 1.5.15 that worked. From 1.5.15 backups go to `/app/backups` itself, not to the subfolder.
+- **You left Destination blank** and use `BACKUP_HOST_DIR`. Nothing changes.
+
+In the first two cases:
+
+1. Copy the backups made since then out of the container before you change the mount, so they don't end up hidden under it:
+
+   ```bash
+   docker compose cp app:/app/backups/. /mnt/budgetbackup/
+   ```
+
+   Already changed the mount? The earlier files are still in the `backups-data` volume. Find its full name with `docker volume ls | grep backups-data`, then copy them across with the Balanced image:
+
+   ```bash
+   docker run --rm --entrypoint cp -v <volume-name>:/from -v /mnt/budgetbackup:/to \
+     ghcr.io/j5guy/balancedwaypoints:latest -a /from/. /to/
+   ```
+
+2. Mount your folder at `/app/backups` as shown in [Backup location](#backup-location), remove the old mount line (for `/backups`, `/app/backups/nas` and so on), and run `docker compose up -d`.
+3. Click **Check location**, then **Run backup now** and check that the new file appears in your host folder.
+
+Personal backups use the same folder, so this covers **My Account > Backups** too.
+
+### If Check location fails
+
+Check location looks for `/app/backups`, checks that it's a folder, and writes and deletes a small test file there. Every backup run does the same check first and records the message in **Recent runs**.
+
+- **`"/app/backups" doesn't exist or isn't reachable (...)`**: the mount is missing or broken. Check the `volumes:` line and `BACKUP_HOST_DIR`.
+- **`"/app/backups" exists but isn't a directory.`**: a file is mounted there instead of a folder.
+- **`"/app/backups" isn't writable (EACCES)`** or **`(EROFS)`**: the container's user can't write there, or the share is mounted read-only.
+- **`"/app/backups" isn't writable (EIO)`**: an input/output error from the host. The disk or share behind the mount isn't working. See [Troubleshooting](../help/troubleshooting.md#server-and-data).
 
 ### Schedule
 

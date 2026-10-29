@@ -8,9 +8,46 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.23
+
+- Home and vehicle registers now show the value on each row. A value of 100 followed by 98 used to read 100, then -2; it now reads 100, then 98. The estimated value and net worth use the latest entry, as before. See [Home and vehicle accounts](../accounts/home-and-vehicle.md#record-a-new-value).
+
+## v1.5.22
+
+- Clearer steps for keeping backups on a NAS or USB drive: mount the disk at `/app/backups` itself, mount it on the host before Balanced starts, and let the container user (uid 999) write to it. The Check location error messages are explained in [Backup and restore](../administering/backup-and-restore.md#if-check-location-fails) and [Troubleshooting](troubleshooting.md#server-and-data). If you used to type a destination, see [Upgrading from a version before 1.5.15](../administering/backup-and-restore.md#upgrading-from-a-version-before-1515).
+
+## v1.5.21
+
+- **For administrators: the `TRUST_PROXY` default changed.** Balanced used to believe any `X-Forwarded-For` header, so someone reaching it directly could fake a new address on every request and get around the sign-in, sign-up, password-reset and Help form limits. By default it now believes the header only from a proxy on the same machine, your local network or the Docker network, so the usual reverse-proxy setup keeps working untouched. **If your proxy or CDN reaches Balanced from a public address, set `TRUST_PROXY` to the number of proxies (usually `1`)**; otherwise every visitor shares one address for the limits and the session cookie loses its Secure flag over HTTPS. `TRUST_PROXY=true` restores the old behavior. See [Reverse proxy and HTTPS](../administering/reverse-proxy-and-https.md).
+- The Help and Leave a comment forms use the app's standard rate limiter (5 sends per 15 minutes per address).
+
+## v1.5.20
+
+- **Large registers stay fast.** Adding or editing a transaction, posting a transfer, or an automatic schedule posting no longer reads the whole account each time to place the row in manual order. The first start after updating adds a database index, which can take a moment on a large register.
+- **A row you dragged stays where you put it** when you edit it without changing its date. Changing the date still moves it. See [Reorder by dragging](../register/filter-and-sort.md#reorder-by-dragging).
+
+## v1.5.19
+
+- **Invoices can't be overpaid by payments recorded at the same moment.** Recording a payment twice at nearly the same time (a double click, two browser tabs) used to take an invoice past its total. The second one is now refused as more than the balance due. Voiding or editing an invoice at the instant a payment is recorded asks you to reload and try again, and one deposit can no longer be matched in full to two invoices at once. Invoices that are already overpaid are not changed; remove the extra payment. See [Payments](../business/payments.md).
+
+## v1.5.18
+
+- Saving the Stripe connection form with **Create a new account for it** no longer leaves an empty account behind when the form is rejected (for example because a chosen category no longer exists). The account is created only once everything is accepted. Empty accounts left by earlier attempts are not removed; delete them on the Accounts page. See [Stripe](../business/stripe.md).
+
+## v1.5.17
+
+- A transaction can only become **reconciled** through [Reconcile](../register/reconcile.md). Adding or editing one with the reconciled status set directly (possible through the API, not the register) is now refused, because it left the account's reconcile balance out of step. If a reconcile finishes while you are editing a transaction, saving asks you to reload instead of overwriting it.
+
+## v1.5.16
+
+- **Bank sync no longer imports a transaction twice** when two syncs overlap (Sync All clicked twice, a sync right after a restart, or an account's sync button while a full sync runs). Only one sync per connection runs at a time; a second click says a sync is already running. See [Bank sync](../import-sync/bank-sync-simplefin.md#what-syncs).
+- **A bank account can be linked to only one of your accounts.** Linking one that is already linked, or re-pointing a linked account to a different bank account, is refused until you unlink first. Transactions already imported twice are not removed; delete them in the register. See [Link accounts](../import-sync/bank-sync-simplefin.md#link-accounts).
+- Administrators see a banner if two accounts were already linked to the same bank account. See [Troubleshooting](troubleshooting.md#server-and-data).
+
 ## v1.5.15
 
 - Backups are always saved to `/app/backups`, and the **Destination path** box is gone from **Admin > Backups** and **My Account > Backups**. To back up to a NAS or another disk, mount it at `/app/backups` in `docker-compose.yml`. This fixes backups that reported success while saving to a different folder than the one typed in. See [Backup and restore](../administering/backup-and-restore.md#backup-location).
+- **Upgrade:** if you had typed a destination, your backups may have been going to `/app/backups` instead of your folder. Mount your folder at `/app/backups`, then use **Check location**. See [Upgrading from a version before 1.5.15](../administering/backup-and-restore.md#upgrading-from-a-version-before-1515).
 
 ## v1.5.13
 
@@ -50,7 +87,7 @@ The same list is in the app: click **What's new** in the footer. Version numbers
 
 ## v1.5.3
 
-- Backup destinations must now be the backups folder or a folder inside it, and **Keep this many backups** is limited to 100. If you saved a destination elsewhere, it is ignored and the default folder is used until you change it. See [Backup and restore](../administering/backup-and-restore.md#destination).
+- Backup destinations must now be the backups folder or a folder inside it, and **Keep this many backups** is limited to 100. If you saved a destination elsewhere, it is ignored and the default folder is used until you change it. See [Backup and restore](../administering/backup-and-restore.md#upgrading-from-a-version-before-1515).
 
 ## v1.5.0
 

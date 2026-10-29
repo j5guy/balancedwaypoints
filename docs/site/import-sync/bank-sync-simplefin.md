@@ -26,11 +26,12 @@ For each bank account SimpleFIN can see, the **Link accounts** table shows the *
 - **Create new account with a custom name…**, or
 - one of your existing accounts.
 
-For a new account also pick a **Type** (Checking, Savings, Credit card, Cash, Loan under Accounts; Investment, Home, Vehicle under Assets; Other) and whether it is **On budget**. Click **Link**. Linked accounts show "Linked to …" with an **Unlink** button. Click **Done** to close the panel, and **Manage accounts** on a connection to reopen it.
+For a new account also pick a **Type** (Checking, Savings, Credit card, Cash, Loan under Accounts; Investment, Home, Vehicle under Assets; Other) and whether it is **On budget**. Click **Link**. A bank account can be linked to only one account, and a linked account stays on its bank account until you unlink it; Balanced answers with a message if you try otherwise (linking two accounts to one bank account would import every transaction into both). Linked accounts show "Linked to …" with an **Unlink** button. Click **Done** to close the panel, and **Manage accounts** on a connection to reopen it.
 
 ## What syncs
 
 - Balanced syncs **every 4 hours** and whenever the server starts, and you can sync any time with **Sync now** (on **My Account > Bank Sync**), **🔄 Sync All** (Accounts page), **🔄 Sync Now** (a register) or the **🔄** button on an account row, which syncs just that account.
+- Only one sync runs per connection at a time. If you press a sync button while one is already running, Balanced says so (or, for **Sync now** and **Sync All**, shows the running sync's result) instead of starting a second one; wait a moment and try again.
 - The first sync goes back **90 days**; after that each sync looks back 7 days and skips what it already has (see [Duplicates](duplicates-and-rules.md)).
 - Your [rules](../rules/index.md) run on each new transaction.
 - Transactions the bank reports as **pending** arrive pending (✕); the rest arrive cleared. A pending item stays pending even after the bank posts it; click its mark when it clears.
@@ -54,5 +55,7 @@ The connection table shows **Last sync** and **Status**: **✓ ok**, **✓ ok (w
 
 - **"Couldn't claim setup token... may have already been used".** Generate a new token.
 - **"Setup token did not decode to a valid claim URL".** Paste the whole token with no spaces.
+- **"That bank account is already linked to …" or "… is already linked to a different bank account".** See [Link accounts](#link-accounts): unlink the other account (the 🔌 button on the Accounts page) first.
+- **A transaction appears twice in an account.** Before v1.5.16 two syncs that overlapped, or two accounts linked to one bank account, could do this. Delete the extra rows in the register; it can't happen again.
 - **Sync shows an error.** Check the message under the status. A temporary bridge outage fixes itself at the next sync.
 - **"The address must start with https://" or "That address points to a private or internal network".** Balanced only talks to public `https` addresses for bank sync, so a setup token can't be used to make the server reach machines on its own network. Use a token from a public SimpleFIN bridge. If you really run your own bridge on a private network, an administrator can set `ALLOW_PRIVATE_OUTBOUND=true` (see [Environment variables](../administering/environment-variables.md)).

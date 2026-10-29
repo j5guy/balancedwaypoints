@@ -32,7 +32,7 @@ Transactions on the same date keep the order they were entered in (imported file
 
 Drag a row by its **⠿** handle to put it where you want, for example to line a register up with your bank's order within a day. Dropping saves the order, and the first time you do it **Sort by** switches to **Manual** so your arrangement sticks. In manual mode the **Balance** column is recalculated from the order you see, top to bottom.
 
-New transactions in manual mode are slotted in by their date relative to the existing order.
+New transactions in manual mode are slotted in by their date relative to the existing order. Editing a transaction without changing its date leaves it where you put it; changing its date moves it to the place that date belongs.
 
 ## Limit how far back the register loads
 

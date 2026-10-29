@@ -28,7 +28,11 @@ To add a value:
 1. In the top row enter the **Date**, the new estimated value in the amount box (the placeholder shows an example like `17,882.00`) and optional **Notes**.
 2. Click **Add**.
 
-Behind the scenes Balanced records the difference between your entered value and the current value as a transaction, so the **Estimated value** always equals what you typed. The **Value History** chart (in place of the Forecast chart) plots the values over time.
+Every row in the register shows the value as of that entry, exactly as you typed it (a value of 100 followed by 98 reads 100, then 98). The **Estimated value** at the top, the account's net worth contribution and the **Value History** chart (in place of the Forecast chart) all use the latest entry, not a sum of the entries.
+
+Behind the scenes Balanced stores each entry as the difference from the entry before it, so the totals elsewhere in the app keep working. You don't see or manage those differences: when you add an entry between two dates, change a value, or delete an entry, the entries after it keep the values they had.
+
+To fix a value, click it (or the edit button) and type the corrected value. To remove an entry, delete it.
 
 ## Limits
 

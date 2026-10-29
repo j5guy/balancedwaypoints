@@ -81,9 +81,13 @@ services:
       # Persistent storage section.
       - ${UPLOADS_HOST_DIR:-uploads-data}:/app/public/uploads
       - ${LOGS_HOST_DIR:-logs-data}:/app/logs
-      # Point this at a NAS/network location instead by setting
-      # BACKUP_HOST_DIR — see Admin > Backups' destination field, which is
-      # relative to this mount.
+      # Backups (site and personal) are always written here; there is no
+      # destination setting in the app. To keep them on a NAS or USB disk,
+      # set BACKUP_HOST_DIR to that host path, or replace this line with e.g.
+      #   - /mnt/budgetbackup:/app/backups
+      # (keep a single /app/backups line; with two, only one is used).
+      # Mount the disk on the host before starting, and make sure uid 999
+      # (the container's app user) can write to it. Then use Check location.
       - ${BACKUP_HOST_DIR:-backups-data}:/app/backups
       # Holds the session secret (generated on first start) (the encryption key every
       # encrypted-at-rest field — see Data Model: Encryption at rest — is

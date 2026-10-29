@@ -1,11 +1,8 @@
 const support = require('../config/support');
 const pkg = require('../package.json');
 const logger = require('../utils/logger');
-const usersDb = require('../services/database/users');
-
-const WINDOW_MS = 15 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-const attemptsByIp = new Map(); // in-memory, like middleware/demoRateLimit.js
+const { prefillFromSession } = require('../services/help/prefill');
+const { supportFormLimiter } = require('../middleware/rateLimit');
 
 // Ticket types come from Answered's registry; if it can't be reached the form
 // falls back to these (slugs are the ones an app sends — see answered/README.md)
@@ -39,30 +36,16 @@ async function render(res, { values = {}, error = null, sent = null, status = 20
 }
 
 async function show(req, res) {
-    let name = '';
-    let email = '';
-    if (req.session.userId) {
-        const user = await usersDb.findById(req.session.userId);
-        if (user) {
-            name = user.displayName || '';
-            email = user.email || '';
-        }
-    }
-    render(res, { values: { name, email } });
+    render(res, { values: await prefillFromSession(req) });
 }
+
+// Applied on POST /help (routes/help.js).
+const limit = supportFormLimiter((req, res) => render(res, { values: req.body || {}, error: 'Too many requests — please try again later, or email us.', status: 429 }));
 
 async function submit(req, res) {
     const body = req.body || {};
     // Honeypot: bots fill the hidden field; give them a fake success
     if (body.website) return render(res, { sent: { number: 0 } });
-
-    const now = Date.now();
-    const attempts = (attemptsByIp.get(req.ip) || []).filter(t => now - t < WINDOW_MS);
-    if (attempts.length >= MAX_PER_WINDOW) {
-        return render(res, { values: body, error: 'Too many requests — please try again later, or email us.', status: 429 });
-    }
-    attempts.push(now);
-    attemptsByIp.set(req.ip, attempts);
 
     try {
         const r = await fetch(`${support.answeredUrl}/api/tickets`, {
@@ -89,4 +72,4 @@ async function submit(req, res) {
     }
 }
 
-module.exports = { show, submit };
+module.exports = { show, submit, limit };

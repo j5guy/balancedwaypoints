@@ -406,6 +406,57 @@
         return Object.values(filterState).some(v => v);
     }
 
+    // ── Asset value history ──────────────────────────────────────────
+    // Home/Vehicle entries are stored as signed changes (every balance and
+    // net-worth sum adds them up), but the register shows and edits the value
+    // itself. Each helper below keeps every OTHER entry's value, and so the
+    // account's latest value, exactly as it was: the entry just newer than
+    // the one being added, edited or deleted absorbs the difference.
+    let currentBalanceOrder = [];
+
+    function isAssetAccount() {
+        return ASSET_TYPES.includes(accountType);
+    }
+
+    function assetNewerEntry(t) {
+        const i = currentBalanceOrder.findIndex(x => x.id === t.id);
+        return i > 0 ? currentBalanceOrder[i - 1] : null;
+    }
+
+    async function assetSaveValue(t, valueCents, extraBody) {
+        const priorValue = currentBalanceById.get(t.id) - t.amountCents;
+        const amountCents = valueCents - priorValue;
+        const newer = assetNewerEntry(t);
+        await window.BWApi.apiFetch(`/api/transactions/${t.id}`, { method: 'PUT', body: { ...extraBody, amountCents } });
+        if (newer && amountCents !== t.amountCents) {
+            await window.BWApi.apiFetch(`/api/transactions/${newer.id}`, {
+                method: 'PUT', body: { amountCents: newer.amountCents - (amountCents - t.amountCents) }
+            });
+        }
+    }
+
+    async function assetCreateValue(date, valueCents, body) {
+        const at = new Date(date).getTime();
+        const olderIdx = currentBalanceOrder.findIndex(x => new Date(x.date).getTime() <= at);
+        let priorValue;
+        let newer = null;
+        if (olderIdx >= 0) {
+            priorValue = currentBalanceById.get(currentBalanceOrder[olderIdx].id);
+            newer = olderIdx > 0 ? currentBalanceOrder[olderIdx - 1] : null;
+        } else if (currentBalanceOrder.length) {
+            const oldest = currentBalanceOrder[currentBalanceOrder.length - 1];
+            priorValue = currentBalanceById.get(oldest.id) - oldest.amountCents;
+            newer = oldest;
+        } else {
+            priorValue = currentBalanceCents;
+        }
+        const amountCents = valueCents - priorValue;
+        await window.BWApi.apiFetch('/api/transactions', { method: 'POST', body: { ...body, amountCents } });
+        if (newer && amountCents) {
+            await window.BWApi.apiFetch(`/api/transactions/${newer.id}`, { method: 'PUT', body: { amountCents: newer.amountCents - amountCents } });
+        }
+    }
+
     function transactionRow(t, balanceCents) {
         const tr = document.createElement('tr');
         // Dragging works regardless of sort mode — see the reorder handler
@@ -435,7 +486,10 @@
             : '';
         const maskAmount = preferences.registerMask && preferences.registerMask.amount;
         const maskBalance = preferences.registerMask && preferences.registerMask.balance;
-        const amountClass = maskAmount ? 'money-masked' : (t.amountCents < 0 ? 'money-negative' : 'money-positive');
+        // An asset register is a value history: its Value column shows the
+        // value as of that entry (the running balance), not the stored change.
+        const shownAmountCents = isAssetAccount() ? balanceCents : t.amountCents;
+        const amountClass = maskAmount ? 'money-masked' : (shownAmountCents < 0 ? 'money-negative' : 'money-positive');
         const balanceClass = maskBalance ? 'money-masked' : (balanceCents < 0 ? 'money-negative' : 'money-positive');
         const isCleared = t.cleared !== 'pending';
         const isReconciled = t.cleared === 'reconciled';
@@ -458,7 +512,7 @@
             <td class="editable-cell" data-col="category">${category}</td>
             <td class="editable-cell" data-col="notes" title="${escapeAttr(t.notes || '')}">${BWEscape.html(t.notes || '')}</td>
             <td class="editable-cell" data-col="tags">${(t.tags || []).map(tag => `<span class="badge">${BWEscape.html(tag.name)}</span>`).join(' ')}</td>
-            <td class="money editable-cell ${amountClass}" data-col="amount">${window.BWMoney.formatCents(t.amountCents, maskAmount)}</td>
+            <td class="money editable-cell ${amountClass}" data-col="amount">${window.BWMoney.formatCents(shownAmountCents, maskAmount)}</td>
             <td class="money js-balance-cell ${balanceClass}" data-col="balance">${window.BWMoney.formatCents(balanceCents, maskBalance)}</td>
             <td data-col="cleared">
                 <button type="button" class="cleared-toggle ${isReconciled ? 'cleared-toggle-reconciled' : (isCleared ? 'cleared-toggle-on' : 'cleared-toggle-off')}"
@@ -516,7 +570,7 @@
             case 'category': return `<input type="text" list="category-options" value="${escapeAttr(t.category ? t.category.name : '')}">`;
             case 'notes': return `<input type="text" value="${escapeAttr(t.notes || '')}">`;
             case 'tags': return `<input type="text" value="${escapeAttr((t.tags || []).map(tag => tag.name).join(', '))}">`;
-            case 'amount': return `<input type="number" step="0.01" value="${(t.amountCents / 100).toFixed(2)}">`;
+            case 'amount': return `<input type="number" step="0.01" value="${((isAssetAccount() ? currentBalanceById.get(t.id) : t.amountCents) / 100).toFixed(2)}">`;
             default: return null;
         }
     }
@@ -591,6 +645,14 @@
             if (!editingCell) return;
             const rawValue = input.value;
             try {
+                if (col === 'amount' && isAssetAccount()) {
+                    if (rawValue === '') throw new Error('Estimated value is required');
+                    exit();
+                    await assetSaveValue(t, window.BWMoney.toCents(rawValue), {});
+                    await loadReferenceData();
+                    await loadTransactions();
+                    return;
+                }
                 const body = await resolveCellValue(col, rawValue);
                 exit(); // resolveCellValue's own network calls shouldn't re-enter commit/cancel
                 await window.BWApi.apiFetch(`/api/transactions/${t.id}`, { method: 'PUT', body });
@@ -902,6 +964,7 @@
         btn.textContent = '🔄 Syncing…';
         try {
             const result = await window.BWApi.apiFetch(`/api/simplefin/connections/${simplefinConnectionId}/sync`, { method: 'POST' });
+            if (result.alreadyRunning) { alert(result.warnings[0]); return; }
             await loadReferenceData();
             await loadTransactions();
             alert(`Synced — imported ${result.created} new transaction${result.created === 1 ? '' : 's'}.${result.warnings.length ? '\n\nWarnings:\n' + result.warnings.join('\n') : ''}`);
@@ -1746,6 +1809,7 @@
             // correct — see renderRegisterRows.
             const balanceOrder = sort === 'manual' ? transactions : [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
             currentBalanceById = computeRunningBalances(balanceOrder);
+            currentBalanceOrder = balanceOrder;
             renderRegisterRows();
             await loadForecastChart();
         } catch (err) {
@@ -1878,7 +1942,7 @@
         editingId = t.id;
         document.getElementById('txn-form-card').hidden = false;
         document.getElementById('txn-date').value = window.BWDate.toDateInputValue(t.date);
-        document.getElementById('txn-amount').value = (t.amountCents / 100).toFixed(2);
+        document.getElementById('txn-amount').value = ((isAssetAccount() ? currentBalanceById.get(t.id) : t.amountCents) / 100).toFixed(2);
         document.getElementById('txn-notes').value = t.notes || '';
         document.getElementById('cancel-txn-btn').hidden = false;
 
@@ -2199,7 +2263,9 @@
                 // Only with business mode on — omitted otherwise so an
                 // existing project is left alone (see transactionsController.js).
                 if (businessEnabled && !splits.length) body.project = document.getElementById('txn-project').value || null;
-                if (editingId) {
+                if (editingId && isAssetAccount() && transactionsById.has(editingId)) {
+                    await assetSaveValue(transactionsById.get(editingId), amountCents, body);
+                } else if (editingId) {
                     await window.BWApi.apiFetch(`/api/transactions/${editingId}`, { method: 'PUT', body });
                 } else if (isFutureDate(date) && !ASSET_TYPES.includes(accountType)) {
                     const payeeName = document.getElementById('txn-payee').value.trim();
@@ -2220,7 +2286,13 @@
         if (accountRole === 'readonly') return;
         if (!confirm('Delete this transaction?')) return;
         try {
+            const gone = transactionsById.get(id);
+            const newer = gone && isAssetAccount() ? assetNewerEntry(gone) : null;
             await window.BWApi.apiFetch(`/api/transactions/${id}`, { method: 'DELETE' });
+            // Deleting a value entry must not move the entries after it.
+            if (newer && gone.amountCents) {
+                await window.BWApi.apiFetch(`/api/transactions/${newer.id}`, { method: 'PUT', body: { amountCents: newer.amountCents + gone.amountCents } });
+            }
             await loadReferenceData();
             await loadTransactions();
         } catch (err) {
@@ -2761,9 +2833,9 @@
         // estimate) is allowed for an asset entry, unlike a real
         // transaction where that would just be a no-op.
         const isAsset = ASSET_TYPES.includes(accountType);
-        const amountCents = isAsset
-            ? window.BWMoney.toCents(rawAmount) - currentBalanceCents
-            : window.BWMoney.toCents(rawAmount);
+        // For an asset the stored change is worked out from the entry just
+        // before this date (assetCreateValue below), not the current balance.
+        const amountCents = isAsset ? 0 : window.BWMoney.toCents(rawAmount);
         if (!isAsset && !amountCents) return showError(new Error('Amount is required'));
 
         try {
@@ -2789,6 +2861,8 @@
             };
             if (!isAsset && isFutureDate(date)) {
                 await saveOneOffSchedule(qaBody, document.getElementById('qa-payee').value.trim() || 'One-time transaction');
+            } else if (isAsset) {
+                await assetCreateValue(date, window.BWMoney.toCents(rawAmount), qaBody);
             } else {
                 await window.BWApi.apiFetch('/api/transactions', { method: 'POST', body: qaBody });
             }

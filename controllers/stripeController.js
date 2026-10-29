@@ -39,6 +39,7 @@ async function parseSettings(req, { partial, existing }) {
     const ownerId = req.session.userId;
     const b = req.body || {};
     const data = {};
+    let newAccount = null;
 
     if (b.label !== undefined) {
         const label = String(b.label).trim();
@@ -73,10 +74,9 @@ async function parseSettings(req, { partial, existing }) {
             if (!isId(b.newAccount.entity) || !(await entitiesDb.findById(b.newAccount.entity, ownerId))) return { error: 'Unknown entity' };
             entity = b.newAccount.entity;
         }
-        // Off-budget: the Stripe balance is business money, not part of the
-        // personal envelope budget.
-        const created = await accountsDb.create({ owner: ownerId, name, type: 'other', onBudget: false, entity, startingBalanceCents: 0 });
-        data.account = created._id;
+        // Only validated here; saveWithNewAccount creates it once every other field has passed, so a rejected
+        // form (say a stale category id) doesn't leave an empty account behind each time it's retried.
+        newAccount = { name, entity };
     } else if (!partial) {
         return { error: 'Choose or create the account that mirrors your Stripe balance' };
     }
@@ -86,7 +86,8 @@ async function parseSettings(req, { partial, existing }) {
         else if (!isId(b.payoutAccount) || !(await accountsDb.findById(b.payoutAccount, ownerId))) return { error: 'Unknown payout account' };
         else data.payoutAccount = b.payoutAccount;
     }
-    const stripeAccount = data.account || (existing && existing.account);
+    // A new account replaces the connection's current one, and can't be the payout account since it doesn't exist yet.
+    const stripeAccount = newAccount ? null : (data.account || (existing && existing.account));
     if (data.payoutAccount && String(data.payoutAccount) === String(stripeAccount)) {
         return { error: 'The payout account must be a different account from the Stripe account' };
     }
@@ -98,7 +99,25 @@ async function parseSettings(req, { partial, existing }) {
         else data[field] = b[field];
     }
     if (b.bankDepositsImported !== undefined) data.bankDepositsImported = !!b.bankDepositsImported;
-    return { data };
+    return { data, newAccount };
+}
+
+// Creates the requested new account (if any) just before `write` saves the connection, and deletes it again if that
+// write fails. The account is off-budget: the Stripe balance is business money, not part of the personal envelope
+// budget.
+async function saveWithNewAccount(ownerId, parsed, write) {
+    let created = null;
+    if (parsed.newAccount) {
+        const { name, entity } = parsed.newAccount;
+        created = await accountsDb.create({ owner: ownerId, name, type: 'other', onBudget: false, entity, startingBalanceCents: 0 });
+        parsed.data.account = created._id;
+    }
+    try {
+        return await write();
+    } catch (err) {
+        if (created) await accountsDb.remove(created._id, ownerId).catch(() => {});
+        throw err;
+    }
 }
 
 async function list(req, res) {
@@ -111,7 +130,7 @@ async function create(req, res) {
     const ownerId = req.session.userId;
     const parsed = await parseSettings(req, { partial: false });
     if (parsed.error) return res.status(400).json({ error: parsed.error });
-    const connection = await connectionsDb.create({ owner: ownerId, label: 'Stripe', ...parsed.data });
+    const connection = await saveWithNewAccount(ownerId, parsed, () => connectionsDb.create({ owner: ownerId, label: 'Stripe', ...parsed.data }));
     res.status(201).json(serialize(connection, { accountNames: await accountNameMap(ownerId) }));
 }
 
@@ -122,7 +141,7 @@ async function update(req, res) {
     if (!existing) return res.status(404).json({ error: 'Not found' });
     const parsed = await parseSettings(req, { partial: true, existing });
     if (parsed.error) return res.status(400).json({ error: parsed.error });
-    const connection = await connectionsDb.update(existing._id, parsed.data, ownerId);
+    const connection = await saveWithNewAccount(ownerId, parsed, () => connectionsDb.update(existing._id, parsed.data, ownerId));
     res.json(serialize(connection, { accountNames: await accountNameMap(ownerId) }));
 }
 

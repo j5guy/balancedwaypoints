@@ -11,6 +11,112 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.23',
+        highlights: [
+            'Home and Vehicle registers now show the value on each row, not the change from the one before'
+        ]
+    },
+    {
+        version: 'v1.5.22',
+        highlights: [
+            'Clearer steps for keeping backups on a NAS or USB drive',
+            'If your backups used to go to a custom folder, check where they go now'
+        ],
+        notes: [
+            {
+                title: 'Backups on a NAS or USB drive',
+                text: 'Backups always go to /app/backups inside the container. To keep them on another disk, mount that disk at /app/backups itself (set BACKUP_HOST_DIR, or replace the backups line in docker-compose.yml), make sure it is mounted on the host before Balanced starts, and let the container user (uid 999) write to it. Then click Check location. The Administering and Troubleshooting pages now walk through each error Check location can show. If you used to type a Destination path before version 1.5.15, see Upgrading from a version before 1.5.15 in Backup and restore.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.21',
+        highlights: [
+            'Visitors can no longer fake their address to get around sign-in and form limits',
+            'If Balanced is behind a proxy with a public address, set TRUST_PROXY=1 when updating'
+        ],
+        notes: [
+            {
+                title: 'TRUST_PROXY default changed',
+                text: 'Balanced used to believe any X-Forwarded-For header, so someone reaching it directly could send a different fake address with every request and get around the sign-in, sign-up, password-reset and Help form limits. By default it now believes the header only from a proxy on the same machine, your local network or the Docker network, so the usual setup keeps working untouched. If your proxy or CDN reaches Balanced from a public address, set TRUST_PROXY to the number of proxies (usually 1); otherwise everyone shares one address for the limits and the session cookie loses its Secure flag over HTTPS. TRUST_PROXY=true restores the old behavior. A warning in the log reminds you while it is unset.'
+            },
+            {
+                title: 'Help and comment limits',
+                text: 'The Help and Leave a comment forms now use the same rate limiter as the rest of the app (5 sends per 15 minutes per address) and no longer keep a list of addresses in memory that is never cleared.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.20',
+        highlights: [
+            'Adding and editing transactions stays fast in very large registers',
+            'Editing a transaction no longer moves a row you dragged into place'
+        ],
+        notes: [
+            {
+                title: 'Faster saves on big accounts',
+                text: 'Working out where a new or re-dated transaction goes in a hand-arranged register used to read every transaction in the account each time. It now looks at just the neighbors, so adds, edits, transfers and automatic schedule postings stay quick with tens of thousands of rows. The first start after updating adds a database index, which takes a moment on a large register.'
+            },
+            {
+                title: 'Dragged rows stay put',
+                text: 'Saving a transaction without changing its date used to put a row you had dragged back to where its date says it belongs. Now it stays where you put it; changing the date still moves it.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.19',
+        highlights: [
+            'Invoices can no longer be overpaid by two payments recorded at the same moment'
+        ],
+        notes: [
+            {
+                title: 'Safer invoice payments',
+                text: 'Recording a payment twice at nearly the same time (a double click, two tabs) could take an invoice past its total, and voiding or editing an invoice while a payment was being recorded could leave the two out of step. Each request now checks the invoice as it is when it saves: the second payment is refused as more than the balance due, and a void or edit that loses the race asks you to reload. A deposit can no longer be claimed in full by two invoices at once. Invoices that are already overpaid are not changed; remove the extra payment.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.18',
+        highlights: [
+            'Saving the Stripe form with a mistake no longer leaves an empty account behind'
+        ],
+        notes: [
+            {
+                title: 'Stripe: Create a new account',
+                text: 'If the Stripe connection form was rejected (for example because a category no longer existed), the new account you asked for was still created, and every retry added another. The account is now created only once the whole form is accepted. Empty accounts left by earlier attempts stay; delete them on the Accounts page.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.17',
+        highlights: [
+            'A transaction can only be reconciled through Reconcile'
+        ],
+        notes: [
+            {
+                title: 'Reconciled status is protected',
+                text: 'Adding or editing a transaction can no longer set it to reconciled directly (for example through the API); that left the reconcile balance out of step and the next statement would not match. Use Reconcile on the account. A transaction that is already reconciled can still be saved unchanged, and editing one while a reconcile finishes now asks you to reload.'
+            }
+        ]
+    },
+    {
+        version: 'v1.5.16',
+        highlights: [
+            'Bank sync no longer imports the same transaction twice when two syncs overlap',
+            'A bank account can be linked to only one of your accounts'
+        ],
+        notes: [
+            {
+                title: 'Overlapping syncs',
+                text: 'Clicking Sync All twice, syncing right after a restart, or pressing an account\'s sync button while a full sync is running could import every new transaction twice. Only one sync per connection runs at a time now; a second click shows "A sync for this connection is already running" or shares the running sync\'s result.'
+            },
+            {
+                title: 'One bank account, one account',
+                text: 'Linking a bank account that is already linked to another of your accounts is refused, as is linking an account that is already linked to a different bank account (unlink it first). Before, a second link made every sync import each transaction into both accounts. Rows imported twice earlier are not removed; delete them in the register. If an administrator sees a banner about two accounts linked to the same bank account, unlink one of them and restart.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.15',
         highlights: [
             'Backups are always saved to the backups folder; the Destination box is gone',
@@ -19,7 +125,7 @@ module.exports = [
         notes: [
             {
                 title: 'One backup location',
-                text: 'Backups are always written to /app/backups inside the container, and the Destination path box is removed from Admin > Backups and My Account > Backups. To back up to a NAS or another disk, mount it at /app/backups in docker-compose.yml (set BACKUP_HOST_DIR). Check location still confirms the folder exists and is writable. If an earlier destination you typed was being rejected, backups had been going to /app/backups while showing as successful; they are there now, so move older files across if you want them together.'
+                text: 'Backups are always written to /app/backups inside the container, and the Destination path box is removed from Admin > Backups and My Account > Backups. To back up to a NAS or another disk, mount it at /app/backups in docker-compose.yml (set BACKUP_HOST_DIR). Check location still confirms the folder exists and is writable. If an earlier destination you typed was being rejected, backups had been going to /app/backups while showing as successful; they are there now, so move older files across if you want them together. If you had typed a destination, your backups may have been going to /app/backups instead of your folder: mount your folder at /app/backups, then use Check location (see Upgrading from a version before 1.5.15 in Backup and restore).'
             }
         ]
     },

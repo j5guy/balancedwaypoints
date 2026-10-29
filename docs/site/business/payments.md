@@ -17,6 +17,7 @@ Payments can be recorded on a **sent** invoice that still has a balance.
 ## Rules
 
 - You can't record more than the **balance due**, or more than what is left on a chosen deposit (one deposit can cover several invoices as long as the total stays within it).
+- This holds even if two payments are recorded at the same moment (a double click, two tabs): the second is refused as more than the balance due or what is left on the deposit. If you void or edit an invoice just as a payment is recorded, Balanced asks you to reload and try again.
 - Only positive, non-transfer deposits can be matched.
 - The table shows each payment's **Date**, **Method**, **Matched deposit** and **Amount**. **Remove** takes one off ("Any matched register deposit is not changed"). If a matched deposit is later deleted, it reads **Deposit was deleted**.
 

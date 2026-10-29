@@ -343,8 +343,6 @@ function parseBackupSettingsInput(body) {
     if (!(retentionCount >= 1 && retentionCount <= MAX_RETENTION_COUNT)) {
         return { error: `retentionCount must be between 1 and ${MAX_RETENTION_COUNT}` };
     }
-    const safeDestination = destination ? normalizeDestination(destination) : null;
-    if (destination && !safeDestination) return { error: DESTINATION_ERROR };
 
     return {
         frequency,

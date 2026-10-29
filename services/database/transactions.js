@@ -123,7 +123,9 @@ const create = async (data) => {
 // manualSortOrderFor call — otherwise a manually-sorted register would leave
 // the row pinned at its old sortOrder position after an edit moves its date,
 // even though 'manual' sort places sortOrder ahead of date (see SORTS above).
-const update = async (id, data, ownerId) => {
+// `unlessReconciled` adds cleared != 'reconciled' to the write filter; the result is then null if the row was
+// reconciled in the meantime (or doesn't exist).
+const update = async (id, data, ownerId, { unlessReconciled = false } = {}) => {
     if (data.date !== undefined) {
         const existing = await Transaction.findOne({ _id: id, owner: ownerId }).select('account').lean();
         if (existing) {
@@ -131,7 +133,8 @@ const update = async (id, data, ownerId) => {
             data = { ...data, sortOrder: await manualSortOrderFor(account, ownerId, data.date, id) };
         }
     }
-    return decorate(await Transaction.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).populate(populateOpts).exec());
+    const filter = unlessReconciled ? { _id: id, owner: ownerId, cleared: { $ne: 'reconciled' } } : { _id: id, owner: ownerId };
+    return decorate(await Transaction.findOneAndUpdate(filter, prepareWrite(data, ownerId), { new: true, runValidators: true }).populate(populateOpts).exec());
 };
 const remove = (id, ownerId) => Transaction.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 

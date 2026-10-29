@@ -20,6 +20,7 @@ The state never changes your balance or the budget; it is for your own bookkeepi
 
 - Click the mark to toggle between **pending** and **cleared**.
 - A **transfer** is cleared automatically, so its mark can't be toggled (the tooltip says so).
+- A transaction becomes reconciled only through [Reconcile](reconcile.md); it can't be set to reconciled by adding or editing it (this includes API requests).
 - Click a **🔒** and confirm to **unreconcile**. The transaction becomes cleared and will show up as a candidate the next time you reconcile. You must do this before changing a reconciled transaction's amount or date or deleting it.
 
 New transactions entered in the quick-add row start cleared (the box is ticked); in the full form they start pending. Transactions from imports and bank sync start cleared, except bank-synced items the bank marks as pending.

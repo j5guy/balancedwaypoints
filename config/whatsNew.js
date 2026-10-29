@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.17',
+        highlights: [
+            'A transaction can only be reconciled through Reconcile'
+        ],
+        notes: [
+            {
+                title: 'Reconciled status is protected',
+                text: 'Adding or editing a transaction can no longer set it to reconciled directly (for example through the API); that left the reconcile balance out of step and the next statement would not match. Use Reconcile on the account. A transaction that is already reconciled can still be saved unchanged, and editing one while a reconcile finishes now asks you to reload.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.16',
         highlights: [
             'Bank sync no longer imports the same transaction twice when two syncs overlap',

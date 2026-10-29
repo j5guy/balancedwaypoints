@@ -166,3 +166,51 @@ test('after unreconciling, the row can be edited and deleted and the checkpoint 
     assert.equal(await Transaction.findById(rent._id), null);
     assert.equal(await checkpoint(account), 145000);
 });
+
+test('create and update cannot set a row to reconciled, and the checkpoint stays put', async (t) => {
+    const { owner, account, paycheck, rent } = await world(t);
+    await finish(owner, account, [paycheck._id], 150000);
+    assert.equal(await checkpoint(account), 150000);
+
+    const created = await call(controller.create, owner, {
+        body: { account: String(account._id), date: '2026-03-12', amountCents: -1000, cleared: 'reconciled' }
+    });
+    assert.equal(created.statusCode, 400);
+    assert.match(created.body.error, /Reconcile/);
+    assert.equal(await Transaction.countDocuments({ owner, account: account._id }), 3);
+
+    const updated = await call(controller.update, owner, { params: { id: String(rent._id) }, body: { cleared: 'reconciled' } });
+    assert.equal(updated.statusCode, 400);
+    assert.equal(await clearedOf(rent), 'cleared');
+    assert.equal(await checkpoint(account), 150000);
+
+    // Nor can a row be reconciled through the field, then unreconciled to drift the checkpoint.
+    const bad = await call(controller.create, owner, { body: { account: String(account._id), date: '2026-03-12', amountCents: -1000, cleared: 'bogus' } });
+    assert.equal(bad.statusCode, 400);
+});
+
+test('a transfer leg cannot be set to reconciled by an edit', async (t) => {
+    const { owner, account } = await world(t);
+    const other = await Account.create({ owner, name: 'Savings' });
+    const [leg] = await Transaction.create([
+        { owner, account: account._id, date: new Date('2026-03-12T00:00:00.000Z'), amountCents: -1000, cleared: 'cleared', transferId: new (require('mongoose').Types.ObjectId)(), transferAccount: other._id }
+    ]);
+    const res = await call(controller.update, owner, { params: { id: String(leg._id) }, body: { cleared: 'reconciled' } });
+    assert.equal(res.statusCode, 400);
+    assert.equal(await clearedOf(leg), 'cleared');
+});
+
+test('an edit that loses a race with a finishing reconcile is refused instead of overwriting the row', async (t) => {
+    const { owner, account, rent } = await world(t);
+    const transactionsDb = require('../services/database/transactions');
+    const realFind = transactionsDb.findByIdRaw;
+    // The controller reads the row as 'cleared', then a reconcile finishes before its write lands.
+    stub(t, transactionsDb, 'findByIdRaw', async (id) => {
+        const row = await realFind(id);
+        await finish(owner, account, [rent._id], 80000);
+        return { ...row.toObject(), cleared: 'cleared' };
+    });
+    const res = await call(controller.update, owner, { params: { id: String(rent._id) }, body: { amountCents: -9999 } });
+    assert.equal(res.statusCode, 409);
+    assert.equal((await Transaction.findById(rent._id)).amountCents, -20000);
+});

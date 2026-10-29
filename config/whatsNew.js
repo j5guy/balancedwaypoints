@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.18',
+        highlights: [
+            'Saving the Stripe form with a mistake no longer leaves an empty account behind'
+        ],
+        notes: [
+            {
+                title: 'Stripe: Create a new account',
+                text: 'If the Stripe connection form was rejected (for example because a category no longer existed), the new account you asked for was still created, and every retry added another. The account is now created only once the whole form is accepted. Empty accounts left by earlier attempts stay; delete them on the Accounts page.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.17',
         highlights: [
             'A transaction can only be reconciled through Reconcile'

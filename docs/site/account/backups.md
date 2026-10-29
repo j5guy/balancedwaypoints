@@ -8,9 +8,9 @@ order: 116
 
 **My Account > Backups** backs up **only your own data** (accounts, transactions, budgets, rules, schedules, payees, tags and anything else you own), never anyone else's. An administrator can also back up the whole site; see [Backup and restore (administrators)](../administering/backup-and-restore.md).
 
-## Destination
+## Backup location
 
-Backups are files saved on the server. Leave **Destination path** blank to use the default location shown under it. To back up to a NAS or another location, an administrator has to mount that location into the backups folder first; then type its path, which must be inside the backups folder (for example `/app/backups/nas`). Paths outside it are refused. Click **Check location** to confirm the folder exists and is writable.
+Backups are files saved on the server, in the backups folder shown on the page. You can't choose a different folder here. To keep them on a NAS or another disk, an administrator mounts that location as `/app/backups` in the server's `docker-compose.yml` (see [Backup and restore](../administering/backup-and-restore.md#backup-location)). Click **Check location** to confirm the folder exists and is writable.
 
 ## Schedule
 

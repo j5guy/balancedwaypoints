@@ -38,12 +38,10 @@ const settingsSchema = new mongoose.Schema({
         passCiphertext: { type: String, default: null }
     },
     ldapUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
-    // See services/backup/backupService.js/backupScheduler.js. `destination`
-    // is a path inside the app container — defaults to ./backups (baked into
-    // the image, backed by the bundled `backups-data` volume) when null.
-    // Pointing it at a network/NAS location means bind-mounting that host
-    // path into the container first (same pattern as SSL_CERT_FILE/
-    // mongoHost) and setting destination to the container-side path.
+    // See services/backup/backupService.js/backupScheduler.js. Backups always go
+    // to ./backups (the `backups-data` volume or BACKUP_HOST_DIR). `destination`
+    // is a legacy field from when it was configurable; it is no longer read or
+    // written.
     backup: {
         destination: { type: String, trim: true, default: null },
         frequency: { type: String, enum: ['disabled', 'daily', 'weekly'], default: 'disabled' },

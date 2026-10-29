@@ -90,7 +90,6 @@ async function getBackupSettings() {
     const doc = await Settings.findById(SINGLETON_ID).lean();
     const backup = (doc && doc.backup) || {};
     return {
-        destination: backup.destination || null,
         frequency: backup.frequency || 'disabled',
         time: backup.time || '03:00',
         dayOfWeek: Number.isInteger(backup.dayOfWeek) ? backup.dayOfWeek : 0,
@@ -98,10 +97,9 @@ async function getBackupSettings() {
     };
 }
 
-async function setBackupSettings({ destination, frequency, time, dayOfWeek, retentionCount }, actorId) {
+async function setBackupSettings({ frequency, time, dayOfWeek, retentionCount }, actorId) {
     await Settings.findByIdAndUpdate(SINGLETON_ID, {
         $set: {
-            'backup.destination': destination || null,
             'backup.frequency': frequency,
             'backup.time': time,
             'backup.dayOfWeek': dayOfWeek,

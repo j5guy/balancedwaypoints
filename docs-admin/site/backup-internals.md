@@ -40,16 +40,15 @@ Documents are the raw stored form (`collection.find()`), serialized with BSON EJ
 
 ## Running a backup
 
-`runBackup(ctx, {trigger, triggeredBy})`: resolve the destination (setting, else the default `<app>/backups`; see Destination confinement below), create the default folder if needed, probe writability (writes and deletes a temp file), dump, gzip, write the file, apply retention (sort matching names, delete all but the newest `retentionCount`), and record a `BackupRun`. Failures are recorded and returned, not thrown. The whole dump is held in memory.
+`runBackup(ctx, {trigger, triggeredBy})`: use the backups folder (see Backup location below), create it if needed, probe writability (writes and deletes a temp file), dump, gzip, write the file, apply retention (sort matching names, delete all but the newest `retentionCount`), and record a `BackupRun`. Failures are recorded and returned, not thrown. The whole dump is held in memory.
 
-## Destination confinement
+## Backup location
 
-File names are locked to a pattern, and the destination folder is too: it must be `DEFAULT_DIR` (`<app>/backups`, the `BACKUP_HOST_DIR` mount) or a subfolder. Otherwise a destination would let a backup write, list, delete or restore in any folder the process can reach.
+File names are locked to a pattern, and the folder is fixed: `DEFAULT_DIR` (`<app>/backups`, the `/app/backups` mount, `BACKUP_HOST_DIR` in the sample compose file). There is no destination setting, so a backup can't write, list, delete or restore in any other folder the process can reach. To store backups elsewhere, change the mount in `docker-compose.yml`.
 
-- `normalizeDestination(input)` does `path.resolve(DEFAULT_DIR, input)` (relative input is under the backups folder) and returns `null` unless the result stays inside it.
-- `parseBackupSettingsInput` rejects a bad destination with a `400` before it is saved, stores the default as `null`, and limits `retentionCount` to 1 through `MAX_RETENTION_COUNT` (100).
-- `checkDestination` (the **Check location** button, and every run) applies the same rule and also compares `fs.realpath` of the folder with the real backups folder, so a symlink inside it can't point outside.
-- `resolveDestination` re-validates what is stored, so a value saved by an older version is ignored: it logs a warning and uses the default folder.
+- `resolveDestination` returns `DEFAULT_DIR`. `checkDestination` (the **Check location** button) takes no input and probes that the folder exists, is a directory and is writable.
+- `parseBackupSettingsInput` validates frequency, time, day of week and `retentionCount` (1 through `MAX_RETENTION_COUNT`, 100); it ignores any `destination` in the body.
+- `backup.destination` still exists in `models/settings.js` and `models/user.js` only as a legacy field; nothing reads or writes it.
 
 ## Restoring
 
@@ -73,4 +72,4 @@ Personal "Download my data" (`services/export/personalExport.js`) is a separate,
 
 - A backup is only restorable with the same `sessionSecret` (and, for user restores, the same user id and salt).
 - Large databases mean large memory use during a backup; there is no streaming.
-- Retention and the default destination are per scope; the personal default is the same folder as the site's, distinguished by file name.
+- Retention is per scope; personal and site backups share the same folder, distinguished by file name.

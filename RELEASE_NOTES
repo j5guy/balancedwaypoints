@@ -1,3 +1,8 @@
+v1.5.15
+------
+Changed: backups always go to the backups directory (DEFAULT_DIR, /app/backups); the per-site and per-user destination setting is removed. Since destinations were confined to /app/backups or a subfolder, a destination saved earlier (for example /backups) was rejected and resolveDestination() silently fell back to /app/backups while runs were recorded as successful. Now resolveDestination() always returns DEFAULT_DIR, checkDestination() takes no argument (it probes that the folder exists and is writable), and parseBackupSettingsInput() and settingsDb.setBackupSettings() no longer take a destination. The Destination field is removed from Admin > Backups and My Account > Backups (views/*/backups.ejs, public/js/backupPanel.js); the models keep a legacy backup.destination field that is no longer read or written. docker-compose.yml comment updated.
+Upgrade: to back up to a NAS or other disk, mount it at /app/backups in docker-compose.yml (or set BACKUP_HOST_DIR). Backups made since the confinement was added are in /app/backups; move older files from a former custom location into it to see them in the list.
+
 v1.5.14
 ------
 Changed: multer is now `^2.5.0` (it was `^1.4.5-lts.2`). Versions before 2.5.0 can crash the whole Node.js process when a request is aborted while an asynchronous fileFilter is still pending (GHSA advisory reported by Dependabot). This app's fileFilters are all synchronous, so it wasn't exploitable here, but the alert stays open until the lockfile moves. Upgrade: run `npm install` and commit package-lock.json. No data or settings change.

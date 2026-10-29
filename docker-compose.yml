@@ -120,9 +120,9 @@ services:
     volumes:
       - ${UPLOADS_HOST_DIR:-uploads-data}:/app/public/uploads
       - ${LOGS_HOST_DIR:-logs-data}:/app/logs
-      # Point this at a NAS/network location instead of the default named
-      # volume by setting BACKUP_HOST_DIR to a host path — see Admin >
-      # Backups' destination field, which is relative to this mount.
+      # Backups are always written here. To keep them on a NAS or another disk,
+      # set BACKUP_HOST_DIR to that host path (or replace the left side of this
+      # line); there is no destination setting in the app.
       - ${BACKUP_HOST_DIR:-backups-data}:/app/backups
       # Holds the session secret (generated on first start) (the encryption key every
       # encrypted-at-rest field — see Data Model: Encryption at rest — is

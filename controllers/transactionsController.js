@@ -127,10 +127,22 @@ async function get(req, res) {
     res.json(serialize(t));
 }
 
+// A row becomes 'reconciled' only through finishReconcile, which adds its amount to the account's
+// lastReconciledBalanceCents checkpoint. Setting it directly would leave the checkpoint short by that amount (and
+// unreconcile() would later back out an amount that was never added).
+const USE_RECONCILE = 'Transactions are reconciled with Reconcile on the account, not by editing them.';
+
+// True when an edit would move a row into 'reconciled' (an unchanged 'reconciled' on an already reconciled row,
+// which the register sends back with the whole row, is fine).
+const movesIntoReconciled = (existing, cleared) => cleared === 'reconciled' && existing.cleared !== 'reconciled';
+
 async function create(req, res) {
     const { account, date, payee, amountCents, category, project, splits, cleared, tags, notes } = req.body || {};
     const access = await requireAccountAccess(req, res, account, { write: true });
     if (!access) return;
+    if (cleared !== undefined && cleared !== null && cleared !== 'pending' && cleared !== 'cleared') {
+        return res.status(400).json({ error: cleared === 'reconciled' ? USE_RECONCILE : 'cleared must be pending or cleared' });
+    }
     if (!date) return res.status(400).json({ error: 'date is required' });
     if (amountCents === undefined || amountCents === null) return res.status(400).json({ error: 'amountCents is required' });
     const badInput = inputProblem(req.body);
@@ -298,6 +310,7 @@ async function update(req, res) {
         if (existing.cleared === 'reconciled' && cleared !== undefined && cleared !== 'reconciled') {
             return res.status(400).json({ error: 'Use the unreconcile action to change a reconciled transaction\'s cleared status' });
         }
+        if (movesIntoReconciled(existing, cleared)) return res.status(400).json({ error: USE_RECONCILE });
         if (changesReconciledFields(existing, { date, amountCents }, { absoluteAmount: true })
             && (existing.cleared === 'reconciled' || await transactions.transferHasReconciledLeg(existing.transferId, access.ownerId))) {
             return res.status(400).json({ error: RECONCILED_LOCKED });
@@ -330,6 +343,7 @@ async function update(req, res) {
     if (existing.cleared === 'reconciled' && cleared !== undefined && cleared !== 'reconciled') {
         return res.status(400).json({ error: 'Use the unreconcile action to change a reconciled transaction\'s cleared status' });
     }
+    if (movesIntoReconciled(existing, cleared)) return res.status(400).json({ error: USE_RECONCILE });
 
     if (existing.cleared === 'reconciled' && changesReconciledFields(existing, { account, date, amountCents })) {
         return res.status(400).json({ error: RECONCILED_LOCKED });
@@ -368,7 +382,10 @@ async function update(req, res) {
     if (tags !== undefined) data.tags = tags;
     if (notes !== undefined) data.notes = notes;
 
-    const t = await transactions.update(req.params.id, data, access.ownerId);
+    // An unreconciled row is written only while it still is one, so a reconcile that finishes between the check
+    // above and this write can't be overwritten with stale amount, date or account values.
+    const t = await transactions.update(req.params.id, data, access.ownerId, { unlessReconciled: existing.cleared !== 'reconciled' });
+    if (!t) return res.status(409).json({ error: 'This transaction was reconciled while you were editing it. Reload and try again.' });
     res.json(serialize(t));
 }
 

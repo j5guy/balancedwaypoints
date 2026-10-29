@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.17
+
+- A transaction can only become **reconciled** through [Reconcile](../register/reconcile.md). Adding or editing one with the reconciled status set directly (possible through the API, not the register) is now refused, because it left the account's reconcile balance out of step. If a reconcile finishes while you are editing a transaction, saving asks you to reload instead of overwriting it.
+
 ## v1.5.16
 
 - **Bank sync no longer imports a transaction twice** when two syncs overlap (Sync All clicked twice, a sync right after a restart, or an account's sync button while a full sync runs). Only one sync per connection runs at a time; a second click says a sync is already running. See [Bank sync](../import-sync/bank-sync-simplefin.md#what-syncs).

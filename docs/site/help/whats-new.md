@@ -8,6 +8,12 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.16
+
+- **Bank sync no longer imports a transaction twice** when two syncs overlap (Sync All clicked twice, a sync right after a restart, or an account's sync button while a full sync runs). Only one sync per connection runs at a time; a second click says a sync is already running. See [Bank sync](../import-sync/bank-sync-simplefin.md#what-syncs).
+- **A bank account can be linked to only one of your accounts.** Linking one that is already linked, or re-pointing a linked account to a different bank account, is refused until you unlink first. Transactions already imported twice are not removed; delete them in the register. See [Link accounts](../import-sync/bank-sync-simplefin.md#link-accounts).
+- Administrators see a banner if two accounts were already linked to the same bank account. See [Troubleshooting](troubleshooting.md#server-and-data).
+
 ## v1.5.15
 
 - Backups are always saved to `/app/backups`, and the **Destination path** box is gone from **Admin > Backups** and **My Account > Backups**. To back up to a NAS or another disk, mount it at `/app/backups` in `docker-compose.yml`. This fixes backups that reported success while saving to a different folder than the one typed in. See [Backup and restore](../administering/backup-and-restore.md#backup-location).

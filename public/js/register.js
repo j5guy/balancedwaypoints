@@ -902,6 +902,7 @@
         btn.textContent = '🔄 Syncing…';
         try {
             const result = await window.BWApi.apiFetch(`/api/simplefin/connections/${simplefinConnectionId}/sync`, { method: 'POST' });
+            if (result.alreadyRunning) { alert(result.warnings[0]); return; }
             await loadReferenceData();
             await loadTransactions();
             alert(`Synced — imported ${result.created} new transaction${result.created === 1 ? '' : 's'}.${result.warnings.length ? '\n\nWarnings:\n' + result.warnings.join('\n') : ''}`);

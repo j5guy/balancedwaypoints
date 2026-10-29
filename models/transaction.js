@@ -44,6 +44,11 @@ const transactionSchema = new mongoose.Schema({
     // Dedup key for CSV/OFX re-import — OFX's FITID directly, or a hash of
     // account+date+amount+payee for CSV (see services/import/dedupe.js).
     importedId: { type: String, default: null },
+    // Copy of importedId written only by the SimpleFIN sync (services/simplefin/syncService.js). The unique partial
+    // index below keys on it, so two overlapping syncs (or two servers) can't both insert the same bank
+    // transaction. Kept separate from importedId because CSV fingerprints are legitimately repeated within one file
+    // (two identical coffees on one day), so importedId itself can't be unique.
+    syncKey: { type: String, default: null },
     // Set when this row was auto-entered by services/schedules/scheduler.js,
     // or manually "posted" from an upcoming occurrence in the register.
     schedule: { type: mongoose.Schema.Types.ObjectId, ref: 'Schedule', default: null },
@@ -71,6 +76,7 @@ const transactionSchema = new mongoose.Schema({
 transactionSchema.index({ owner: 1, account: 1, date: -1 });
 transactionSchema.index({ owner: 1, account: 1, sortOrder: -1 });
 transactionSchema.index({ owner: 1, importedId: 1 }, { sparse: true });
+transactionSchema.index({ owner: 1, syncKey: 1 }, { unique: true, partialFilterExpression: { syncKey: { $type: 'string' } } });
 transactionSchema.index({ owner: 1, category: 1, date: 1 });
 // Budget activity for split lines (services/budget/envelope.js activityByCategory, category reports).
 transactionSchema.index({ owner: 1, 'splits.category': 1, date: 1 });

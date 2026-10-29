@@ -11,6 +11,23 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.16',
+        highlights: [
+            'Bank sync no longer imports the same transaction twice when two syncs overlap',
+            'A bank account can be linked to only one of your accounts'
+        ],
+        notes: [
+            {
+                title: 'Overlapping syncs',
+                text: 'Clicking Sync All twice, syncing right after a restart, or pressing an account\'s sync button while a full sync is running could import every new transaction twice. Only one sync per connection runs at a time now; a second click shows "A sync for this connection is already running" or shares the running sync\'s result.'
+            },
+            {
+                title: 'One bank account, one account',
+                text: 'Linking a bank account that is already linked to another of your accounts is refused, as is linking an account that is already linked to a different bank account (unlink it first). Before, a second link made every sync import each transaction into both accounts. Rows imported twice earlier are not removed; delete them in the register. If an administrator sees a banner about two accounts linked to the same bank account, unlink one of them and restart.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.15',
         highlights: [
             'Backups are always saved to the backups folder; the Destination box is gone',

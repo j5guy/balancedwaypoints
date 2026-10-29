@@ -101,29 +101,63 @@ async function link(req, res) {
     const connection = await connectionsDb.findById(req.params.id, req.session.userId);
     if (!connection) return res.status(404).json({ error: 'Not found' });
 
-    const { simplefinAccountId, accountId, newAccount } = req.body || {};
-    if (!String(simplefinAccountId || '').trim()) return res.status(400).json({ error: 'simplefinAccountId is required' });
+    const { accountId, newAccount } = req.body || {};
+    const simplefinAccountId = String((req.body || {}).simplefinAccountId || '').trim();
+    if (!simplefinAccountId) return res.status(400).json({ error: 'simplefinAccountId is required' });
+    const ownerId = req.session.userId;
+
+    // The id has to be one this connection really has, or the account would be linked to nothing and every sync
+    // would only warn that the bank no longer lists it.
+    try {
+        const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext }, connection.owner);
+        const { accounts } = await fetchAccounts(accessUrl, { accountIds: [simplefinAccountId] });
+        if (!accounts.some((r) => r.id === simplefinAccountId)) return res.status(400).json({ error: 'That bank account is not part of this connection' });
+    } catch (err) {
+        return res.status(502).json({ error: err.message });
+    }
+
+    // Linking one bank account to two local accounts makes every sync import each transaction into both, doubling
+    // spending and balances, so a bank account can feed only one local account.
+    const linked = await accountsDb.findLinkedToSimplefin(connection._id, ownerId);
+    const holder = linked.find((a) => a.simplefinAccountId === simplefinAccountId);
+    if (holder && String(holder._id) !== String(accountId)) {
+        return res.status(409).json({ error: `That bank account is already linked to "${holder.name}". Unlink it there first.` });
+    }
 
     let targetAccountId = accountId;
-    if (!targetAccountId) {
+    let createdNew = false;
+    if (targetAccountId) {
+        const target = await accountsDb.findById(targetAccountId, ownerId);
+        if (!target) return res.status(404).json({ error: 'Account not found' });
+        // Re-pointing a linked account would mix two banks' transactions in one register.
+        if (target.simplefinAccountId && (String(target.simplefinConnection) !== String(connection._id) || target.simplefinAccountId !== simplefinAccountId)) {
+            return res.status(409).json({ error: `"${target.name}" is already linked to a different bank account. Unlink it first.` });
+        }
+    } else {
         const name = String((newAccount && newAccount.name) || '').trim();
         if (!name) return res.status(400).json({ error: 'accountId or newAccount.name is required' });
         if (newAccount.type && !ACCOUNT_TYPES.includes(newAccount.type)) return res.status(400).json({ error: 'Invalid account type' });
 
         const created = await accountsDb.create({
-            owner: req.session.userId,
+            owner: ownerId,
             name,
             type: newAccount.type || 'checking',
             onBudget: newAccount.onBudget !== false,
             startingBalanceCents: 0
         });
         targetAccountId = created._id;
+        createdNew = true;
     }
 
-    const account = await accountsDb.update(targetAccountId, {
-        simplefinConnection: connection._id,
-        simplefinAccountId
-    }, req.session.userId);
+    let account;
+    try {
+        account = await accountsDb.update(targetAccountId, { simplefinConnection: connection._id, simplefinAccountId }, ownerId);
+    } catch (err) {
+        // The unique index on accounts caught a second link request that got past the check above.
+        if (createdNew) await accountsDb.remove(targetAccountId, ownerId);
+        if (err && err.code === 11000) return res.status(409).json({ error: 'That bank account is already linked to another account. Unlink it there first.' });
+        throw err;
+    }
     if (!account) return res.status(404).json({ error: 'Account not found' });
 
     res.json({ id: account._id, name: account.name, simplefinAccountId: account.simplefinAccountId });

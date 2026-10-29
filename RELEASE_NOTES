@@ -1,3 +1,7 @@
+v1.5.23
+------
+Fixed: the Value column on a Home or Vehicle register showed the stored change between entries (100 then 98 read -2) instead of the value. Entries are still stored as signed changes, so account balance, net worth and reports are untouched (they already equal the latest value). public/js/register.js now shows the running value in that column, and the inline edit, the edit form, quick add and delete convert between the value and the stored change (assetSaveValue, assetCreateValue, deleteTransaction): the entry just newer than the one added, changed or deleted absorbs the difference, so every other entry keeps its value. The change is two requests, not one transaction. Changing an entry's date on the edit form does not re-order it. Nothing changes in the API or the data.
+
 v1.5.22
 ------
 Changed: the Dockerfile now pins the container's app user and group to uid/gid 999 (groupadd -r -g 999 app, useradd -r -u 999 -g app app). It was already 999 in the published images, but nothing guaranteed it; the backup-location docs tell people to give uid 999 write access to a NAS or USB folder, so it has to stay 999. The entrypoint re-chowns /app/.secrets, .data, uploads, logs and backups on every start, so existing volumes are fine. Needs a new image build.

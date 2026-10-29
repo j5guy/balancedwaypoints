@@ -213,7 +213,6 @@ async function getBackupSettings(req, res) {
     if (!user) return res.status(404).json({ error: 'Not found' });
     const backup = user.backup || {};
     res.json({
-        destination: backup.destination || null,
         frequency: backup.frequency || 'disabled',
         time: backup.time || '03:00',
         dayOfWeek: Number.isInteger(backup.dayOfWeek) ? backup.dayOfWeek : 0,
@@ -237,10 +236,7 @@ async function updateBackupSettings(req, res) {
 }
 
 async function checkBackupDestination(req, res) {
-    const explicit = req.body && typeof req.body.destination === 'string' ? req.body.destination.trim() : '';
-    const destination = explicit || await backupService.resolveDestination(userCtx(req));
-    const result = await backupService.checkDestination(destination);
-    res.json({ destination, ...result });
+    res.json(await backupService.checkDestination());
 }
 
 async function runBackupNow(req, res) {

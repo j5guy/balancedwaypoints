@@ -1,6 +1,6 @@
 // Shared behind Admin > Backups (site-wide) and My Account > Backups
 // (personal) — both pages render the identical set of element ids
-// (backup-destination, backup-frequency, etc.), just against a different
+// (backup-frequency, etc.), just against a different
 // API prefix and status-message elements. See public/js/adminBackups.js /
 // accountBackups.js for the two one-line callers.
 (function (root) {
@@ -41,8 +41,6 @@
 
         function applySettings(cfg) {
             document.getElementById('backup-default-destination').textContent = cfg.defaultDestination;
-            document.getElementById('backup-destination').value = cfg.destination || '';
-            document.getElementById('backup-destination').placeholder = cfg.defaultDestination;
             document.getElementById('backup-frequency').value = cfg.frequency;
             document.getElementById('backup-time').value = cfg.time;
             document.getElementById('backup-day-of-week').value = String(cfg.dayOfWeek);
@@ -52,7 +50,6 @@
 
         function readSettingsForm() {
             return {
-                destination: document.getElementById('backup-destination').value.trim(),
                 frequency: document.getElementById('backup-frequency').value,
                 time: document.getElementById('backup-time').value,
                 dayOfWeek: parseInt(document.getElementById('backup-day-of-week').value, 10),
@@ -79,15 +76,12 @@
             }
         }
         document.getElementById('save-backup-settings-btn').addEventListener('click', saveSettings);
-        const saveDestinationBtn = document.getElementById('save-destination-btn');
-        if (saveDestinationBtn) saveDestinationBtn.addEventListener('click', saveSettings);
 
         document.getElementById('check-destination-btn').addEventListener('click', async () => {
             const statusEl = document.getElementById('destination-check-status');
             statusEl.textContent = 'Checking…';
             try {
-                const destination = document.getElementById('backup-destination').value.trim();
-                const result = await window.BWApi.apiFetch(`${apiPrefix}/settings/backup/check`, { method: 'POST', body: { destination } });
+                const result = await window.BWApi.apiFetch(`${apiPrefix}/settings/backup/check`, { method: 'POST' });
                 statusEl.textContent = `${result.ok ? '✓' : '✗'} ${result.message} (${result.destination})`;
             } catch (err) {
                 statusEl.textContent = `✗ ${err.message || 'Check failed'}`;

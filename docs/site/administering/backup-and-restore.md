@@ -12,9 +12,20 @@ Balanced has two kinds of backup. **Site backups** (this page) cover the whole d
 
 Open **Admin > Backups**.
 
-### Destination
+### Backup location
 
-**Destination path** is a folder **inside the container**, and it must be the backups folder or a subfolder of it. Leave it blank to use the default (`/app/backups`, which the sample compose file maps to the `backups-data` volume or `BACKUP_HOST_DIR`). To back up to a NAS or another location, mount that location as `/app/backups` (point `BACKUP_HOST_DIR` at it) or as a folder under it, then enter that path (for example `/app/backups/nas`). A relative name such as `nas` is taken to be under `/app/backups`. Any path outside the backups folder, including one that uses `..` or a symbolic link to leave it, is refused. Click **Check location** to confirm it exists and is writable, and **Save** to keep it.
+Backups, site and personal, are always written to `/app/backups` inside the container. There is no destination setting in the app. The sample compose file maps that folder to the `backups-data` volume, or to the host path in `BACKUP_HOST_DIR`.
+
+To back up to a NAS or another disk, mount it there in `docker-compose.yml`, in the app service's `volumes:`:
+
+```yaml
+    volumes:
+      - /mnt/nas/balanced-backups:/app/backups
+```
+
+(or set `BACKUP_HOST_DIR=/mnt/nas/balanced-backups` and keep the line as `${BACKUP_HOST_DIR:-backups-data}:/app/backups`), then run `docker compose up -d`. The mounted folder must be writable by the container. Click **Check location** to confirm the folder exists and is writable.
+
+If you used an older version that let you type a destination, that setting is ignored now. Anything backed up since then is in `/app/backups`; move older files across if you want them together.
 
 ### Schedule
 

@@ -61,4 +61,4 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 
 ## Runtime directories (created at run time, not in git)
 
-`logs/` (Winston files), `backups/` (default backup destination), `.secrets/` (`session-secret`, `tls/cert.pem` and `key.pem`), `.data/` (`logExportSettings.json`), `public/uploads/` (unused).
+`logs/` (Winston files), `backups/` (where backups are written; the `/app/backups` mount), `.secrets/` (`session-secret`, `tls/cert.pem` and `key.pem`), `.data/` (`logExportSettings.json`), `public/uploads/` (unused).

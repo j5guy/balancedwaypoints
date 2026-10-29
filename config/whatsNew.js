@@ -11,6 +11,23 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.21',
+        highlights: [
+            'Visitors can no longer fake their address to get around sign-in and form limits',
+            'If Balanced is behind a proxy with a public address, set TRUST_PROXY=1 when updating'
+        ],
+        notes: [
+            {
+                title: 'TRUST_PROXY default changed',
+                text: 'Balanced used to believe any X-Forwarded-For header, so someone reaching it directly could send a different fake address with every request and get around the sign-in, sign-up, password-reset and Help form limits. By default it now believes the header only from a proxy on the same machine, your local network or the Docker network, so the usual setup keeps working untouched. If your proxy or CDN reaches Balanced from a public address, set TRUST_PROXY to the number of proxies (usually 1); otherwise everyone shares one address for the limits and the session cookie loses its Secure flag over HTTPS. TRUST_PROXY=true restores the old behavior. A warning in the log reminds you while it is unset.'
+            },
+            {
+                title: 'Help and comment limits',
+                text: 'The Help and Leave a comment forms now use the same rate limiter as the rest of the app (5 sends per 15 minutes per address) and no longer keep a list of addresses in memory that is never cleared.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.20',
         highlights: [
             'Adding and editing transactions stays fast in very large registers',

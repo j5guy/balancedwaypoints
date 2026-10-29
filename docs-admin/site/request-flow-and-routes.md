@@ -29,7 +29,7 @@ sidebar_position: 4
 | `requireApiKeyOrAuth` | Report API only: session **or** `Authorization: Bearer <key>`. |
 | `requireBusiness` / `requireApiBusiness` | Business mode must be both licensed and switched on for this user; else `403`. |
 | `resolveActingOwner` (in controllers) | Resolves `?account=` / `?for=` to the owner whose data is used, and checks share permission. |
-| Rate limiters | `loginLimiter` 10 per 15 min, `signupLimiter` 10 per hour, `forgotLimiter` 5 per hour, `resetLimiter` 10 per 15 min, demo 3 per 15 min, Help tickets 5 per 15 min (in memory, per address). Login and LDAP login also pass `loginThrottle` (growing delay per account name, see [Auth and sessions](auth-and-sessions.md#growing-delay-after-failed-sign-ins)). |
+| Rate limiters | `loginLimiter` 10 per 15 min, `signupLimiter` 10 per hour, `forgotLimiter` 5 per hour, `resetLimiter` 10 per 15 min, `supportFormLimiter` 5 per 15 min on `POST /help` and `POST /help/comment` (after CSRF; a honeypot hit isn't counted), demo 3 per 15 min, Help tickets 5 per 15 min (in memory, per address). Login and LDAP login also pass `loginThrottle` (growing delay per account name, see [Auth and sessions](auth-and-sessions.md#growing-delay-after-failed-sign-ins)). |
 
 ## Page routes
 

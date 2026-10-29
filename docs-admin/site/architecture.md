@@ -56,7 +56,7 @@ Everything in `server.js`, top to bottom:
 11. Routers (see [Request flow and routes](request-flow-and-routes.md)): `/license`, `/` pages, `/auth`, `/admin`, `/help`, `/demo` (demo mode only), `/api`.
 12. A 404 renderer and the central error handler (CSRF failures → 403 JSON or an error page, oversized uploads → 413, anything else logged and returned as a generic 500).
 
-`trust proxy` is `true`, or a number when `TRUST_PROXY` is a whole number.
+`trust proxy` comes from `utils/trustProxy.js`: `TRUST_PROXY` blank gives `loopback, linklocal, uniquelocal` (only a proxy on a private network is believed, and a warning is logged at start-up), a whole number is a hop count, `true` and `false` are literal, and any other string is passed to Express as an address or subnet list (an invalid one logs a warning and falls back to the default). It decides `req.ip` (all rate limits, the sign-in throttle log) and `req.secure` (`secure: 'auto'` on the session cookie).
 
 ## Layers
 

@@ -12,7 +12,7 @@ order: 133
 |---|---|---|
 | MongoDB `/data/db` | `MONGO_HOST_DIR` | **Your budget data.** Losing it loses everything. |
 | App `/app/.secrets` | `SECRETS_HOST_DIR` | The **session secret** (`session-secret`) every encrypted field is derived from, plus the TLS certificate and key if you enable HTTPS. |
-| App `/app/backups` | `BACKUP_HOST_DIR` | Backup files made by [Backup and restore](backup-and-restore.md). This is the only place backups are written; to back up to a NAS, mount it here. |
+| App `/app/backups` | `BACKUP_HOST_DIR` | Backup files made by [Backup and restore](backup-and-restore.md). This is the only place backups are written; to back up to a NAS or USB disk, mount it here ([Backup location](backup-and-restore.md#backup-location)). |
 | App `/app/logs` | `LOGS_HOST_DIR` | `combined.log` and `error.log`. |
 | App `/app/public/uploads` | `UPLOADS_HOST_DIR` | Reserved for uploads; unused by current features. |
 | App `/app/.data` | `DATA_HOST_DIR` | `logExportSettings.json`: the settings from **Admin > Settings** for HTTPS on/off, log export and metrics. |

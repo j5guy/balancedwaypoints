@@ -40,6 +40,9 @@ A self-hosted install needs a license key; a Lifetime license is a one-time purc
 ### Where is my data stored?
 In the MongoDB database on your own server, plus backup files you make. Sensitive free text is [encrypted](../administering/data-encryption.md).
 
+### Can backups go to a NAS or a USB drive?
+Yes. Balanced always writes backups to `/app/backups` inside the container, so mount your NAS share or drive there in `docker-compose.yml` and click **Check location**. There's no folder setting in the app. See [Backup location](../administering/backup-and-restore.md#backup-location).
+
 ### What does Balanced send over the internet?
 - **Licensing**: your key and an install id are checked with the licensing service when you activate and daily.
 - **Update check**: Balanced asks the ghcr.io registry for the newest image version.

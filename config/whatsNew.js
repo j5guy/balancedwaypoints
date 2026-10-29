@@ -11,6 +11,19 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.22',
+        highlights: [
+            'Clearer steps for keeping backups on a NAS or USB drive',
+            'If your backups used to go to a custom folder, check where they go now'
+        ],
+        notes: [
+            {
+                title: 'Backups on a NAS or USB drive',
+                text: 'Backups always go to /app/backups inside the container. To keep them on another disk, mount that disk at /app/backups itself (set BACKUP_HOST_DIR, or replace the backups line in docker-compose.yml), make sure it is mounted on the host before Balanced starts, and let the container user (uid 999) write to it. Then click Check location. The Administering and Troubleshooting pages now walk through each error Check location can show. If you used to type a Destination path before version 1.5.15, see Upgrading from a version before 1.5.15 in Backup and restore.'
+            }
+        ]
+    },
+    {
         version: 'v1.5.21',
         highlights: [
             'Visitors can no longer fake their address to get around sign-in and form limits',
@@ -106,7 +119,7 @@ module.exports = [
         notes: [
             {
                 title: 'One backup location',
-                text: 'Backups are always written to /app/backups inside the container, and the Destination path box is removed from Admin > Backups and My Account > Backups. To back up to a NAS or another disk, mount it at /app/backups in docker-compose.yml (set BACKUP_HOST_DIR). Check location still confirms the folder exists and is writable. If an earlier destination you typed was being rejected, backups had been going to /app/backups while showing as successful; they are there now, so move older files across if you want them together.'
+                text: 'Backups are always written to /app/backups inside the container, and the Destination path box is removed from Admin > Backups and My Account > Backups. To back up to a NAS or another disk, mount it at /app/backups in docker-compose.yml (set BACKUP_HOST_DIR). Check location still confirms the folder exists and is writable. If an earlier destination you typed was being rejected, backups had been going to /app/backups while showing as successful; they are there now, so move older files across if you want them together. If you had typed a destination, your backups may have been going to /app/backups instead of your folder: mount your folder at /app/backups, then use Check location (see Upgrading from a version before 1.5.15 in Backup and restore).'
             }
         ]
     },

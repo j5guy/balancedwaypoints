@@ -73,6 +73,8 @@ services:
     volumes:
       - ${UPLOADS_HOST_DIR:-uploads-data}:/app/public/uploads
       - ${LOGS_HOST_DIR:-logs-data}:/app/logs
+      # Backups are always written to /app/backups. For a NAS or USB disk,
+      # set BACKUP_HOST_DIR or replace the line, e.g. /mnt/budgetbackup:/app/backups
       - ${BACKUP_HOST_DIR:-backups-data}:/app/backups
       - ${SECRETS_HOST_DIR:-secrets-data}:/app/.secrets
       - ${DATA_HOST_DIR:-appdata-data}:/app/.data

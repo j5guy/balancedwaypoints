@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.22
+
+- Clearer steps for keeping backups on a NAS or USB drive: mount the disk at `/app/backups` itself, mount it on the host before Balanced starts, and let the container user (uid 999) write to it. The Check location error messages are explained in [Backup and restore](../administering/backup-and-restore.md#if-check-location-fails) and [Troubleshooting](troubleshooting.md#server-and-data). If you used to type a destination, see [Upgrading from a version before 1.5.15](../administering/backup-and-restore.md#upgrading-from-a-version-before-1515).
+
 ## v1.5.21
 
 - **For administrators: the `TRUST_PROXY` default changed.** Balanced used to believe any `X-Forwarded-For` header, so someone reaching it directly could fake a new address on every request and get around the sign-in, sign-up, password-reset and Help form limits. By default it now believes the header only from a proxy on the same machine, your local network or the Docker network, so the usual reverse-proxy setup keeps working untouched. **If your proxy or CDN reaches Balanced from a public address, set `TRUST_PROXY` to the number of proxies (usually `1`)**; otherwise every visitor shares one address for the limits and the session cookie loses its Secure flag over HTTPS. `TRUST_PROXY=true` restores the old behavior. See [Reverse proxy and HTTPS](../administering/reverse-proxy-and-https.md).
@@ -39,6 +43,7 @@ The same list is in the app: click **What's new** in the footer. Version numbers
 ## v1.5.15
 
 - Backups are always saved to `/app/backups`, and the **Destination path** box is gone from **Admin > Backups** and **My Account > Backups**. To back up to a NAS or another disk, mount it at `/app/backups` in `docker-compose.yml`. This fixes backups that reported success while saving to a different folder than the one typed in. See [Backup and restore](../administering/backup-and-restore.md#backup-location).
+- **Upgrade:** if you had typed a destination, your backups may have been going to `/app/backups` instead of your folder. Mount your folder at `/app/backups`, then use **Check location**. See [Upgrading from a version before 1.5.15](../administering/backup-and-restore.md#upgrading-from-a-version-before-1515).
 
 ## v1.5.13
 
@@ -78,7 +83,7 @@ The same list is in the app: click **What's new** in the footer. Version numbers
 
 ## v1.5.3
 
-- Backup destinations must now be the backups folder or a folder inside it, and **Keep this many backups** is limited to 100. If you saved a destination elsewhere, it is ignored and the default folder is used until you change it. See [Backup and restore](../administering/backup-and-restore.md#destination).
+- Backup destinations must now be the backups folder or a folder inside it, and **Keep this many backups** is limited to 100. If you saved a destination elsewhere, it is ignored and the default folder is used until you change it. See [Backup and restore](../administering/backup-and-restore.md#upgrading-from-a-version-before-1515).
 
 ## v1.5.0
 

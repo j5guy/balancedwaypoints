@@ -8,6 +8,11 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.20
+
+- **Large registers stay fast.** Adding or editing a transaction, posting a transfer, or an automatic schedule posting no longer reads the whole account each time to place the row in manual order. The first start after updating adds a database index, which can take a moment on a large register.
+- **A row you dragged stays where you put it** when you edit it without changing its date. Changing the date still moves it. See [Reorder by dragging](../register/filter-and-sort.md#reorder-by-dragging).
+
 ## v1.5.19
 
 - **Invoices can't be overpaid by payments recorded at the same moment.** Recording a payment twice at nearly the same time (a double click, two browser tabs) used to take an invoice past its total. The second one is now refused as more than the balance due. Voiding or editing an invoice at the instant a payment is recorded asks you to reload and try again, and one deposit can no longer be matched in full to two invoices at once. Invoices that are already overpaid are not changed; remove the extra payment. See [Payments](../business/payments.md).

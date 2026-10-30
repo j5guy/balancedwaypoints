@@ -42,7 +42,6 @@ sidebar_position: 4
 | `GET /account`, `/account/general`, `/notifications`, `/mail-server`, `/api-access`, `/appearance`, `/backups`, `/bank-sync` | `requireAuth` | `/account/*` pages. |
 | `GET /auth/login`, `/signup`, `/forgot-password`, `/reset-password` | none (redirect home if signed in) | |
 | `GET /admin`, `/admin/license`, `/users`, `/mail`, `/ldap`, `/backups`, `/settings`, `/updates` | `requireAdmin` | |
-| `GET /admin/license/addon-checkout` | `requireAdmin` | Redirects to the licensing service's checkout. |
 | `POST /admin/settings/tls`, `POST /admin/settings/tls/disable` | `requireAdmin` | Multipart and plain form posts with a hidden `_csrf` field, checked by `doubleCsrfProtection` (after multer for the upload); see [Auth and sessions](auth-and-sessions.md#csrf). |
 | `GET /license`, `GET /license/checkout` | none (exempt from the license gate) | |
 | `GET /help`, `POST /help` | none | POST forwards a ticket to the support service. |

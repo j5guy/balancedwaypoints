@@ -22,7 +22,7 @@
             businessBox.checked = !!account.businessMode;
             if (!account.businessAvailable) {
                 businessBox.disabled = true;
-                document.getElementById('business-mode-hint').textContent = 'Business mode is a paid add-on, and this license does not include it.';
+                document.getElementById('business-mode-hint').textContent = 'Business mode is unavailable while the license is not active.';
             }
 
             const tzSelect = document.getElementById('timezone');

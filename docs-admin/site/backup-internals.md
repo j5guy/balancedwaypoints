@@ -55,7 +55,9 @@ File names are locked to a pattern, and the folder is fixed: `DEFAULT_DIR` (`<ap
 `restoreFromBuffer` / `restoreFromFile` gunzip, parse and call `restoreDump`:
 
 - A site restore refuses a user-scope file; a user restore refuses a file for a different user (`meta.scope`/`meta.userId`).
-- For each collection **present in the dump and known to the app**, it **deletes** the existing documents (all of them for a site restore; only the user's for a user restore) and inserts the dumped ones in batches of 500 (`ordered: false`). Collections absent from the file are left alone. It is not transactional: an error part-way leaves a mix.
+- It first reads every collection **present in the dump and known to the app** (a file that can't be decoded is refused). A user restore then runs `checkUserFile` (`restoreValidation.js`): every document must have the restoring user as `owner` and a unique `_id` that isn't held by another owner, and every reference to an owner-scoped model (found from the schema, including inside splits) must not point at a record owned by someone else. A file that fails is refused with nothing deleted. Dangling references are allowed.
+- It then snapshots the existing documents (all of them for a site restore; only the user's for a user restore), and for each collection **deletes** them and inserts the dumped ones in batches of 500 (`ordered: false`). Collections absent from the file are left alone.
+- A standalone MongoDB has no transactions, so a failure (a duplicate key, the `syncKey` or SimpleFIN link index) is undone by hand in `rollBack`: each collection reached is emptied and given its snapshot back, and the error says whether that worked. It is not crash-safe: if the process dies mid-restore, a mix remains.
 - A site restore replaces `users`, `settings` and `licenses` too.
 - A `BackupRun` is recorded for the restore.
 - Nothing refreshes in-memory state afterward: backup cron tasks, cached timezone and link address aren't re-read until restart; owner keys reload within 60 seconds.

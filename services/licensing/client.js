@@ -44,10 +44,4 @@ function startCheckout(email) {
     return post('/api/checkout', { app: appName, email });
 }
 
-// Buying an add-on attaches it to the key this install already has — no new
-// key, nothing to re-enter.
-function startAddonCheckout(key, addon) {
-    return post('/api/checkout-addon', { app: appName, key, addon });
-}
-
-module.exports = { validateKey, startCheckout, startAddonCheckout };
+module.exports = { validateKey, startCheckout };

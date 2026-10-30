@@ -523,7 +523,7 @@ async function updatePreferences(req, res) {
     if (['budget', 'accounts', 'dashboard'].includes(homeDashboard)) user.preferences.homeDashboard = homeDashboard;
     if (businessMode !== undefined) {
         if (businessMode && !(await hasAddon(ADDON_BUSINESS))) {
-            return res.status(403).json({ error: 'Business mode is a paid add-on that this license does not include' });
+            return res.status(403).json({ error: 'Business mode needs an active license' });
         }
         user.preferences.businessMode = !!businessMode;
     }

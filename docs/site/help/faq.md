@@ -33,7 +33,7 @@ Each person has their own login, their own accounts and their own envelope budge
 It opens on a tablet or phone but is designed for a desktop browser.
 
 ### What does a license cost and what does it include?
-A self-hosted install needs a license key; a Lifetime license is a one-time purchase. Business mode is an add-on on top. See [License](../administering/license.md) and the live demo at `demo-launcher.allthewaypoints.com/balanced` to try it first.
+A self-hosted install needs a license key; a Lifetime license is a one-time purchase. Business mode is included, at no extra cost. See [License](../administering/license.md) and the live demo at `demo-launcher.allthewaypoints.com/balanced` to try it first.
 
 ## Data and privacy
 

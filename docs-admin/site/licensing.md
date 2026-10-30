@@ -1,6 +1,6 @@
 ---
 title: Licensing
-summary: "How the license gate, key validation, add-ons and offline tokens work."
+summary: "How the license gate, key validation, included modules and offline tokens work."
 space: administration
 path: balanced-licensing
 parent: balanced-waypoints-admin
@@ -40,7 +40,7 @@ One `License` document (`_id: 'singleton'`): `instanceId` (UUID created on first
 
 ## Talking to the licensing service
 
-`client.js#post` tries each URL of `LICENSE_SERVER_URL` (default `https://licensing.allthewaypoints.com`, comma-separated failover list of the **same** service) with a 10-second timeout. Endpoints: `POST /api/validate {app, key, instanceId}`, `POST /api/checkout {app, email}` (buy a license) and `POST /api/checkout-addon {app, key, addon}`. There is no shared secret: the service rate-limits instead.
+`client.js#post` tries each URL of `LICENSE_SERVER_URL` (default `https://licensing.allthewaypoints.com`, comma-separated failover list of the **same** service) with a 10-second timeout. Endpoints: `POST /api/validate {app, key, instanceId}`, and `POST /api/checkout {app, email}` (buy a license). There is no shared secret: the service rate-limits instead.
 
 ## Activation and re-validation
 
@@ -48,9 +48,9 @@ One `License` document (`_id: 'singleton'`): `instanceId` (UUID created on first
 - `gate.revalidate()` runs at start-up and daily at 01:30: offline keys and empty keys are skipped; a response with a `key` updates the cache; a response without one marks the stored key `revoked`; a network failure only sets `lastValidationReachable = false` (the install keeps working).
 - `POST /api/license/refresh` (admin) calls `revalidate()` and reports `502` if the service was unreachable.
 
-## Add-ons
+## Included modules
 
-`hasAddon(name)` is true when the license is active and either `type === 'admin'` or the add-on is in `addons[]`. The only add-on today is `business` ([Business mode](business-mode.md)). `Admin > License` offers **Buy the Business add-on** (`GET /admin/license/addon-checkout?addon=business` → service checkout → redirect), hidden for offline and admin keys.
+`hasAddon(name)` is true when the license is active and the name is in the `INCLUDED` set in `addons.js` (today only `business`, see [Business mode](business-mode.md)), or `type === 'admin'`, or the name is in `addons[]`. Business mode used to be a paid add-on, so `addons[]` is still stored and read, but nothing has to be bought or granted for it. There is no add-on checkout: the `GET /admin/license/addon-checkout` route and `client.startAddonCheckout` were removed in v1.5.24.
 
 ## Offline licenses
 

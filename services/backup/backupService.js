@@ -24,6 +24,7 @@ const settingsDb = require('../database/settings');
 const usersDb = require('../database/users');
 const backupRunsDb = require('../database/backupRuns');
 const logger = require('../../utils/logger');
+const { checkUserFile } = require('./restoreValidation');
 
 const gzip = promisify(zlib.gzip);
 const gunzip = promisify(zlib.gunzip);
@@ -73,14 +74,23 @@ function ejson() {
     return bson.EJSON;
 }
 
-function registeredCollections() {
+function registeredModels() {
     const map = new Map();
     for (const modelName of mongoose.modelNames()) {
         if (EXCLUDED_MODELS.has(modelName)) continue;
         const model = mongoose.model(modelName);
-        map.set(model.collection.name, model.collection);
+        map.set(model.collection.name, model);
     }
     return map;
+}
+
+function registeredCollections() {
+    return new Map([...registeredModels()].map(([name, model]) => [name, model.collection]));
+}
+
+// Same as ownerScopedCollections but keeps the model, whose schema says which fields are references.
+function ownerScopedModels() {
+    return new Map([...registeredModels()].filter(([, model]) => model.schema.path('owner')));
 }
 
 // Just the collections that can be attributed to one person (everything
@@ -255,7 +265,10 @@ async function deleteBackupFile(ctx, name) {
 // hand-edited backup file can't be used to write into arbitrary
 // collections. For a user-scope restore, only that user's own documents
 // within each collection are wiped/replaced — everyone else's rows in the
-// same shared collection are untouched.
+// same shared collection are untouched — and the file is checked first
+// (restoreValidation.js): every document must be owned by that user, and
+// nothing may point at another owner's records. A failure after the deletes
+// start puts the earlier documents back (rollBack below).
 async function restoreDump(ctx, dump, { trigger, triggeredBy = null, destination = null }) {
     const startedAt = new Date();
     const recordFields = { action: 'restore', scope: ctx.scope, user: ctx.scope === 'user' ? ctx.userId : null, trigger, triggeredBy, destination };
@@ -279,31 +292,75 @@ async function restoreDump(ctx, dump, { trigger, triggeredBy = null, destination
     }
 
     const EJSON = ejson();
-    const targetCollections = ctx.scope === 'user' ? ownerScopedCollections() : registeredCollections();
+    const targetModels = ctx.scope === 'user' ? ownerScopedModels() : registeredModels();
     const ownerFilter = ctx.scope === 'user' ? { owner: new mongoose.Types.ObjectId(ctx.userId) } : {};
 
+    // Everything is read and checked before the first delete, so a bad file
+    // changes nothing.
+    const prepared = [];
     try {
-        let restoredCollections = 0;
         for (const [collectionName, rawDocs] of Object.entries(dump.collections)) {
-            const collection = targetCollections.get(collectionName);
-            if (!collection || !Array.isArray(rawDocs)) continue;
-
-            const docs = EJSON.deserialize(rawDocs);
-            await collection.deleteMany(ownerFilter);
-            // Batched so one giant insertMany can't blow past MongoDB's
-            // 16MB-per-command BSON limit on a large register.
-            for (let i = 0; i < docs.length; i += 500) {
-                const batch = docs.slice(i, i + 500);
-                if (batch.length > 0) await collection.insertMany(batch, { ordered: false });
-            }
-            restoredCollections++;
+            const model = targetModels.get(collectionName);
+            if (!model || !Array.isArray(rawDocs)) continue;
+            prepared.push({ name: collectionName, model, collection: model.collection, docs: EJSON.deserialize(rawDocs) });
         }
-
-        const run = await backupRunsDb.create({ ...recordFields, status: 'success', startedAt, finishedAt: new Date() });
-        return { status: 'success', restoredCollections, run };
     } catch (err) {
-        return fail(err.message);
+        return fail('The backup file is damaged and could not be read');
     }
+
+    if (ctx.scope === 'user') {
+        const problem = await checkUserFile(ctx.userId, prepared);
+        if (problem) {
+            logger.warn(`Personal restore refused for user ${ctx.userId}: ${problem}`);
+            return fail(`${problem}. Nothing was restored.`);
+        }
+    }
+
+    // What is there now, so a restore that fails half-way can be put back.
+    const before = new Map();
+    const touched = [];
+    try {
+        for (const p of prepared) before.set(p.name, await p.collection.find(ownerFilter).toArray());
+
+        for (const p of prepared) {
+            touched.push(p);
+            await p.collection.deleteMany(ownerFilter);
+            await insertInBatches(p.collection, p.docs);
+        }
+    } catch (err) {
+        const message = await rollBack(touched, before, ownerFilter, err);
+        return fail(message);
+    }
+
+    const run = await backupRunsDb.create({ ...recordFields, status: 'success', startedAt, finishedAt: new Date() });
+    return { status: 'success', restoredCollections: prepared.length, run };
+}
+
+// Batched so one giant insertMany can't blow past MongoDB's 16MB-per-command
+// BSON limit on a large register.
+async function insertInBatches(collection, docs) {
+    for (let i = 0; i < docs.length; i += 500) {
+        const batch = docs.slice(i, i + 500);
+        if (batch.length > 0) await collection.insertMany(batch, { ordered: false });
+    }
+}
+
+// A standalone MongoDB (the default compose file) has no transactions, so a
+// failed restore is undone by hand: each collection it reached is emptied of
+// what the restore wrote and given back its earlier documents.
+async function rollBack(touched, before, ownerFilter, cause) {
+    const failures = [];
+    for (const p of [...touched].reverse()) {
+        try {
+            await p.collection.deleteMany(ownerFilter);
+            await insertInBatches(p.collection, before.get(p.name) || []);
+        } catch (err) {
+            failures.push(`${p.name}: ${err.message}`);
+        }
+    }
+    if (failures.length === 0) return `${cause.message}. Nothing was changed: your data is as it was before the restore.`;
+    logger.error(`Restore failed (${cause.message}) and could not be fully undone: ${failures.join('; ')}`);
+    return `${cause.message}. The restore could not be fully undone (${failures.join('; ')}). Restore a backup made before this one.`;
 }
 
 async function restoreFromBuffer(ctx, gzippedBuffer, opts) {

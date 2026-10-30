@@ -134,7 +134,7 @@ Running the server yourself? Go straight to [Install with Docker](administering/
 - [Appearance](account/appearance.md)
 - [Back up and restore your data](account/backups.md)
 
-### Business mode (paid add-on)
+### Business mode (included, off until you turn it on)
 - [Business mode](business/index.md)
 - [Entities, accounts and tax lines](business/setup.md)
 - [Projects](business/projects.md)

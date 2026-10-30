@@ -1,6 +1,6 @@
 ---
 title: Business mode
-summary: "How the paid add-on is built: gating, models, reports, invoices, Stripe sync, and what is unfinished."
+summary: "How the included module is built: gating, models, reports, invoices, Stripe sync, and what is unfinished."
 space: administration
 path: balanced-business-mode
 parent: balanced-waypoints-admin
@@ -12,7 +12,7 @@ sidebar_position: 23
 
 # Business mode
 
-Business mode is a paid add-on for keeping the books of a company or rental property next to the personal budget. User docs: [Business mode](/balanced-waypoints/business/index).
+Business mode is a module included in every license (off by default) for keeping the books of a company or rental property next to the personal budget. User docs: [Business mode](/balanced-waypoints/business/index).
 
 :::warning Status
 Added in v0.27.0 and still growing. The release notes list what is not built: creating a register deposit from an invoice payment, recurring invoices, sales tax, vendor bills, receipt attachments, depreciation and security-deposit tracking, and splitting one transaction across entities. Treat the rest with the usual care: it has had little real-world use.
@@ -20,12 +20,12 @@ Added in v0.27.0 and still growing. The release notes list what is not built: cr
 
 ## Two switches
 
-1. **Entitlement**: `services/licensing/addons.js#hasAddon('business')`: the license is active and is an `admin` type or lists `business` in `addons`.
-2. **Personal switch**: `User.preferences.businessMode`, copied into the session at login and when preferences change, edited on My Account > General. Turning it on is refused (`403`) without the entitlement.
+1. **Entitlement**: `services/licensing/addons.js#hasAddon('business')`: the license is active (`business` is in the `INCLUDED` set in `addons.js`, so no add-on has to be on the key).
+2. **Personal switch**: `User.preferences.businessMode`, copied into the session at login and when preferences change, edited on My Account > General. It defaults to `false`. Turning it on is refused (`403`) when the license isn't active.
 
 `middleware/business.js#attachBusiness` runs on every request after the session and sets `req.businessAvailable`, `req.businessEnabled` and the matching `res.locals`. `requireBusiness` (pages) and `requireApiBusiness` (API) need both. Views show the Business nav item from `businessEnabled`; `head.ejs` adds the `bw-business` meta tag that tells the scripts to show Project controls.
 
-Without the add-on nothing else changes, and existing data created in business mode stays in place.
+With the switch off nothing else changes, and existing data created in business mode stays in place.
 
 ## Data
 
@@ -53,7 +53,7 @@ Without the add-on nothing else changes, and existing data created in business m
 
 ## Stripe (`services/stripe/`)
 
-`stripeClient.js` calls `api.stripe.com/v1` directly (`balance`, `balance_transactions` with `data.source` expanded; up to 100 pages of 100 per sync). `mapping.js` maps reporting categories to entries: `charge` → income, `refund`, `dispute`/`dispute_reversal`, `fee` and `payout` (plus the fee on a charge becomes its own `:fee` entry). Only USD. `syncService.importEntries` creates cleared transactions with `importedId = stripe:<id>[...]`, applying rules and the connection's default categories; `reconcilePayouts` converts each `:payout` leg and a matching bank deposit (same amount, from a day before to a week after, not already a transfer or split) into a linked transfer pair, or creates the deposit when `bankDepositsImported` is false. First sync goes back 90 days, later syncs overlap by 7 days using `lastCreated`. The scheduler (`30 */4 * * *`) skips everything when the add-on isn't active.
+`stripeClient.js` calls `api.stripe.com/v1` directly (`balance`, `balance_transactions` with `data.source` expanded; up to 100 pages of 100 per sync). `mapping.js` maps reporting categories to entries: `charge` → income, `refund`, `dispute`/`dispute_reversal`, `fee` and `payout` (plus the fee on a charge becomes its own `:fee` entry). Only USD. `syncService.importEntries` creates cleared transactions with `importedId = stripe:<id>[...]`, applying rules and the connection's default categories; `reconcilePayouts` converts each `:payout` leg and a matching bank deposit (same amount, from a day before to a week after, not already a transfer or split) into a linked transfer pair, or creates the deposit when `bankDepositsImported` is false. First sync goes back 90 days, later syncs overlap by 7 days using `lastCreated`. The scheduler (`30 */4 * * *`) skips everything when the license isn't active.
 
 ## Gaps
 

@@ -11,6 +11,20 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.5.25',
+        highlights: [
+            'Restoring a personal backup now checks that every record in the file is yours',
+            'A restore that fails part-way puts your data back as it was'
+        ]
+    },
+    {
+        version: 'v1.5.24',
+        highlights: [
+            'Business mode is now included with every license, at no extra cost',
+            'It is still off until you turn it on under My Account > General'
+        ]
+    },
+    {
         version: 'v1.5.23',
         highlights: [
             'Home and Vehicle registers now show the value on each row, not the change from the one before'

@@ -1,6 +1,6 @@
 {
   "name": "balancedwaypoints",
-  "version": "1.5.23",
+  "version": "1.5.25",
   "engines": {
     "node": ">=24"
   },

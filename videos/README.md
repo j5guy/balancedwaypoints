@@ -81,7 +81,7 @@ moved; then change the status to **done**.
 - Bank sync with SimpleFIN (needs a SimpleFIN token)
 - Weekly summary email and "Send test weekly summary" (needs a mail server)
 - Categories clean-up tool
-- Business mode (projects, customers, invoices): a paid add-on
+- Business mode (projects, customers, invoices): included with every license, off until turned on
 - Admin: LDAP, Mail server, Backups, Updates, License
 - Signing up, and the hosted sign-in page (separate instance)
 

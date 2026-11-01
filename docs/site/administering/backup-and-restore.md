@@ -87,7 +87,7 @@ Choose **Frequency** (**Off — manual only**, **Daily**, **Weekly**), **Time of
 ### Restore
 
 - **Restore** on a listed file, or **Restore from an uploaded file** then **Restore from upload** (uploads up to 250 MB).
-- A restore **replaces** every collection in the file with its contents: "This replaces all current data with the contents of the backup." It can't be undone, so take a fresh backup first. Everyone should expect to log in again afterward.
+- A restore **replaces** every collection in the file with its contents: "This replaces all current data with the contents of the backup." It can't be undone, so take a fresh backup first. If a restore fails part-way, Balanced puts the earlier data back and the message says so; if that also fails, it says which collections are affected, and you should restore an earlier backup. Everyone should expect to log in again afterward.
 
 ## What is in a backup
 

@@ -1,6 +1,6 @@
 ---
 title: License
-summary: Activate and refresh your license key, buy the Business add-on and understand how checks work.
+summary: Activate and refresh your license key and understand how checks work.
 order: 135
 ---
 
@@ -23,16 +23,14 @@ No key yet? **Don't have a key yet? Buy a Lifetime license** opens checkout; **T
 | Item | Meaning |
 |---|---|
 | **State** | active, expired, revoked or unknown |
-| **Type** | `lifetime`, or `admin` (includes every add-on) |
+| **Type** | `lifetime`, or `admin` |
 | **Key**, **Email on file**, **Expires** | From the licensing service |
-| **Add-ons** | **Business mode:** whether the Business add-on is covered |
 | **Last check-in** | When the key was last checked; shows "licensing service unreachable on last attempt — showing last known status" if the last check failed |
 | **Instance ID** | A random id for this install, created on first use and kept in the database |
 
 Buttons:
 
-- **Refresh license**: re-checks with the licensing service immediately, so a newly bought or granted add-on shows up without waiting for the daily check.
-- **Buy the Business add-on**: purchases the add-on onto the key you already have (there is no second key). Not offered for offline keys or admin licenses.
+- **Refresh license**: re-checks with the licensing service immediately, so a renewed or changed license is picked up without waiting for the daily check.
 - **Change key**: enter another key under **License key** and click **Activate**. "Activating a new key replaces the one currently on record for this install."
 
 ## How checks work
@@ -46,8 +44,8 @@ Your server needs outbound HTTPS to the licensing service for activation and ref
 
 ## Offline licenses
 
-An offline license is a signed token starting `AWPOFFLINE.` that is verified on the server itself, with no licensing service. To use one, set `LICENSE_OFFLINE_PUBLIC_KEY_JWK` to the public key (JWK, single-line JSON) you were given, restart, and activate the token like a normal key. Offline licenses may carry an expiry date and add-ons and aren't re-checked online. Ask support for one.
+An offline license is a signed token starting `AWPOFFLINE.` that is verified on the server itself, with no licensing service. To use one, set `LICENSE_OFFLINE_PUBLIC_KEY_JWK` to the public key (JWK, single-line JSON) you were given, restart, and activate the token like a normal key. Offline licenses may carry an expiry date and aren't re-checked online. Ask support for one.
 
-## Business mode add-on
+## Business mode
 
-Business mode needs the `business` add-on on the license. See [Business mode](../business/index.md).
+Business mode is included with every active license. There is nothing extra to buy or activate; each person turns it on under My Account > General. See [Business mode](../business/index.md).

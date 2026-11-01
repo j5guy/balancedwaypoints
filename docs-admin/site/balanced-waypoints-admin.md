@@ -15,7 +15,7 @@ Balanced Waypoints is a self-hosted envelope budgeting app: a single Node.js (Ex
 This space explains **how it works**. The end-user and how-to documentation (every screen and setting, step by step, including installing and running a server) lives in the public space: [Balanced Waypoints documentation](/balanced-waypoints/overview).
 
 :::note Business mode
-Business mode (entities, projects, customers, invoices, Stripe sync and business reports) is a paid add-on that is still being built out. It is documented here ([Business mode](business-mode.md)) as the code stands, with its unfinished parts flagged.
+Business mode (entities, projects, customers, invoices, Stripe sync and business reports) is a module included in every license (off until a user turns it on) that is still being built out. It is documented here ([Business mode](business-mode.md)) as the code stands, with its unfinished parts flagged.
 :::
 
 ## Start here
@@ -42,7 +42,7 @@ Business mode (entities, projects, customers, invoices, Stripe sync and business
 | License checks and offline tokens | [Licensing](licensing.md) |
 | How backups are made and restored | [Backup internals](backup-internals.md) |
 | CSV/OFX import, bank sync and personal export | [CSV import and export](csv-import-export.md) |
-| The paid add-on | [Business mode](business-mode.md) |
+| The Business module | [Business mode](business-mode.md) |
 | Logging and Prometheus metrics | [Observability](observability.md) |
 
 ## Build, ship and extend

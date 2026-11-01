@@ -20,7 +20,7 @@ Background jobs (automatic schedule posting, scheduled backups, the weekly email
 
 ## Business mode
 
-**Business mode** "adds a Business section: projects, tax lines, and profit & loss reporting." It is a paid add-on. If your license doesn't include it, the box is greyed out with the note "Business mode is a paid add-on, and this license does not include it." Otherwise tick it and **Save**; a **Business** item appears in the menu. See [Business mode](../business/index.md).
+**Business mode** "adds a Business section: projects, tax lines, and profit & loss reporting." It is included with every license and off until you turn it on. If the license isn't active, the box is greyed out with the note "Business mode is unavailable while the license is not active." Otherwise tick it and **Save**; a **Business** item appears in the menu. See [Business mode](../business/index.md).
 
 ## Sign out everywhere
 

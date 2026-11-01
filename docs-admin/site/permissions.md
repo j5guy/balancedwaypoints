@@ -1,6 +1,6 @@
 ---
 title: Permissions
-summary: "Who can do what: roles, ownership, account shares, the acting-owner rules and the add-on gate."
+summary: "Who can do what: roles, ownership, account shares, the acting-owner rules and the Business mode gate."
 space: administration
 path: balanced-permissions
 parent: balanced-waypoints-admin
@@ -24,7 +24,7 @@ Data belongs to a **user** (`owner`). Administrators manage the server, not othe
 | Admin pages and `/api/admin/*` | `isAdmin` users | `requireAdmin` / `requireApiAdmin` |
 | Activate a license key | Anyone while no license is active; admins only afterwards | `licenseController.activate` (route has no guard) |
 | Refresh the license, change settings, manage users, site backups | Admins | `requireApiAdmin` |
-| Business pages and APIs | Users with the add-on **and** the personal switch | `attachBusiness` → `requireBusiness` / `requireApiBusiness` |
+| Business pages and APIs | Users with an active license **and** the personal switch | `attachBusiness` → `requireBusiness` / `requireApiBusiness` |
 | Report APIs with an API key | Holder of the key | `requireApiKeyOrAuth` (reports only) |
 
 An admin can: toggle other admins (not themselves), edit an email/display name, set or reset someone's password, sign someone out of every session, delete a user (and all their data) and run site-wide backups and restores. A **site backup contains every user's data** (encrypted fields stay encrypted), so a site admin with the session secret can read everything. See [Security notes](security.md).
@@ -66,4 +66,4 @@ Transactions, schedules and similar writes made through a share are stored with 
 
 ## Per-user switches
 
-`preferences.businessMode` (and the license add-on) turn Business mode on for one user. `preferences.homeDashboard` and the rest are cosmetic.
+`preferences.businessMode` (with an active license) turns Business mode on for one user. `preferences.homeDashboard` and the rest are cosmetic.

@@ -8,6 +8,15 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.5.25
+
+- Restoring a personal backup now checks the whole file first: every record must be yours and must not link to anyone else's accounts or bank connections, or nothing is restored. See [Back up and restore your data](../account/backups.md).
+- If a restore fails part-way, your existing data is put back as it was instead of being left half-replaced. This applies to site restores too ([Backup and restore](../administering/backup-and-restore.md#restore)).
+
+## v1.5.24
+
+- **Business mode is now included with every license.** It used to be a paid add-on. There is nothing to buy: it is still off until each person turns it on under **My Account > General**, and existing data is untouched. The **Buy the Business add-on** button and the **Add-ons** line are gone from **Admin > License**. See [Business mode](../business/index.md) and [License](../administering/license.md).
+
 ## v1.5.23
 
 - Home and vehicle registers now show the value on each row. A value of 100 followed by 98 used to read 100, then -2; it now reads 100, then 98. The estimated value and net worth use the latest entry, as before. See [Home and vehicle accounts](../accounts/home-and-vehicle.md#record-a-new-value).

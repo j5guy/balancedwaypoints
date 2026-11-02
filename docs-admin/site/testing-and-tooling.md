@@ -18,6 +18,7 @@ sidebar_position: 20
 
 What the tests cover:
 
+- **LDAP sign-in** (`ldapDirectory.test.js`, fake client): filter escaping, a missing username or password refused before any connection, the bind-search-bind order, no match / two matches, wrong password / locked / vanished entry as refusals, certificate and network errors thrown with their `code`, a failing service account, **Test connection** outcomes, and `tlsOptions` only for `ldaps://`. `scripts/ldapWireTest.js` runs it against a tiny in-memory LDAP server over a real socket (`npm install --no-save ldapjs@3.0.7` first; not part of `npm test`), and `scripts/ldapSmokeTest.js` tries the `LDAP_*` settings against a real directory.
 - **Sign-in and admin guards** (`auth.test.js`): a signed-out visitor is sent to sign in (pages) or gets 401 (API); only `isAdmin` users pass the admin guards; a report API key opens only what it should, and malformed headers are refused.
 - **Account sharing** (`sharing.test.js`): the owner, a read-only share, a read-write share and a stranger, for one account and for managing another owner's data; strangers get 404 and read-only users cannot write.
 - **License gate and Business add-on** (`license.test.js`): pages redirect to `/license` and the API answers 402 without an active license, the activation paths stay open, Business mode comes with every active license (and not with a revoked one), other add-on names still need to be on the key, and Business mode needs both an active license and the person's own switch.

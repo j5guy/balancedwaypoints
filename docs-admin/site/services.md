@@ -14,6 +14,10 @@ sidebar_position: 8
 
 Controllers stay thin; the domain logic is in `services/`. Everything that reads or writes MongoDB goes through `services/database/*`.
 
+## `services/ldapDirectory.js` (LDAP)
+
+`authenticate({ username, password }, config)` (search for the person, then bind as them) and `testConnection(config)`, on `ldapts`. It requires nothing from the app, so the same file is used by the other Waypoints apps; `config/ldapAuth.js` calls it. See [Auth and sessions](auth-and-sessions.md#ldap).
+
 ## `services/database/` (data access)
 
 One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`, `categories`, `categoryBudgets`, `categoryGroups`, `customers`, `entities`, `invoices`, `license`, `passwordResets`, `payees`, `projects`, `rules`, `schedules`, `settings`, `simplefinConnections`, `stripeConnections`, `tags`, `transactions`, `users`, plus:

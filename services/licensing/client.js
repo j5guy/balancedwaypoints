@@ -23,9 +23,17 @@ async function post(path, body) {
                 body: JSON.stringify(body),
                 signal: AbortSignal.timeout(10_000)
             });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok && res.status !== 404 && res.status !== 403) {
-                throw new Error(data.error || `Licensing service returned ${res.status}`);
+            // A 403/404 only counts as the licensing app's own answer when it is JSON with valid: false
+            // (isDefinitiveDenial, below). A Cloudflare/proxy page or any other unexpected answer
+            // throws, so it falls through to the next server and finally to "unreachable".
+            const contentType = res.headers && res.headers.get ? res.headers.get('content-type') : '';
+            const data = await res.json().catch(() => null);
+            if (isDefinitiveDenial(res.status, contentType, data)) return data;
+            if (!res.ok) {
+                throw new Error((data && typeof data === 'object' && data.error) || `Licensing service returned ${res.status}`);
+            }
+            if (!data || typeof data !== 'object' || Array.isArray(data)) {
+                throw new Error('Licensing service sent a response this server could not read');
             }
             return data;
         } catch (err) {
@@ -44,4 +52,16 @@ function startCheckout(email) {
     return post('/api/checkout', { app: appName, email });
 }
 
-module.exports = { validateKey, startCheckout };
+// A 403/404 is a definitive answer ("this key isn't valid") only when it is the licensing
+// app's own: /api/validate answers 404 for an unknown key and 403 for a key that belongs to
+// another app, always as JSON with valid: false. The public hostname is behind Cloudflare,
+// which answers 403 with an HTML page for WAF blocks, bot checks and challenges, and a
+// misrouted mirror or proxy answers 404; treating those as "revoked" would lock every
+// install out at once.
+function isDefinitiveDenial(status, contentType, data) {
+    return (status === 403 || status === 404)
+        && /^application\/json\b/i.test(String(contentType || ''))
+        && !!data && typeof data === 'object' && data.valid === false;
+}
+
+module.exports = { validateKey, startCheckout, isDefinitiveDenial };

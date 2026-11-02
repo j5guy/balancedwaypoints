@@ -3,8 +3,51 @@
 
 .admin-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
     gap: 16px;
+}
+
+// Admin hub (views/admin/index.ejs): a row of links to jump to a section, then tiles grouped under a heading per section.
+.page-header-center {
+    justify-content: center;
+}
+
+.admin-jump {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 8px;
+
+    a {
+        padding: 6px 14px;
+        border: 1px solid $border;
+        border-radius: $radius-full;
+        color: $text-muted;
+        font-size: 0.88rem;
+        text-decoration: none;
+
+        &:hover {
+            border-color: $accent;
+            color: $text-primary;
+        }
+    }
+}
+
+.admin-section {
+    margin-top: 32px;
+    scroll-margin-top: 16px;
+
+    h2 {
+        margin: 0 0 4px;
+        font-size: 1.2rem;
+    }
+}
+
+.admin-section-intro {
+    margin: 0 0 14px;
+    color: $text-muted;
+    font-size: 0.9rem;
 }
 
 // Plain colored text (no pill background) for the Status row on the Updates

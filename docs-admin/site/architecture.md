@@ -20,7 +20,7 @@ sidebar_position: 3
 | Web framework | Express 5, server-side rendering with EJS |
 | Database | MongoDB (bundled `mongo:7` in the sample compose file) through Mongoose 9 |
 | Sessions | `express-session` with the **default in-memory store** (12-hour rolling cookie) |
-| Auth | Local email + password (bcrypt, 12 rounds), optional LDAP (`ldapjs`), per-user API keys for report endpoints |
+| Auth | Local email + password (bcrypt, 12 rounds), optional LDAP (`ldapts`), per-user API keys for report endpoints |
 | CSRF | `csrf-csrf` double-submit cookie, enforced on the `/api` router and on the TLS, Help and demo-start form posts |
 | Security headers | Helmet with a nonce-based Content Security Policy |
 | Scheduling | `node-cron` inside the web process |

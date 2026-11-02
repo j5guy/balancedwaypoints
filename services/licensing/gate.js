@@ -36,7 +36,9 @@ async function revalidate() {
         const result = await client.validateKey(cached.key, instanceId);
         if (result && result.key) {
             await licenseDb.saveValidatedLicense(result);
-        } else {
+        } else if (result && result.valid === false) {
+            // Only the licensing app's own explicit "not valid" answer revokes (client.js returns a
+            // 403/404 only when it is JSON with valid: false).
             // Licensing service responded but doesn't recognize this key for
             // this app (404/403) — an explicit answer, not a network
             // failure, so it's safe to mark it no longer active.
@@ -44,6 +46,10 @@ async function revalidate() {
                 key: cached.key, type: cached.type, status: 'revoked',
                 email: cached.email, expiresAt: cached.expiresAt, addons: []
             });
+        } else {
+            // No key and no explicit valid: false is not an answer to trust: keep the last known
+            // state, same as an unreachable service.
+            throw new Error('the licensing service sent an unexpected response');
         }
     } catch (err) {
         logger.error('License validation unreachable: ' + err.message + (err.cause ? ` (${err.cause})` : ''));

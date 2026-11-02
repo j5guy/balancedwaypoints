@@ -6,7 +6,7 @@ order: 140
 
 # Admin settings
 
-Open **Admin > Settings**. It has sections for TLS, the email link address, the default timezone, [log export and metrics](logging-and-metrics.md).
+Open **Admin > Settings**. It is grouped into **General** (the email link address and the default timezone), **HTTPS** (TLS) and **Logging & metrics** ([log export and metrics](logging-and-metrics.md)); the links at the top jump between them.
 
 ## TLS / HTTPS
 

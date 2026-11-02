@@ -1,6 +1,6 @@
 {
   "name": "balancedwaypoints",
-  "version": "1.5.25",
+  "version": "1.6.1",
   "engines": {
     "node": ">=24"
   },
@@ -18,7 +18,7 @@
     "express-rate-limit": "^7.1.0",
     "express-session": "^1.19.0",
     "helmet": "^8.0.0",
-    "ldapjs": "^3.0.7",
+    "ldapts": "^9.2.0",
     "method-override": "^3.0.0",
     "mongoose": "^9.2.1",
     "morgan": "^1.10.1",

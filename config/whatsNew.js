@@ -11,6 +11,20 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.6.1',
+        highlights: [
+            'The Admin page is now grouped into sections, with quick links to jump between them',
+            'Admin > Settings is grouped too: General, HTTPS, and Logging & metrics'
+        ]
+    },
+    {
+        version: 'v1.5.26',
+        highlights: [
+            'A firewall or web-protection page in front of the license service can no longer deactivate your license',
+            'Only an explicit "not valid" answer from the licensing service itself revokes a key'
+        ]
+    },
+    {
         version: 'v1.5.25',
         highlights: [
             'Restoring a personal backup now checks that every record in the file is yours',

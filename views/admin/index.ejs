@@ -1,38 +1,52 @@
 <%- include('../components/head', { title: title }) %>
 <%- include('../components/nav') %>
+<%
+    // Every admin link is a tile tagged with the section it belongs to, then laid out section by section (alphabetical inside a
+    // section, so it stays tidy as pages are added). A section with no tiles is left out.
+    var sections = [
+        { key: 'people', title: 'People & sign-in', text: 'Who can use this install, how they sign in, and the mail it sends them.' },
+        { key: 'data', title: 'Data & backups', text: 'Copies of the whole server, on demand or on a schedule.' },
+        { key: 'install', title: 'Install & maintenance', text: 'Address, HTTPS, logging and metrics, updates and the license.' }
+    ];
+    var tiles = [
+        { group: 'people', href: '/admin/users', title: 'Users', text: 'Manage household accounts and admin access.' },
+        { group: 'people', href: '/admin/ldap', title: 'LDAP', text: 'Let people log in against an external directory alongside local accounts.' },
+        { group: 'people', href: '/admin/mail', title: 'Mail Server', text: 'The site\'s own outgoing mail, used for password-reset emails.' },
+
+        { group: 'data', href: '/admin/backups', title: 'Backups', text: 'Run manual backups, schedule automatic ones, and restore from a backup file.' },
+
+        { group: 'install', href: '/admin/settings', title: 'Settings', text: 'Email link address, default timezone, optional self-terminated TLS, log export and Prometheus metrics.' },
+        { group: 'install', href: '/admin/updates', title: 'Updates', text: 'See the running version and check for a newer release.' },
+        { group: 'install', href: '/admin/license', title: 'License', text: 'View this install\'s license status or activate a new key.' }
+    ];
+    tiles.sort(function (a, b) { return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }); });
+    sections.forEach(function (s) { s.tiles = tiles.filter(function (t) { return t.group === s.key; }); });
+    sections = sections.filter(function (s) { return s.tiles.length; });
+%>
 <main class="page page-admin">
-    <div class="page-header">
+    <div class="page-header page-header-center">
         <h1>Admin</h1>
     </div>
-    <div class="admin-tiles">
-        <a href="/admin/users" class="admin-tile">
-            <h3>Users</h3>
-            <p>Manage household accounts and admin access.</p>
-        </a>
-        <a href="/admin/ldap" class="admin-tile">
-            <h3>LDAP</h3>
-            <p>Let people log in against an external directory alongside local accounts.</p>
-        </a>
-        <a href="/admin/mail" class="admin-tile">
-            <h3>Mail Server</h3>
-            <p>The site's own outgoing mail, used for password-reset emails.</p>
-        </a>
-        <a href="/admin/backups" class="admin-tile">
-            <h3>Backups</h3>
-            <p>Run manual backups, schedule automatic ones, and restore from a backup file.</p>
-        </a>
-        <a href="/admin/settings" class="admin-tile">
-            <h3>Settings</h3>
-            <p>Optional self-terminated TLS, log export to an external destination, and Prometheus metrics.</p>
-        </a>
-        <a href="/admin/updates" class="admin-tile">
-            <h3>Updates</h3>
-            <p>See the running version and check for a newer release.</p>
-        </a>
-        <a href="/admin/license" class="admin-tile">
-            <h3>License</h3>
-            <p>View this install's license status or activate a new key.</p>
-        </a>
-    </div>
+
+    <nav class="admin-jump" aria-label="Admin sections">
+        <% sections.forEach(function (section) { %>
+            <a href="#admin-<%= section.key %>"><%= section.title %></a>
+        <% }); %>
+    </nav>
+
+    <% sections.forEach(function (section) { %>
+        <section class="admin-section" id="admin-<%= section.key %>" aria-labelledby="admin-<%= section.key %>-title">
+            <h2 id="admin-<%= section.key %>-title"><%= section.title %></h2>
+            <p class="admin-section-intro"><%= section.text %></p>
+            <div class="admin-tiles">
+                <% section.tiles.forEach(function (tile) { %>
+                    <a href="<%= tile.href %>" class="admin-tile">
+                        <h3><%= tile.title %></h3>
+                        <p><%= tile.text %></p>
+                    </a>
+                <% }); %>
+            </div>
+        </section>
+    <% }); %>
 </main>
 <%- include('../components/footer') %>

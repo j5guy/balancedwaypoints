@@ -19,17 +19,17 @@ This section is for the person who runs the server. Administrators see an **Admi
 
 ## The Admin page
 
-Open **Admin** from the menu. It links to:
+Open **Admin** from the menu. The cards are grouped into sections, and the row of links at the top jumps to each one:
 
-| Card | Page |
-|---|---|
-| **Users** | [Manage users](manage-users.md) |
-| **LDAP** | [Sign in with LDAP](ldap-sign-in.md) |
-| **Mail Server** | [Email and password resets](email-and-password-resets.md) |
-| **Backups** | [Backup and restore](backup-and-restore.md) |
-| **Settings** | [Admin settings](admin-settings.md) (TLS, link address, timezone), [Logging and metrics](logging-and-metrics.md) |
-| **Updates** | [Updates](updates.md) |
-| **License** | [License](license.md) |
+| Section | Card | Page |
+|---|---|---|
+| **People & sign-in** | **Users** | [Manage users](manage-users.md) |
+| | **LDAP** | [Sign in with LDAP](ldap-sign-in.md) |
+| | **Mail Server** | [Email and password resets](email-and-password-resets.md) |
+| **Data & backups** | **Backups** | [Backup and restore](backup-and-restore.md) |
+| **Install & maintenance** | **Settings** | [Admin settings](admin-settings.md) (link address, timezone, TLS), [Logging and metrics](logging-and-metrics.md) |
+| | **Updates** | [Updates](updates.md) |
+| | **License** | [License](license.md) |
 
 ## Day to day
 

@@ -37,7 +37,7 @@ Buttons:
 
 - On activation the key is verified with the licensing service (`licensing.allthewaypoints.com`).
 - The key is re-checked at startup and then **daily at 01:30** server time. If the service says the key is invalid, the install is marked revoked and sends everyone to **License**.
-- If the licensing service **can't be reached**, nothing changes: Balanced keeps running on the last known status and flags the check as unreachable. Your installed software never stops because of a network outage.
+- If the licensing service **can't be reached**, nothing changes: Balanced keeps running on the last known status and flags the check as unreachable. Your installed software never stops because of a network outage. The same goes if something between your server and the licensing service (a firewall, proxy or web-protection page) answers instead: only an explicit "not valid" answer from the licensing service itself deactivates a key.
 - Every request reads the stored status; the licensing service isn't contacted while you browse.
 
 Your server needs outbound HTTPS to the licensing service for activation and refresh. `LICENSE_SERVER_URL` can list failover mirrors of the same service (comma separated).

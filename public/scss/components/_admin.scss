@@ -12,6 +12,25 @@
     justify-content: center;
 }
 
+// Every admin page (main.page-admin, main.page-admin-users, ...) sits in a centered column instead of stretching across the
+// full 1800px layout, with the page title centered over it; the hub's section headings are centered to match.
+main[class*='page-admin'] {
+    max-width: 1100px;
+
+    > .page-header {
+        justify-content: center;
+        text-align: center;
+    }
+
+    .admin-section {
+        text-align: center;
+
+        .admin-tile {
+            text-align: left;
+        }
+    }
+}
+
 .admin-jump {
     display: flex;
     flex-wrap: wrap;

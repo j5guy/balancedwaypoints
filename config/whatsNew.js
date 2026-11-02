@@ -15,6 +15,12 @@ module.exports = [
         highlights: [
             'The Admin page is now grouped into sections, with quick links to jump between them',
             'Admin > Settings is grouped too: General, HTTPS, and Logging & metrics'
+        ],
+        notes: [
+            {
+                title: 'A tidier Admin area',
+                text: "The Admin page used to be one flat pile of cards. It is now split into People & sign-in, Data & backups, and Install & maintenance, with a row of links at the top to jump straight to a section. Admin > Settings is grouped the same way: General (email link address, default timezone), HTTPS, and Logging & metrics. Nothing about how any of it works has changed."
+            }
         ]
     },
     {
@@ -22,6 +28,12 @@ module.exports = [
         highlights: [
             'A firewall or web-protection page in front of the license service can no longer deactivate your license',
             'Only an explicit "not valid" answer from the licensing service itself revokes a key'
+        ],
+        notes: [
+            {
+                title: 'The license is safer from network hiccups',
+                text: "A firewall, proxy or web-protection page standing in front of the license service could answer in its place, and Balanced would take that as the license being invalid and switch it off. Now only an explicit \"not valid\" answer from the licensing service itself deactivates a key. Anything else is treated as the service being unreachable, and your license stays as it was until the next successful check."
+            }
         ]
     },
     {
@@ -29,6 +41,12 @@ module.exports = [
         highlights: [
             'Restoring a personal backup now checks that every record in the file is yours',
             'A restore that fails part-way puts your data back as it was'
+        ],
+        notes: [
+            {
+                title: 'Safer personal backup restores',
+                text: "Restoring a personal backup from My Account > Backups now checks the whole file before changing anything, and refuses it if any record belongs to someone else. A restore that fails part-way now puts your data back as it was, instead of leaving some of it emptied."
+            }
         ]
     },
     {
@@ -36,12 +54,24 @@ module.exports = [
         highlights: [
             'Business mode is now included with every license, at no extra cost',
             'It is still off until you turn it on under My Account > General'
+        ],
+        notes: [
+            {
+                title: 'Business mode is included',
+                text: "It used to be a paid add-on. Now every Balanced license includes it: entities, projects, customers and invoices, Stripe sync and business reports. Nothing changes until you want it: it stays off until each person turns it on under My Account > General, and your budget looks exactly the same without it. The Buy button and the Add-ons line on Admin > License are gone."
+            }
         ]
     },
     {
         version: 'v1.5.23',
         highlights: [
             'Home and Vehicle registers now show the value on each row, not the change from the one before'
+        ],
+        notes: [
+            {
+                title: 'Home and Vehicle values',
+                text: "On a Home or Vehicle register, the Value column now shows the value on each row, as you would expect, instead of the change from the entry before it. Adding, editing or deleting an entry keeps every other row's value the same. Your account balance, net worth and reports were already correct and don't change."
+            }
         ]
     },
     {
@@ -293,6 +323,12 @@ module.exports = [
         version: 'v1.5.0',
         highlights: [
             'Leave a comment from the Help page: feedback that goes to the team without opening a ticket'
+        ],
+        notes: [
+            {
+                title: 'Leave a comment',
+                text: "The Help page now has a Leave a comment form. Use it for general feedback or ideas; it goes straight to the team without opening a support ticket."
+            }
         ]
     },
     {

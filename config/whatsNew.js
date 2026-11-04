@@ -11,6 +11,13 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.6.2',
+        highlights: [
+            'Report requests with out-of-range values are now refused instead of running a very slow query',
+            'The net worth report is faster'
+        ]
+    },
+    {
         version: 'v1.6.1',
         highlights: [
             'The Admin page is now grouped into sections, with quick links to jump between them',

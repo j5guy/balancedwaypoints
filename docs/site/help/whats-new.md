@@ -8,6 +8,11 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.6.2
+
+- For API users: the report endpoints now refuse out-of-range values with a `400` instead of running a very slow query: `months` on net worth must be 1 to 120, `pastAmount` and `futureAmount` on the forecast 1 to 1000, and `from`/`to` must be real dates. See [API access](../account/api-access.md).
+- The net worth report reads your transactions once instead of once per month.
+
 ## v1.5.25
 
 - Restoring a personal backup now checks the whole file first: every record must be yours and must not link to anyone else's accounts or bank connections, or nothing is restored. See [Back up and restore your data](../account/backups.md).

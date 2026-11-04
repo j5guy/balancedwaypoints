@@ -88,7 +88,7 @@ All under `/api`, behind the baseline limiter and CSRF.
 
 ### Reports (`requireApiKeyOrAuth`)
 
-`GET /reports/spending-by-category`, `/income-vs-expense`, `/net-worth`, `/summary`, `/forecast`.
+`GET /reports/spending-by-category`, `/income-vs-expense`, `/net-worth`, `/summary`, `/forecast`. These also accept the `bwp_` report key, so `reportsController.js` validates every query value that sizes a query and answers 400 otherwise: `months` 1 to 120, forecast `pastAmount`/`futureAmount` 1 to 1000, and `from`/`to` as real dates.
 
 ### Business (`requireApiAuth` + `requireApiBusiness`)
 

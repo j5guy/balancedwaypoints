@@ -45,7 +45,7 @@ Notable behavior in `transactions.js`: `update(id, data, ownerId, { unlessReconc
 
 ## `services/reports/`
 
-`spendingByCategory`, `incomeVsExpense` (transfers and off-budget accounts excluded), `summary` (same rules, collapsed to one period, optional single account), `netWorth`, `forecast` (past from today's balance backwards, future from projected schedules; the past window is capped at 3650 days) and `business` (profit and loss, by project, tax summary, CSV).
+`spendingByCategory`, `incomeVsExpense` (transfers and off-budget accounts excluded), `summary` (same rules, collapsed to one period, optional single account), `netWorth` (two queries however many months: the total before the first month, then one `$group` by UTC month, with the running totals built in memory; at most `MAX_MONTHS`, 120), `forecast` (past from today's balance backwards, future from projected schedules; the past window is capped at 3650 days) and `business` (profit and loss, by project, tax summary, CSV).
 
 ## `services/import/`
 

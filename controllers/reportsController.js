@@ -5,6 +5,7 @@ const summary = require('../services/reports/summary');
 const forecast = require('../services/reports/forecast');
 const accountShares = require('../services/database/accountShares');
 const { firstProblem, checkInt, checkDate } = require('../utils/validate');
+const { checkMonth } = require('../utils/month');
 
 // A bad query value is a 400 here instead of reaching a query (an Invalid Date,
 // or a window wide enough to make the report expensive).
@@ -13,7 +14,7 @@ const MAX_FORECAST_AMOUNT = 1000; // same bound as a dashboard forecast widget
 
 async function spending(req, res) {
     const { from, to, month } = req.query;
-    const problem = badDates(req.query);
+    const problem = firstProblem(badDates(req.query), checkMonth('month', month, { required: false }));
     if (problem) return res.status(400).json({ error: problem });
     const rows = await spendingByCategory({ from, to, month, ownerId: req.authUserId });
     res.json({

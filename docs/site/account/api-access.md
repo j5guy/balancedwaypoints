@@ -22,7 +22,7 @@ Send it as a header: `Authorization: Bearer <key>`. Keys start with `bwp_`. They
 
 | Endpoint | Parameters | Returns |
 |---|---|---|
-| `GET /api/reports/spending-by-category` | `from`, `to` (dates), `month` (YYYY-MM) | Spending per category; with `month` includes the assigned amount |
+| `GET /api/reports/spending-by-category` | `from`, `to` (dates), `month` (YYYY-MM, a real month from 2000-01 to 2100-12) | Spending per category; with `month` includes the assigned amount |
 | `GET /api/reports/income-vs-expense` | `from`, `to` | Income, expense per month |
 | `GET /api/reports/net-worth` | `months` (whole number, 1 to 120, default 12) | Net worth at each month's end |
 | `GET /api/reports/summary` | `from`, `to`, `account` | Total income, expense and net |

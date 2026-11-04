@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.6.3',
+        highlights: [
+            'The budget now refuses a month that does not exist, such as 2026-13, instead of saving money in it'
+        ]
+    },
+    {
         version: 'v1.6.2',
         highlights: [
             'Report requests with out-of-range values are now refused instead of running a very slow query',

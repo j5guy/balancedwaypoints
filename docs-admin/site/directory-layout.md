@@ -23,7 +23,7 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 | `controllers/` | One file per resource: validates input, authorizes, calls services. |
 | `models/` | 22 Mongoose schemas. See [Data model](data-model.md). |
 | `services/` | Domain logic, see below. |
-| `utils/` | `secretCrypto.js`, `ownerKeys.js`, `apiKeyCrypto.js`, `money.js`, `validate.js` (shared input checks), `safeUrl.js` (SSRF guard), `timezone.js`, `themeColorFields.js`, `invoiceMath.js`, `logger.js`, `buildInfo.js`, `versionCompare.js`. |
+| `utils/` | `secretCrypto.js`, `ownerKeys.js`, `apiKeyCrypto.js`, `money.js`, `validate.js` (shared input checks), `safeUrl.js` (SSRF guard), `timezone.js`, `themeColorFields.js`, `invoiceMath.js`, `logger.js`, `buildInfo.js`, `versionCompare.js`, `month.js` (the budget month check). |
 | `views/` | EJS templates grouped by feature, plus `components/` (head, nav, footer, owner switcher). |
 | `public/` | `js/` (browser scripts), `scss/` (sources), `css/` (compiled, git-ignored), icons, manifest and the `brand-new/` icon set. |
 | `scripts/` | One-off CLI tools (create user, migrations, repairs). |

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.6.3
+
+- The budget API and pages now refuse a month that doesn't exist (such as `2026-13` or `2026-00`) instead of saving an amount in it that no month page could show. If an API script or a mistyped address already did that, administrators can find and remove those amounts with `fixBadBudgetMonths.js` ([Command-line tools](../administering/command-line-tools.md)).
+
 ## v1.6.2
 
 - For API users: the report endpoints now refuse out-of-range values with a `400` instead of running a very slow query: `months` on net worth must be 1 to 120, `pastAmount` and `futureAmount` on the forecast 1 to 1000, and `from`/`to` must be real dates. See [API access](../account/api-access.md).

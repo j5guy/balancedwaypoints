@@ -13,7 +13,6 @@ const { revokeSessions } = require('../middleware/sessionGuard');
 const THEME_COLOR_FIELDS =require('../utils/themeColorFields');
 const logger = require('../utils/logger');
 const { isValidTimezone } = require('../utils/timezone');
-const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
 
 const BCRYPT_ROUNDS = 12;
 
@@ -521,12 +520,7 @@ async function updatePreferences(req, res) {
 
     const { homeDashboard, businessMode, timezone, registerSort, registerMask, registerColumns, registerColumnOrder, registerColumnWidths, upcomingSchedules, registerHistory, weeklyReportEmail, dashboard, badgeColors, notifyEmail, themeColors, quickAccountLinks, appBaseUrl } = req.body || {};
     if (['budget', 'accounts', 'dashboard'].includes(homeDashboard)) user.preferences.homeDashboard = homeDashboard;
-    if (businessMode !== undefined) {
-        if (businessMode && !(await hasAddon(ADDON_BUSINESS))) {
-            return res.status(403).json({ error: 'Business mode needs an active license' });
-        }
-        user.preferences.businessMode = !!businessMode;
-    }
+    if (businessMode !== undefined) user.preferences.businessMode = !!businessMode;
     if (timezone !== undefined) {
         if (timezone && !isValidTimezone(timezone)) return res.status(400).json({ error: 'Unknown timezone' });
         user.preferences.timezone = timezone || null;

@@ -1,15 +1,12 @@
 // Background Stripe sync, every 4 hours (offset from the bank sync so the two
 // don't start together). A payout waits for its bank deposit, so running the
 // bank sync first and this one after is what lets a payout pair up quickly.
-// Skipped entirely unless the install is licensed for Business mode.
 const cron = require('node-cron');
 const connectionsDb = require('../database/stripeConnections');
 const { syncConnection } = require('./syncService');
-const { hasAddon, ADDON_BUSINESS } = require('../licensing/addons');
 const logger = require('../../utils/logger');
 
 async function runAllSyncs() {
-    if (!(await hasAddon(ADDON_BUSINESS))) return;
     const connections = await connectionsDb.listAll();
     for (const connection of connections) {
         try {

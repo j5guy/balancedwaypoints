@@ -10,7 +10,6 @@ order: 141
 
 ## Signing in and access
 
-**Every page sends me to License.** The install has no active license. An administrator must enter a key on that page, or fix a revoked one under **Admin > License**. See [License](../administering/license.md).
 
 **"Too many failed sign-in attempts. Try again in …".** After 5 wrong passwords for the same email or username, each further wrong password makes the next try wait longer (30 seconds, then 1, 2, 4 and 8 minutes, never more than 15). Wait the time shown; trying earlier doesn't lengthen it. The count clears when you sign in correctly, finish a password reset (an administrator can also set a new password under **Admin > Users**), or go an hour without a failed attempt.
 

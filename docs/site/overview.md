@@ -151,7 +151,6 @@ Running the server yourself? Go straight to [Install with Docker](administering/
 - [Raspberry Pi](administering/raspberry-pi.md)
 - [Persistent storage](administering/persistent-storage.md)
 - [First steps after installing](administering/first-steps.md)
-- [License](administering/license.md)
 - [Manage users](administering/manage-users.md)
 - [Sign in with LDAP](administering/ldap-sign-in.md)
 - [Email and password resets](administering/email-and-password-resets.md)
@@ -171,7 +170,3 @@ Running the server yourself? Go straight to [Install with Docker](administering/
 - [Glossary](help/glossary.md)
 - [What's new](help/whats-new.md)
 - [Contact support](help/contact-support.md)
-
-## Licensing and source
-
-Balanced Waypoints is source-available under the Elastic License 2.0. A self-hosted install needs a license key (see [License](administering/license.md)). You can try the live demo at `demo-launcher.allthewaypoints.com/balanced` first.

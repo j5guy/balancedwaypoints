@@ -11,9 +11,61 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
-        version: 'v1.6.2',
+        version: 'v1.7.1',
         highlights: [
             'The Help page now sends tickets to support.allthewaypoints.com by default'
+        ]
+    },
+    {
+        version: 'v1.7.0',
+        highlights: [
+            'License keys are gone: there is nothing to activate or renew',
+            'Business mode can be turned on by anyone under My Account > General'
+        ],
+        notes: [
+            {
+                title: 'No more license keys',
+                text: 'The app no longer asks for a license key. The activation page, the daily license check and the License tile in Admin have been removed, and Balanced works as soon as it starts.'
+            }
+        ]
+    },
+    {
+        version: 'v1.6.5',
+        highlights: [
+            'Ready to Assign no longer changes when a transaction in an off-budget account has a category',
+            'The Spending report now counts only on-budget accounts, like the budget'
+        ],
+        notes: [
+            {
+                title: 'Off-budget accounts and categories',
+                text: 'A category on a transaction in an off-budget account (a loan, a home, an investment) used to change that envelope and Ready to Assign even though no money left your budget accounts. Those categories are now ignored by the budget and the Spending report; the transaction keeps its category. If your Ready to Assign or Spending report changes after updating, this is why.'
+            }
+        ]
+    },
+    {
+        version: 'v1.6.4',
+        highlights: [
+            'A saved mail or LDAP password is now only used for the server it was saved with',
+            'Mail servers must offer STARTTLS before a login is sent (except port 25)'
+        ],
+        notes: [
+            {
+                title: 'Changing a mail or LDAP server',
+                text: 'If you change the host, port, TLS setting or username of a mail server (My Account or Admin), or the server address or bind DN for LDAP, type the password again before you save or test. Leaving it blank only keeps the saved password for the same server. Separately, a mail server that is not encrypted from the start must now offer STARTTLS before Balanced sends the login (port 25 is exempt). If your relay is on your own network and only speaks plain SMTP, ask your administrator to set ALLOW_PRIVATE_OUTBOUND=true.'
+            }
+        ]
+    },
+    {
+        version: 'v1.6.3',
+        highlights: [
+            'The budget now refuses a month that does not exist, such as 2026-13, instead of saving money in it'
+        ]
+    },
+    {
+        version: 'v1.6.2',
+        highlights: [
+            'Report requests with out-of-range values are now refused instead of running a very slow query',
+            'The net worth report is faster'
         ]
     },
     {
@@ -29,19 +81,7 @@ module.exports = [
             }
         ]
     },
-    {
-        version: 'v1.5.26',
-        highlights: [
-            'A firewall or web-protection page in front of the license service can no longer deactivate your license',
-            'Only an explicit "not valid" answer from the licensing service itself revokes a key'
-        ],
-        notes: [
-            {
-                title: 'The license is safer from network hiccups',
-                text: "A firewall, proxy or web-protection page standing in front of the license service could answer in its place, and Balanced would take that as the license being invalid and switch it off. Now only an explicit \"not valid\" answer from the licensing service itself deactivates a key. Anything else is treated as the service being unreachable, and your license stays as it was until the next successful check."
-            }
-        ]
-    },
+
     {
         version: 'v1.5.25',
         highlights: [
@@ -55,19 +95,7 @@ module.exports = [
             }
         ]
     },
-    {
-        version: 'v1.5.24',
-        highlights: [
-            'Business mode is now included with every license, at no extra cost',
-            'It is still off until you turn it on under My Account > General'
-        ],
-        notes: [
-            {
-                title: 'Business mode is included',
-                text: "It used to be a paid add-on. Now every Balanced license includes it: entities, projects, customers and invoices, Stripe sync and business reports. Nothing changes until you want it: it stays off until each person turns it on under My Account > General, and your budget looks exactly the same without it. The Buy button and the Add-ons line on Admin > License are gone."
-            }
-        ]
-    },
+
     {
         version: 'v1.5.23',
         highlights: [
@@ -500,14 +528,9 @@ module.exports = [
         version: 'v1.2.2',
         highlights: [
             'Balanced Waypoints is now at version 1.2.2',
-            'There is no free trial any more: a new install asks for a license key, with a link to the live demo',
             'An X button in the footer'
         ],
         notes: [
-            {
-                title: 'Try the demo first',
-                text: 'A new install now asks for a license key on the License page, with links to buy a Lifetime license and to the live demo at demo-balanced.allthewaypoints.com. The free trial has been removed. A trial key issued earlier keeps working until it expires.'
-            },
             {
                 title: 'X in the footer',
                 text: 'The footer has a button for the X account, on its own row under the version.'
@@ -544,15 +567,15 @@ module.exports = [
     {
         version: 'v0.27.0',
         highlights: [
-            'Business mode (paid add-on): entities, projects, customers, invoices, Stripe sync and business reports',
+            'Business mode: entities, projects, customers, invoices, Stripe sync and business reports',
             'Track income and spending by project, including per-line projects on split transactions and schedules',
             'Invoices you can email, print or save as PDF, with payments matched to deposits already in your register',
             'Import Stripe charges, fees, refunds and payouts automatically'
         ],
         notes: [
             {
-                title: 'New: Business mode, a paid add-on',
-                text: 'When your license includes the Business add-on, My Account → General shows a "Business mode" switch that adds a Business section to the menu. Without the add-on the switch is greyed out and nothing else changes. Admin → License shows whether Business mode is covered, has a "Refresh license" button, and a button to buy the add-on onto your existing key.'
+                title: 'New: Business mode',
+                text: 'My Account → General shows a "Business mode" switch that adds a Business section to the menu. Turn it on for yourself; nothing else changes for anyone who leaves it off.'
             },
             {
                 title: 'Setup: entities and tax lines',
@@ -679,16 +702,7 @@ module.exports = [
             }
         ]
     },
-    {
-        version: 'v0.22.1b',
-        highlights: ['Start a free trial from the license page on a fresh install'],
-        notes: [
-            {
-                title: 'Free trial from the license page',
-                text: 'A fresh install can now start a free trial directly: enter a valid email address and the license key is sent there, then paste it into the activation form.'
-            }
-        ]
-    },
+
     {
         version: 'v0.22.0b',
         highlights: [

@@ -91,7 +91,7 @@ Choose **Frequency** (**Off — manual only**, **Daily**, **Weekly**), **Time of
 
 ## What is in a backup
 
-A site backup is a gzip-compressed JSON file named `balancedwaypoints-backup-site-<timestamp>.json.gz`. It contains every collection **except** backup history and pending password-reset links: users (including password hashes and each person's encryption salt), accounts, transactions, budgets, payees, rules, schedules, settings (including LDAP and mail settings), the license record and so on.
+A site backup is a gzip-compressed JSON file named `balancedwaypoints-backup-site-<timestamp>.json.gz`. It contains every collection **except** backup history and pending password-reset links: users (including password hashes and each person's encryption salt), accounts, transactions, budgets, payees, rules, schedules, settings (including LDAP and mail settings) and so on.
 
 Sensitive text fields (notes, payee details, customer details, SimpleFIN and mail passwords, the LDAP bind password) are stored **encrypted** in the backup exactly as in the database. That means:
 
@@ -105,6 +105,6 @@ Settings kept in `/app/.data` (HTTPS on/off, log export, metrics) and the TLS ce
 
 1. Install a fresh Balanced ([Install with Docker](install-with-docker.md)).
 2. Put the **original session secret** in place: copy the old `.secrets/session-secret` into the new `.secrets` folder, or set the `sessionSecret` environment variable, before starting.
-3. Start it, then restore the backup from **Admin > Backups** (you may need a license first; the backup contains the license record).
+3. Start it, then restore the backup from **Admin > Backups**.
 
 For a [full copy of the folders](persistent-storage.md#move-to-a-new-server) no restore is needed.

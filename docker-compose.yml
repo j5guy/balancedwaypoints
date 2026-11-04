@@ -111,14 +111,6 @@ services:
       # block above to point at an external MongoDB (e.g. a mongodb+srv://
       # Atlas connection string) — used as-is when present.
       MONGO_URI: ""
-
-      # Leave blank to use the default (https://licensing.allthewaypoints.com).
-      # Only set this to a comma-separated list if you need failover mirrors
-      # of that SAME service.
-      LICENSE_SERVER_URL: ""
-      # Public key (JWK, single-line JSON) for verifying a hand-issued
-      # offline license. Leave blank to skip offline-activation support.
-      LICENSE_OFFLINE_PUBLIC_KEY_JWK: ""
     ports:
       - "5570:5570"
     depends_on:

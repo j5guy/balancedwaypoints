@@ -1,8 +1,40 @@
-v1.6.2
+v1.7.1
 ------
 Changed: the default Help desk address (config/support.js, ANSWERED_URL) is now https://support.allthewaypoints.com; the old answered.allthewaypoints.com default is gone. An install that sets ANSWERED_URL is unaffected. No routes or data change.
 Docs: Environment variables.
 Upgrade: none. If ANSWERED_URL is set to the old address, change it.
+
+v1.7.0
+------
+Removed: license keys. The app no longer asks for a license, so the /license activation page, the daily license check, the Admin > License screen and offline-license support are gone, and nothing is contacted to validate an install. Every page works as soon as the app starts.
+Changed: Business mode is no longer tied to anything: every person can turn it on under My Account > General, the Stripe background sync runs whenever a Stripe connection exists, and the account endpoint no longer returns businessAvailable.
+Removed: LICENSE_SERVER_URL and LICENSE_OFFLINE_PUBLIC_KEY_JWK from docker-compose.yml and dist-example/docker-compose.yml. Delete them from your own compose file if you copied it; leftovers are ignored.
+Removed: the license tests (test/license.test.js, test/licenseClient.test.js). An old licenses collection is no longer read and can be dropped.
+Upgrade: no data migration.
+
+v1.6.5
+------
+Fixed: a categorized transaction in an off-budget account moved Ready to Assign. services/budget/envelope.js activityByCategory() matched every account of the owner, while onBudgetAccountBalanceThroughMonth() counts only on-budget ones, and Ready to Assign is the difference between the two, so -$100 "Mortgage interest" categorized Housing in an off-budget loan lowered Housing's balance by $100 with nothing leaving the on-budget total and Ready to Assign rose by $100. The same happened for splits, rule-applied categories and CSV or SimpleFIN rows in such an account. activityByCategory() now matches only the owner's on-budget accounts (new services/budget/onBudgetAccounts.js), so the documented invariant (on-budget balance = Ready to Assign + category balances) holds regardless of where a category ends up. The category stays on the transaction; it just isn't budgeted. Turning an account off budget now gives the figures it would have if it had never been on the budget.
+Changed: services/reports/spendingByCategory.js (the Spending report, the dashboard spending widgets and the weekly summary email) now counts only on-budget accounts too, so it agrees with the Budget page and Income vs Expense. Spending recorded in an off-budget account no longer appears there (it used to be included, as the report page said). Transfers from an on-budget to an off-budget account are unchanged: no category, so they lower Ready to Assign; that is documented in Reading the budget.
+Upgrade: none to run. Ready to Assign and the Spending report can change for anyone who has categorized transactions in off-budget accounts: Ready to Assign drops back to what the on-budget accounts can actually back. Nothing is stored, so nothing needs repair.
+
+v1.6.4
+------
+Security: a saved mail or LDAP password could be sent to any server. A blank password means "keep the stored one" on My Account > Mail Server, Admin > Mail Server and Admin > LDAP, but the server was not part of that: POST /api/account/smtp/test with another host and no password logged in there with the real password (and Save would have the next reminder do the same). utils/storedCredential.js now defines the server (mail: host, port, TLS mode, user; LDAP: address and bind DN) and Test and Save answer 400 "Enter the password again to use a different server" when it differs and no password is typed, before any lookup or connection. This covers the personal server, the site server (including a password from SMTP_PASS) and the LDAP bind password. Clearing the LDAP address now also removes the stored bind password.
+Changed: a mail server saved in Balanced (My Account or Admin) that isn't implicit TLS now needs STARTTLS before the login is sent (requireTLS), except on port 25, so a server that doesn't offer it can't get the password in clear text. A server set with SMTP_HOST is unchanged. Upgrade: a relay that only speaks plain SMTP on 587 or another port will now fail its test; use TLS or STARTTLS, or set ALLOW_PRIVATE_OUTBOUND=true for a relay on a trusted network (that setting also lifts the requirement).
+Upgrade: people who edit the host, port, TLS box or username must now type the password again; nothing else changes. The forms' hints say so.
+
+v1.6.3
+------
+Fixed: the budget month check was /^\d{4}-\d{2}$/, so 2026-13, 2026-00 and 9999-99 were accepted by PUT /api/budgets/:month/:categoryId, the copy-from route and the month page. An assignment to 2026-13 was stored, sorted after 2026-12 in upToMonth()'s string comparison and counted in "assigned through" for every later month, but could never appear as a month's own Assigned cell, so Ready to Assign was lower with nothing on screen to explain it; GET with 2026-13 passed an Invalid Date to the aggregation (a 500) and 2026-00 silently showed December. utils/month.js now holds one check (a real month, 2000-01 to 2100-12) used by the budgets controller, the spending report's `month`, the data layer (assign and copyMonth, since an upsert doesn't validate the filter's fields and bulkWrite skips validators) and a `match` on CategoryBudget.month. CategoryBudget.assignedCents is now a centsField (whole number, 10 billion dollars at most). All of these answer 400 with nothing written.
+Added: scripts/fixBadBudgetMonths.js lists (dry run) or deletes (--apply) existing rows whose month doesn't match, and prints the amount stuck per owner. Run it if an API script or a mistyped address wrote one. Deleting gives the amount back to Ready to Assign.
+Upgrade: none needed for the code. Existing bad rows stay until the script is run; they are no longer possible to create.
+
+v1.6.2
+------
+Fixed: /api/reports/net-worth took `months` unchecked and ran one full scan of the owner's transaction history per month, so `?months=5000` (from a session or the read-only report key) held the single Node process and MongoDB for a long time; a non-numeric value gave an empty list and a huge one made toISOString() throw. `months` is now validated (whole number, 1 to 120, default 12) and anything else is a 400. services/reports/netWorth.js does two queries however many months are asked for: the total before the first month and one $group by UTC month, with the running totals built in memory. The rows are identical to the old month-by-month version (test/reportBounds.test.js keeps the old one as a reference), including a transaction at a month's last millisecond and ones dated after this month.
+Fixed: /api/reports/forecast takes `pastAmount` and `futureAmount` only as whole numbers from 1 to 1000 (the dashboard widget's bound), and `from`/`to` on the spending, income-vs-expense and summary reports must be real dates; each is a 400 instead of reaching a query. A request that sent a value outside those bounds used to get an answer or an error from deeper down.
+Upgrade: none. The app's own pages (12 months at most) are unaffected; an API caller asking for more than 120 months, or sending a malformed value, now gets a 400.
 
 v1.6.1
 ------

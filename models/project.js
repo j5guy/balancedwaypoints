@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-// Business mode (see services/licensing/addons.js): something spend or income
+// Business mode: something spend or income
 // is attributed to — a product, a client, a service. A transaction (or one of
 // its split lines) points at one, which is what lets a single Render bill be
 // broken out per service in the Business reports.

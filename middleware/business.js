@@ -1,17 +1,10 @@
-const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
-
-// Business mode is two switches that must both be on: the license is active
-// (every active license includes it), AND this person has turned it
-// on for themselves (My Account > General — preferences.businessMode, kept in
-// the session by controllers/authController.js). `available` is only the
-// first; `enabled` is both. Views read res.locals.businessAvailable /
-// businessEnabled; routes use req.businessAvailable / req.businessEnabled.
-async function attachBusiness(req, res, next) {
-    const available = await hasAddon(ADDON_BUSINESS);
-    const enabled = available && !!req.session.businessMode;
-    req.businessAvailable = available;
+// Business mode is on for a person only after they turn it on for themselves
+// (My Account > General — preferences.businessMode, kept in the session by
+// controllers/authController.js). Views read res.locals.businessEnabled;
+// routes use req.businessEnabled.
+function attachBusiness(req, res, next) {
+    const enabled = !!req.session.businessMode;
     req.businessEnabled = enabled;
-    res.locals.businessAvailable = available;
     res.locals.businessEnabled = enabled;
     next();
 }

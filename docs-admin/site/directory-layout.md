@@ -17,13 +17,13 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 | Path | Contents |
 |---|---|
 | `server.js` | The whole app wiring: boot sequence, middleware, routers, HTTP/HTTPS listener, `restartServer()`. |
-| `config/` | `config.js` (environment → settings), `mongoUri.js`, `mongoose.js` (connect + one legacy repair), `ldapAuth.js`, `licensing.js`, `support.js`, `community.js`, `whatsNew.js` (release notes shown in the app), `upload.js` / `backupUpload.js` / `uploadCert.js` (Multer limits). |
-| `middleware/` | `session.js`, `sessionGuard.js`, `rejectOperators.js`, `limitStrings.js`, `csrf.js`, `rateLimit.js`, `loginThrottle.js`, `auth.js` (guards), `license.js` + `accessGate.js`, `business.js`, `metrics.js`, `demoRateLimit.js`, `requestContext.js`. (`rateLimit.js` also holds the Help and comment limiter; `utils/trustProxy.js` reads `TRUST_PROXY`; `services/help/prefill.js` fills the Help and comment forms' name and email.) |
-| `routes/` | Page routers (`pages.js`, `authPages.js`, `admin.js`, `licensePages.js`, `help.js`, `demo.js`, `metrics.js`) and `routes/api/*.js`, one router per resource. |
+| `config/` | `config.js` (environment → settings), `mongoUri.js`, `mongoose.js` (connect + one legacy repair), `ldapAuth.js`, `support.js`, `community.js`, `whatsNew.js` (release notes shown in the app), `upload.js` / `backupUpload.js` / `uploadCert.js` (Multer limits). |
+| `middleware/` | `session.js`, `sessionGuard.js`, `rejectOperators.js`, `limitStrings.js`, `csrf.js`, `rateLimit.js`, `loginThrottle.js`, `auth.js` (guards), `accessGate.js`, `business.js`, `metrics.js`, `demoRateLimit.js`, `requestContext.js`. (`rateLimit.js` also holds the Help and comment limiter; `utils/trustProxy.js` reads `TRUST_PROXY`; `services/help/prefill.js` fills the Help and comment forms' name and email.) |
+| `routes/` | Page routers (`pages.js`, `authPages.js`, `admin.js`, `help.js`, `demo.js`, `metrics.js`) and `routes/api/*.js`, one router per resource. |
 | `controllers/` | One file per resource: validates input, authorizes, calls services. |
 | `models/` | 22 Mongoose schemas. See [Data model](data-model.md). |
 | `services/` | Domain logic, see below. |
-| `utils/` | `secretCrypto.js`, `ownerKeys.js`, `apiKeyCrypto.js`, `money.js`, `validate.js` (shared input checks), `safeUrl.js` (SSRF guard), `timezone.js`, `themeColorFields.js`, `invoiceMath.js`, `logger.js`, `buildInfo.js`, `versionCompare.js`. |
+| `utils/` | `secretCrypto.js`, `ownerKeys.js`, `apiKeyCrypto.js`, `money.js`, `validate.js` (shared input checks), `safeUrl.js` (SSRF guard), `timezone.js`, `themeColorFields.js`, `invoiceMath.js`, `logger.js`, `buildInfo.js`, `versionCompare.js`, `month.js` (the budget month check). |
 | `views/` | EJS templates grouped by feature, plus `components/` (head, nav, footer, owner switcher). |
 | `public/` | `js/` (browser scripts), `scss/` (sources), `css/` (compiled, git-ignored), icons, manifest and the `brand-new/` icon set. |
 | `scripts/` | One-off CLI tools (create user, migrations, repairs). |
@@ -48,7 +48,6 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 | `export/` | `personalExport.js` ("Download my data"). |
 | `import/` | CSV, OFX and SimpleFIN row parsers and de-duplication. |
 | `jobs/` | Cron job bodies: backup, schedule reminders, weekly report. |
-| `licensing/` | Licensing client, gate, offline tokens, daily scheduler, add-on check. |
 | `logging/` | Syslog/HTTP log transports. |
 | `mail/` | System and per-user mailers and the email templates. |
 | `metrics/` | Prometheus registry and Pushgateway pusher. |

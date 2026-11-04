@@ -14,7 +14,7 @@ Balanced shows a lot of information at once (budgets, registers, reports), so it
 
 ## 1. Sign up
 
-1. Open your Balanced address (for example `http://localhost:5570`). If the page sends you to **License**, an administrator has to enter the license key first; see [License](../administering/license.md).
+1. Open your Balanced address (for example `http://localhost:5570`).
 2. Click **Get started** in the top menu.
 3. Fill in **Name**, **Email** and **Password** (at least 8 characters), then click **Create account**.
 

@@ -38,6 +38,11 @@ async function setLdapSettings({ enabled, url, bindDN, bindPassword, searchBase,
         const { iv, ciphertext } = encrypt(bindPassword);
         set['ldap.bindPassIv'] = iv;
         set['ldap.bindPassCiphertext'] = ciphertext;
+    } else if (!url) {
+        // No server left for the password to belong to: dropping it stops it from being picked up by whatever
+        // address is typed next.
+        set['ldap.bindPassIv'] = null;
+        set['ldap.bindPassCiphertext'] = null;
     }
     await Settings.findByIdAndUpdate(SINGLETON_ID, { $set: set }, { upsert: true, runValidators: true }).exec();
 }

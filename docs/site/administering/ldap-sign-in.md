@@ -17,7 +17,7 @@ Open **Admin > LDAP**.
 | **Enable LDAP login** | Tick to turn it on |
 | **Server URL** | `ldap://dc.example.com:389` or `ldaps://dc.example.com:636` |
 | **Bind DN** | The service account used to look users up, e.g. `CN=svc-balanced,OU=Service,DC=example,DC=com` |
-| **Bind password** | That account's password. Stored encrypted. Leave blank later to keep the saved one. |
+| **Bind password** | That account's password. Stored encrypted. Leave blank later to keep the saved one, as long as the **Server URL** and **Bind DN** are unchanged; if you change either, type the password again ("Enter the bind password again..."). |
 | **Search base** | Where to look, e.g. `OU=Users,DC=example,DC=com` |
 | **Search filter** | Must contain `{{username}}`, e.g. `(sAMAccountName={{username}})` for Active Directory or `(uid={{username}})` for OpenLDAP |
 | **Verify the directory's certificate (ldaps://)** | On by default. Untick it only for a directory with a self-signed certificate you can't install on this server. Takes effect on the next login. Only matters for `ldaps://` addresses |

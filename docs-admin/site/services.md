@@ -20,7 +20,7 @@ Controllers stay thin; the domain logic is in `services/`. Everything that reads
 
 ## `services/database/` (data access)
 
-One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`, `categories`, `categoryBudgets`, `categoryGroups`, `customers`, `entities`, `invoices`, `license`, `passwordResets`, `payees`, `projects`, `rules`, `schedules`, `settings`, `simplefinConnections`, `stripeConnections`, `tags`, `transactions`, `users`, plus:
+One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`, `categories`, `categoryBudgets`, `categoryGroups`, `customers`, `entities`, `invoices`, `passwordResets`, `payees`, `projects`, `rules`, `schedules`, `settings`, `simplefinConnections`, `stripeConnections`, `tags`, `transactions`, `users`, plus:
 
 - `notesCrypto.js`: `encryptNotes`, `decryptNotes`, and split/override variants. Shared by transactions, schedules and accounts.
 - `categoryCleanup.js`: duplicate detection, merging (re-points transactions, splits, budgets, payee defaults, rule actions and dashboard selections) and bulk delete of unused categories.
@@ -34,7 +34,7 @@ Notable behavior in `transactions.js`: `update(id, data, ownerId, { unlessReconc
 
 ## `services/budget/envelope.js`
 
-`summary(month, ownerId)` returns Ready to Assign and per-category `assigned`, `activity` and `balance`. All figures are "as of the end of the month": balance = assigned through the month + activity through the month; Ready to Assign = on-budget account balances through the month − the sum of category balances. Income categories only get activity. Nothing is stored. Activity for every category comes from one aggregation, `activityByCategory(month, ownerId)`: `$match` on owner and `date` before the end of the month, then a `$facet` with a direct branch (group by `category`) and an unwound-splits branch (group by `splits.category`), each summing the whole history and the viewed month (`$cond` on `date >= month start`); the results are merged per category in JS. It is backed by the `{ owner, category, date }` and `{ owner, splits.category, date }` indexes. `categoryBudgets.copyMonth` writes with one `bulkWrite`.
+`summary(month, ownerId)` returns Ready to Assign and per-category `assigned`, `activity` and `balance`. All figures are "as of the end of the month": balance = assigned through the month + activity through the month; Ready to Assign = on-budget account balances through the month − the sum of category balances. Income categories only get activity. Nothing is stored. Activity for every category comes from one aggregation, `activityByCategory(month, ownerId)`: `$match` on owner, `account` in the owner's on-budget accounts (`services/budget/onBudgetAccounts.js`; category activity in an off-budget account never came out of the money Ready to Assign is measured against, so it is ignored, and `spendingByCategory` uses the same filter) and `date` before the end of the month, then a `$facet` with a direct branch (group by `category`) and an unwound-splits branch (group by `splits.category`), each summing the whole history and the viewed month (`$cond` on `date >= month start`); the results are merged per category in JS. It is backed by the `{ owner, category, date }` and `{ owner, splits.category, date }` indexes. `categoryBudgets.copyMonth` writes with one `bulkWrite`.
 
 ## `services/schedules/`
 
@@ -45,7 +45,7 @@ Notable behavior in `transactions.js`: `update(id, data, ownerId, { unlessReconc
 
 ## `services/reports/`
 
-`spendingByCategory`, `incomeVsExpense` (transfers and off-budget accounts excluded), `summary` (same rules, collapsed to one period, optional single account), `netWorth`, `forecast` (past from today's balance backwards, future from projected schedules; the past window is capped at 3650 days) and `business` (profit and loss, by project, tax summary, CSV).
+`spendingByCategory`, `incomeVsExpense` (transfers and off-budget accounts excluded), `summary` (same rules, collapsed to one period, optional single account), `netWorth` (two queries however many months: the total before the first month, then one `$group` by UTC month, with the running totals built in memory; at most `MAX_MONTHS`, 120), `forecast` (past from today's balance backwards, future from projected schedules; the past window is capped at 3650 days) and `business` (profit and loss, by project, tax summary, CSV).
 
 ## `services/import/`
 
@@ -65,4 +65,4 @@ Notable behavior in `transactions.js`: `update(id, data, ownerId, { unlessReconc
 
 ## Others
 
-`rules/applyRules.js` (match and apply, see [Extending](extending.md)), `licensing/*` ([Licensing](licensing.md)), `backup/*` ([Backup internals](backup-internals.md)), `updates/*` (GHCR tag check, `0 */N * * *`), `logging/exportTransports.js` and `metrics/*` ([Observability](observability.md)), `demo/*`, `bootstrap/createInitialAdmin.js`, `export/personalExport.js`.
+`rules/applyRules.js` (match and apply, see [Extending](extending.md)), `backup/*` ([Backup internals](backup-internals.md)), `updates/*` (GHCR tag check, `0 */N * * *`), `logging/exportTransports.js` and `metrics/*` ([Observability](observability.md)), `demo/*`, `bootstrap/createInitialAdmin.js`, `export/personalExport.js`.

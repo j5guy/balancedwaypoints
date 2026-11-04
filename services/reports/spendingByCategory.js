@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Transaction = require('../../models/transaction');
 const categoriesDb = require('../database/categories');
 const categoryBudgetsDb = require('../database/categoryBudgets');
+const { onBudgetAccountIds } = require('../budget/onBudgetAccounts');
 
 // Total outflow per category (direct + split lines) between two dates. When
 // `month` ('YYYY-MM') is given, each row also gets that month's assignedCents
@@ -9,6 +10,9 @@ const categoryBudgetsDb = require('../database/categoryBudgets');
 // ever covers one exact calendar month, so this is meaningful specifically
 // when from/to bound that same single month (the caller's job to ensure;
 // this just attaches whatever's on record for `month`, unconditionally).
+// Only on-budget accounts count, like the Budget page and Income vs Expense:
+// a category on a transaction in an off-budget account (a loan, a home, an
+// investment) isn't spending out of the budget.
 async function spendingByCategory({ from, to, month, ownerId }) {
     const dateFilter = {};
     if (from) dateFilter.$gte = new Date(from);
@@ -16,7 +20,11 @@ async function spendingByCategory({ from, to, month, ownerId }) {
     // .aggregate() bypasses Mongoose's usual query-side ObjectId casting —
     // req.authUserId round-trips through the session store's JSON
     // serialization as a plain string, so this needs an explicit cast.
-    const match = { owner: new mongoose.Types.ObjectId(ownerId), ...(Object.keys(dateFilter).length ? { date: dateFilter } : {}) };
+    const match = {
+        owner: new mongoose.Types.ObjectId(ownerId),
+        account: { $in: await onBudgetAccountIds(ownerId) },
+        ...(Object.keys(dateFilter).length ? { date: dateFilter } : {})
+    };
 
     const [direct, splits] = await Promise.all([
         Transaction.aggregate([

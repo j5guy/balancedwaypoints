@@ -18,4 +18,14 @@ async function pinTransportOptions(options) {
     return { ...options, host: address, tls: { ...(options.tls || {}), servername: options.host } };
 }
 
-module.exports = { checkMailHost, pinTransportOptions };
+// Whether a connection that is not TLS from the start must upgrade with STARTTLS before the password is sent. Without
+// it nodemailer only upgrades when the server offers to, so a server that stays quiet gets the login in clear text.
+// Port 25 is server-to-server relay and often has no TLS; ALLOW_PRIVATE_OUTBOUND=true is the operator saying the mail
+// relay is on a network they trust, the same setting that lets such a host be used at all.
+function requireTls({ port, secure }) {
+    if (secure) return false;
+    if (Number(port) === 25) return false;
+    return process.env.ALLOW_PRIVATE_OUTBOUND !== 'true';
+}
+
+module.exports = { checkMailHost, pinTransportOptions, requireTls };

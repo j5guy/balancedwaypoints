@@ -32,9 +32,6 @@ Each person has their own login, their own accounts and their own envelope budge
 ### Does it work on a phone?
 It opens on a tablet or phone but is designed for a desktop browser.
 
-### What does a license cost and what does it include?
-A self-hosted install needs a license key; a Lifetime license is a one-time purchase. Business mode is included, at no extra cost. See [License](../administering/license.md) and the live demo at `demo-launcher.allthewaypoints.com/balanced` to try it first.
-
 ## Data and privacy
 
 ### Where is my data stored?
@@ -44,7 +41,6 @@ In the MongoDB database on your own server, plus backup files you make. Sensitiv
 Yes. Balanced always writes backups to `/app/backups` inside the container, so mount your NAS share or drive there in `docker-compose.yml` and click **Check location**. There's no folder setting in the app. See [Backup location](../administering/backup-and-restore.md#backup-location).
 
 ### What does Balanced send over the internet?
-- **Licensing**: your key and an install id are checked with the licensing service when you activate and daily.
 - **Update check**: Balanced asks the ghcr.io registry for the newest image version.
 - **Help tickets**: only when you click **Send ticket**.
 - **SimpleFIN** and **Stripe**: only if you connect them.
@@ -76,7 +72,6 @@ What to know honestly:
 - LDAP over `ldaps://` verifies certificates unless `LDAP_TLS_INSECURE=true` is set.
 - Sessions are kept in memory and last 12 hours since last use. Resetting a password ends that person's sessions on every browser, and **Sign out other devices** (My Account > General) or an administrator's **Sign Out All Sessions** does too.
 - If `/metrics` is enabled without a token it is open to anyone who can reach the server.
-- Once a license is active, only an administrator can replace the key.
 - Backups contain password hashes and readable amounts; store them securely. Anyone with the database **and** the `.secrets` folder can read everything.
 - Whoever holds your database **and** the session secret (the `.secrets` folder) can read the encrypted fields; see [Data encryption](../administering/data-encryption.md).
 

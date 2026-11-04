@@ -26,7 +26,7 @@ User ─┬─< Account >─┬─< Transaction >─< (splits: Category [, Proje
       ├─< SimplefinConnection (accounts point at it), StripeConnection
       ├─< Customer >─< Invoice (lines, payments → Transaction)
       └─ PasswordReset, BackupRun
-Singletons: Settings, License
+Singletons: Settings
 ```
 
 ## Models
@@ -41,7 +41,7 @@ Singletons: Settings, License
 `owner`, `account`, `date`, `payee`, `amountCents`, `category`, `project`, `splits[{category,amountCents,project,notes(enc)}]` (when present the parent `category` and `project` are null and the sum equals the amount), `cleared` (`pending|cleared|reconciled`), `tags[]`, `notes` *(enc)*, `transferAccount` + `transferId` (both legs share the id), `importedId` (de-duplication key), `syncKey` (copy of the SimpleFIN `importedId`, set only by the bank sync; null otherwise), `schedule` + `scheduleOccurrenceDate`, `autopay`, `sortOrder` (display only). Indexes on `owner+account+date`, `owner+account+sortOrder+date+createdAt` (manual order, all descending; matches the sort of `manualSortOrderFor()`), `owner+category+date`, sparse `owner+importedId`, `owner+schedule+scheduleOccurrenceDate`, and unique partial `owner+syncKey` (only where `syncKey` is a string; it stops two overlapping bank syncs inserting the same row, and is separate from `importedId` because CSV fingerprints repeat legitimately inside one file).
 
 ### CategoryGroup, Category, CategoryBudget
-`CategoryGroup`: `name`, `isIncome`, `sortOrder`; unique `owner+name+isIncome`. `Category`: `name`, `group`, `sortOrder`, `archived`, `taxLine`, `taxLineRental`; unique `owner+group+name`. `CategoryBudget`: `category`, `month` (`YYYY-MM`), `assignedCents`; unique `owner+category+month`. Balances and Ready to Assign are **never stored**.
+`CategoryGroup`: `name`, `isIncome`, `sortOrder`; unique `owner+name+isIncome`. `Category`: `name`, `group`, `sortOrder`, `archived`, `taxLine`, `taxLineRental`; unique `owner+group+name`. `CategoryBudget`: `category`, `month` (`YYYY-MM`), `assignedCents`; unique `owner+category+month`. `month` is `YYYY-MM`, a real month from 2000-01 to 2100-12 (`utils/month.js`, enforced by a `match` on the schema, by `categoryBudgets.assign`/`copyMonth` because an upsert doesn't validate the filter's fields, and by the controllers); months are compared as strings, so a row like `2026-13` would count in every later month but never show on a month page (`scripts/fixBadBudgetMonths.js` finds and removes any from before 1.6.3). `assignedCents` is a whole number within the usual money limit (`centsField`). Balances and Ready to Assign are **never stored**.
 
 ### Payee (`payees`)
 `name` *(enc)* with `nameHash` (blind index; unique per owner), `address`, `phone`, `accountNumber` *(enc)*, `defaultCategory` and `transferAccount` (stored but not used by any feature; see [Known issues](known-issues.md)).
@@ -66,9 +66,6 @@ Singletons: Settings, License
 
 ### Settings (`settings`, singleton `_id: 'singleton'`)
 `ldap{enabled,url,bindDN,bindPass(enc),searchBase,searchFilter,verifyCertificate}`, `mail{host,port,secure,user,from,pass(enc)}`, `backup{...}`, `timezone`, `appBaseUrl`, `updateCheck{intervalHours}`, plus the actor ids that last changed LDAP and backup settings.
-
-### License (`licenses`, singleton)
-`instanceId`, `key`, `type` (`lifetime|admin`), `status`, `email`, `expiresAt`, `addons[]`, `lastValidatedAt`, `lastValidationReachable`.
 
 ### PasswordReset
 `user`, `tokenHash` (SHA-256 of the token; unique), `expiresAt` (also a TTL index that deletes the row about an hour after expiry), `createdBy` (`self|admin`).

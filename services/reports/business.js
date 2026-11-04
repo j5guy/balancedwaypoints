@@ -3,7 +3,7 @@ const categoryGroupsDb = require('../database/categoryGroups');
 const transactionsDb = require('../database/transactions');
 const entitiesDb = require('../database/entities');
 
-// Business-mode reports (see services/licensing/addons.js). Everything here
+// Business-mode reports. Everything here
 // works from the same flattened "lines": one per transaction, or one per split
 // line of a split transaction, limited to accounts assigned to an entity and
 // excluding transfers (money moving between your own accounts is neither

@@ -5,6 +5,7 @@ const usersDb = require('../services/database/users');
 const loginThrottle = require('../middleware/loginThrottle');
 const { revokeSessions } = require('../middleware/sessionGuard');
 const { LIMITS, firstProblem, checkEmail, checkPassword, checkText } = require('../utils/validate');
+const { DIFFERENT_SERVER, DIFFERENT_LDAP_SERVER, sameSmtpServer, sameLdapServer } = require('../utils/storedCredential');
 const settingsDb = require('../services/database/settings');
 const backupRunsDb = require('../services/database/backupRuns');
 const backupService = require('../services/backup/backupService');
@@ -239,6 +240,11 @@ async function updateMailSettings(req, res) {
     if (current && current.source === 'env') return res.status(400).json({ error: 'The mail server is set by environment variables on this install and can\'t be changed here' });
     const parsed = parseMailInput(req.body);
     if (parsed.error) return res.status(400).json({ error: parsed.error });
+    // A blank password keeps the stored one, but only for the same server (utils/storedCredential.js).
+    if (!parsed.pass) {
+        const stored = await settingsDb.getMailSettings();
+        if (stored && stored.pass && !sameSmtpServer(stored, parsed)) return res.status(400).json({ error: DIFFERENT_SERVER });
+    }
     const unsafe = await mailHostProblem(parsed.host);
     if (unsafe) return res.status(400).json({ error: unsafe });
     await settingsDb.setMailSettings(parsed);
@@ -262,12 +268,17 @@ async function testMailSettings(req, res) {
     if (hasBody) {
         const parsed = parseMailInput(req.body);
         if (parsed.error) return res.status(400).json({ error: parsed.error });
-        const unsafe = await mailHostProblem(parsed.host);
-        if (unsafe) return res.status(400).json({ error: unsafe });
+        // The active password (saved, or from SMTP_PASS) goes only to the server it belongs to, and the
+        // check runs before anything touches the network.
         if (!parsed.pass) {
             const existing = await systemMailer.resolve();
-            if (existing) parsed.pass = existing.pass;
+            if (existing && existing.pass) {
+                if (!sameSmtpServer(existing, parsed)) return res.status(400).json({ error: DIFFERENT_SERVER });
+                parsed.pass = existing.pass;
+            }
         }
+        const unsafe = await mailHostProblem(parsed.host);
+        if (unsafe) return res.status(400).json({ error: unsafe });
         cfg = parsed;
     } else {
         cfg = await systemMailer.resolve();
@@ -339,6 +350,11 @@ async function updateLdapSettings(req, res) {
     if (parsed.enabled && !parsed.bindPassword && !(existing && existing.bindPassword)) {
         return res.status(400).json({ error: 'bindPassword is required' });
     }
+    // The stored bind password is kept only for the same server and bind DN (utils/storedCredential.js). Clearing the
+    // address is allowed: settingsDb.setLdapSettings drops the password then, so nothing is left to carry over.
+    if (parsed.url && !parsed.bindPassword && existing && existing.bindPassword && !sameLdapServer(existing, parsed)) {
+        return res.status(400).json({ error: DIFFERENT_LDAP_SERVER });
+    }
 
     await settingsDb.setLdapSettings(parsed, req.session.userId);
     const cfg = await resolveLdapConfig();
@@ -365,6 +381,7 @@ async function testLdapSettings(req, res) {
         if (!parsed.bindPassword) {
             const existing = await settingsDb.getLdapSettings();
             if (!existing || !existing.bindPassword) return res.status(400).json({ error: 'bindPassword is required' });
+            if (!sameLdapServer(existing, parsed)) return res.status(400).json({ error: DIFFERENT_LDAP_SERVER });
             parsed.bindPassword = existing.bindPassword;
         }
         cfg = parsed;

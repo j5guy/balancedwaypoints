@@ -20,10 +20,6 @@
             document.getElementById('home-dashboard').value = account.homeDashboard || 'budget';
             const businessBox = document.getElementById('business-mode');
             businessBox.checked = !!account.businessMode;
-            if (!account.businessAvailable) {
-                businessBox.disabled = true;
-                document.getElementById('business-mode-hint').textContent = 'Business mode is unavailable while the license is not active.';
-            }
 
             const tzSelect = document.getElementById('timezone');
             tzSelect.innerHTML = '';
@@ -53,11 +49,7 @@
                 method: 'PUT',
                 body: {
                     homeDashboard: document.getElementById('home-dashboard').value,
-                    // Omitted while the add-on isn't licensed (the box is
-                    // disabled) so saving General never trips the server's
-                    // entitlement check.
-                    businessMode: document.getElementById('business-mode').disabled
-                        ? undefined : document.getElementById('business-mode').checked,
+                    businessMode: document.getElementById('business-mode').checked,
                     timezone: document.getElementById('timezone').value
                 }
             });

@@ -4,7 +4,7 @@ const reports = require('../../controllers/businessReportsController');
 const { requireApiAuth } = require('../../middleware/auth');
 const { requireApiBusiness } = require('../../middleware/business');
 
-// Business mode only (licensed add-on + this person's own switch) — and
+// Business mode only (this person's own switch) — and
 // session-only: unlike the personal reports these don't accept an API key.
 router.use(requireApiAuth);
 router.use(requireApiBusiness);

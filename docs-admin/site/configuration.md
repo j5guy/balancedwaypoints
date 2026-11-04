@@ -16,7 +16,7 @@ Balanced reads settings from four places. The list of environment variables for 
 
 ## 1. Environment variables
 
-Read at start-up in `config/config.js`, `config/mongoUri.js`, `config/licensing.js`, `config/support.js`, `config/community.js` and a few services. `.env` is loaded by `dotenv` for local development only; the Docker image has none. `NODE_ENV` defaults to `production`; `TZ` is overwritten in `server.js`.
+Read at start-up in `config/config.js`, `config/mongoUri.js`, `config/support.js`, `config/community.js` and a few services. `.env` is loaded by `dotenv` for local development only; the Docker image has none. `NODE_ENV` defaults to `production`; `TZ` is overwritten in `server.js`.
 
 | Variable | Read in |
 |---|---|
@@ -28,7 +28,6 @@ Read at start-up in `config/config.js`, `config/mongoUri.js`, `config/licensing.
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `services/bootstrap/createInitialAdmin.js` (run by `docker-entrypoint.sh` through `scripts/bootstrapAdmin.js`) |
 | `LDAP_*` | `config/ldapAuth.js` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `MAIL_FROM` | `services/mail/systemMailer.js` |
-| `LICENSE_SERVER_URL`, `LICENSE_OFFLINE_PUBLIC_KEY_JWK` | `config/licensing.js`, `services/licensing/offline.js` |
 | `TRUST_PROXY` | `server.js` |
 | `SETTINGS_IN_DATABASE` | `services/settings/databaseCopy.js` |
 | `ANSWERED_URL`, `X_URL` | `config/support.js`, `config/community.js` |

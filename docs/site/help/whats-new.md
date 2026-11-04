@@ -8,14 +8,29 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.6.5
+
+- A category on a transaction in an **off-budget** account (a loan, a home, an investment) no longer changes **Ready to Assign** or any envelope. The transaction keeps its category; the budget just ignores it, since no money left your budget accounts. See [Reading the budget](../budget/read-the-budget.md#what-does-and-doesnt-count). If your Ready to Assign changes after updating, this is why.
+- The [Spending report](../reports/spending-by-category.md), the dashboard spending widgets and the weekly summary email now count only on-budget accounts, so they agree with the budget.
+
+## v1.6.4
+
+- A saved mail or LDAP password is now only used for the server it was saved with. If you change the host, port, TLS setting or username of a mail server (**My Account > Mail Server** or **Admin > Mail Server**), or the server address or bind DN on **Admin > LDAP**, type the password again before you save or test. See [Your mail server](../account/mail-server.md) and [LDAP sign-in](../administering/ldap-sign-in.md).
+- A mail server saved in Balanced that isn't encrypted from the start must offer STARTTLS before the login is sent (port 25 is exempt). A relay on your own network that only speaks plain SMTP needs `ALLOW_PRIVATE_OUTBOUND=true` ([Environment variables](../administering/environment-variables.md)).
+
+## v1.6.3
+
+- The budget API and pages now refuse a month that doesn't exist (such as `2026-13` or `2026-00`) instead of saving an amount in it that no month page could show. If an API script or a mistyped address already did that, administrators can find and remove those amounts with `fixBadBudgetMonths.js` ([Command-line tools](../administering/command-line-tools.md)).
+
+## v1.6.2
+
+- For API users: the report endpoints now refuse out-of-range values with a `400` instead of running a very slow query: `months` on net worth must be 1 to 120, `pastAmount` and `futureAmount` on the forecast 1 to 1000, and `from`/`to` must be real dates. See [API access](../account/api-access.md).
+- The net worth report reads your transactions once instead of once per month.
+
 ## v1.5.25
 
 - Restoring a personal backup now checks the whole file first: every record must be yours and must not link to anyone else's accounts or bank connections, or nothing is restored. See [Back up and restore your data](../account/backups.md).
 - If a restore fails part-way, your existing data is put back as it was instead of being left half-replaced. This applies to site restores too ([Backup and restore](../administering/backup-and-restore.md#restore)).
-
-## v1.5.24
-
-- **Business mode is now included with every license.** It used to be a paid add-on. There is nothing to buy: it is still off until each person turns it on under **My Account > General**, and existing data is untouched. The **Buy the Business add-on** button and the **Add-ons** line are gone from **Admin > License**. See [Business mode](../business/index.md) and [License](../administering/license.md).
 
 ## v1.5.23
 
@@ -154,7 +169,6 @@ The same list is in the app: click **What's new** in the footer. Version numbers
 ## v1.2.2
 
 - Balanced Waypoints moves to version 1.x.
-- **No more free trial.** A new install asks for a license key on the License page, with links to buy a Lifetime license and to the live demo. A trial key issued earlier keeps working until it expires.
 - An **X** button in the footer (set `X_URL` to change it or empty to hide it).
 
 ## v0.27.1
@@ -166,9 +180,8 @@ The same list is in the app: click **What's new** in the footer. Version numbers
 
 ## v0.27.0
 
-- **Business mode (paid add-on):** entities, tax lines, [projects](../business/projects.md), [customers and invoices](../business/invoices.md), [Stripe sync](../business/stripe.md) and [business reports](../business/reports.md). See [Business mode](../business/index.md) and [what isn't included yet](../business/limits.md).
+- **Business mode:** entities, tax lines, [projects](../business/projects.md), [customers and invoices](../business/invoices.md), [Stripe sync](../business/stripe.md) and [business reports](../business/reports.md). See [Business mode](../business/index.md) and [what isn't included yet](../business/limits.md).
 - Rules can **Set project to**; schedules can now be split into categories ([Split schedules](../schedules/split-schedules.md)) and carry a project.
-- **Admin > License** shows whether Business mode is covered, with **Refresh license** and **Buy the Business add-on**.
 
 ## v0.26.0
 

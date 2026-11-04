@@ -15,7 +15,7 @@
 const nodemailer = require('nodemailer');
 const settingsDb = require('../database/settings');
 const logger = require('../../utils/logger');
-const { pinTransportOptions } = require('./safeTransport');
+const { pinTransportOptions, requireTls } = require('./safeTransport');
 
 function fromEnv() {
     const host = (process.env.SMTP_HOST || '').trim();
@@ -39,10 +39,13 @@ async function resolve() {
     return null;
 }
 
+// A server saved from Admin > Mail Server (or typed into its Test form, which has no `source`) must use STARTTLS
+// when it isn't implicit TLS; a server from SMTP_HOST is the operator's own and keeps nodemailer's default.
 const transportOptions = (cfg) => ({
     host: cfg.host,
     port: cfg.port,
     secure: !!cfg.secure,
+    ...(cfg.source === 'env' || !cfg.user ? {} : { requireTLS: requireTls({ port: cfg.port, secure: !!cfg.secure }) }),
     auth: cfg.user ? { user: cfg.user, pass: cfg.pass || '' } : undefined
 });
 

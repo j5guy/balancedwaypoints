@@ -11,7 +11,7 @@ router.get('/', (req, res) => {
     res.render('index', { title: 'Welcome' });
 });
 
-// Behind the license gate like everything else, but needs no login.
+// Needs no login.
 router.get('/whats-new', (req, res) => {
     res.render('whatsNew/index', { title: "What's new", releases: require('../config/whatsNew') });
 });

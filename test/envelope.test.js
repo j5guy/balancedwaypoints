@@ -150,3 +150,88 @@ test('copying a month creates the target rows, overwrites existing ones and leav
     assert.equal(await CategoryBudget.countDocuments({ owner, month: '2026-01' }), 3);
     assert.equal(await CategoryBudget.countDocuments({ owner, month: '2026-02' }), 1);
 });
+
+// Category activity in an account that isn't on the budget never came out of the money Ready to Assign is measured
+// against, so it must not move Ready to Assign or any envelope.
+async function addOffBudgetActivity(owner) {
+    const rent = await Category.findOne({ owner, name: 'Rent' });
+    const groceries = await Category.findOne({ owner, name: 'Groceries' });
+    const play = await Category.findOne({ owner, name: 'Play' });
+    const salary = await Category.findOne({ owner, name: 'Salary' });
+    const [loan] = await Account.create([{ owner, name: 'Mortgage', startingBalanceCents: -20000000, onBudget: false }]);
+    const tx = (date, amountCents, extra = {}) => ({ owner, account: loan._id, date: at(date), amountCents, cleared: 'cleared', ...extra });
+    await Transaction.create([
+        tx('2026-01-08T00:00:00.000Z', -50000, { category: rent._id }),                 // "Mortgage interest"
+        tx('2026-01-09T00:00:00.000Z', -9000, { splits: [{ category: groceries._id, amountCents: -6000 }, { category: play._id, amountCents: -3000 }] }),
+        tx('2026-02-02T00:00:00.000Z', 700, { category: salary._id }),
+        tx('2026-03-02T00:00:00.000Z', -1200, { category: groceries._id })
+    ]);
+    return loan;
+}
+
+const figures = (summary) => ({
+    onBudget: summary.onBudgetBalanceCents,
+    readyToAssign: summary.readyToAssignCents,
+    categories: summary.categories.map((c) => [c.category.name, c.assignedCents, c.activityCents, c.balanceCents]).sort(),
+    income: summary.incomeCategories.map((c) => [c.category.name, c.activityCents]).sort()
+});
+
+test('categorized transactions in an off-budget account change nothing in the budget', async () => {
+    const { owner } = await seed();
+    const months = ['2026-01', '2026-02', '2026-03', '2026-04'];
+    const before = {};
+    for (const month of months) before[month] = figures(await envelope.summary(month, owner));
+
+    await addOffBudgetActivity(owner);
+
+    for (const month of months) {
+        const after = figures(await envelope.summary(month, owner));
+        assert.deepEqual(after, before[month], month);
+        assert.equal(after.onBudget, after.readyToAssign + sum(after.categories, (c) => c[3]), `${month}: invariant`);
+    }
+});
+
+test('turning an account off-budget gives the same figures as if it had never been on the budget', async () => {
+    const { owner } = await seed();
+    const baseline = {};
+    for (const month of ['2026-01', '2026-02', '2026-03']) baseline[month] = figures(await envelope.summary(month, owner));
+
+    const loan = await addOffBudgetActivity(owner);
+    await Account.updateOne({ _id: loan._id }, { onBudget: true });
+    const asOnBudget = figures(await envelope.summary('2026-01', owner));
+    assert.notDeepEqual(asOnBudget, baseline['2026-01'], 'on the budget it counts');
+
+    await Account.updateOne({ _id: loan._id }, { onBudget: false });
+    for (const month of Object.keys(baseline)) {
+        assert.deepEqual(figures(await envelope.summary(month, owner)), baseline[month], month);
+    }
+});
+
+test('the spending report counts only on-budget accounts and agrees with the budget page', async () => {
+    const spendingByCategory = require('../services/reports/spendingByCategory');
+    const { owner } = await seed();
+    const range = { from: '2026-01-01T00:00:00.000Z', to: '2026-01-31T23:59:59.999Z', ownerId: String(owner) };
+    const before = await spendingByCategory(range);
+
+    await addOffBudgetActivity(owner);
+    const after = await spendingByCategory(range);
+    assert.deepEqual(after.map((r) => [r.category.name, r.totalCents]), before.map((r) => [r.category.name, r.totalCents]));
+
+    const jan = await envelope.summary('2026-01', owner);
+    const activity = Object.fromEntries(jan.categories.map((c) => [c.category.name, c.activityCents]));
+    for (const row of after) assert.equal(row.totalCents, activity[row.category.name], row.category.name);
+});
+
+test('with no on-budget account there is no budget activity and no spending', async () => {
+    const spendingByCategory = require('../services/reports/spendingByCategory');
+    const owner = db.newOwner();
+    const [group] = await CategoryGroup.create([{ owner, name: 'Bills' }]);
+    const [rent] = await Category.create([{ owner, name: 'Rent', group: group._id }]);
+    const [account] = await Account.create([{ owner, name: 'House', startingBalanceCents: 100, onBudget: false }]);
+    await Transaction.create([{ owner, account: account._id, date: at('2026-01-05T00:00:00.000Z'), amountCents: -500, category: rent._id }]);
+
+    const jan = await envelope.summary('2026-01', owner);
+    assert.equal(jan.readyToAssignCents, 0);
+    assert.equal(jan.categories[0].balanceCents, 0);
+    assert.deepEqual(await spendingByCategory({ ownerId: String(owner) }), []);
+});

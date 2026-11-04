@@ -11,6 +11,19 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.6.5',
+        highlights: [
+            'Ready to Assign no longer changes when a transaction in an off-budget account has a category',
+            'The Spending report now counts only on-budget accounts, like the budget'
+        ],
+        notes: [
+            {
+                title: 'Off-budget accounts and categories',
+                text: 'A category on a transaction in an off-budget account (a loan, a home, an investment) used to change that envelope and Ready to Assign even though no money left your budget accounts. Those categories are now ignored by the budget and the Spending report; the transaction keeps its category. If your Ready to Assign or Spending report changes after updating, this is why.'
+            }
+        ]
+    },
+    {
         version: 'v1.6.4',
         highlights: [
             'A saved mail or LDAP password is now only used for the server it was saved with',

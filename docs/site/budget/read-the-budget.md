@@ -40,7 +40,7 @@ Categories in an **income group** have no Assigned or Available. They are listed
 
 - **Transfers** between two on-budget accounts change nothing: the money stays in your on-budget pool.
 - A transfer from an on-budget account to an **off-budget** account (for example a loan or investment) takes money out of the pool, so it lowers Ready to Assign. If you want such a payment to come out of a category envelope instead, enter it as a categorized expense in the on-budget account.
-- **Off-budget** accounts never affect the envelope numbers.
+- **Off-budget** accounts never affect the envelope numbers. If a transaction in an off-budget account has a category (typed, imported or set by a rule), it keeps that category, but it is ignored here: it doesn't change Ready to Assign or any category's activity or balance, and it isn't in the spending report. Turning an account off budget has the same effect as if it had never been on the budget.
 - Entries dated in the **future** aren't real transactions yet (they are one-time schedules), so they don't change the budget until they post. See [Future-dated entries](../register/future-dated-entries.md).
 
 ## Common mistakes

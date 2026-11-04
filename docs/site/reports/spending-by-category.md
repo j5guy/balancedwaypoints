@@ -6,7 +6,7 @@ order: 101
 
 # Spending by category
 
-A horizontal bar per category showing how much you spent in the period, largest first. Only spending counts: money coming in (income and refunds that make a category positive) is left out, and so are transfers, because they have no category. Split transactions are counted line by line. Spending in every account is included, not only on-budget ones.
+A horizontal bar per category showing how much you spent in the period, largest first. Only spending counts: money coming in (income and refunds that make a category positive) is left out, and so are transfers, because they have no category. Split transactions are counted line by line. Only **on-budget** accounts count, the same as the [budget](../budget/read-the-budget.md) and [Income vs expense](income-vs-expense.md): a category on a transaction in an off-budget account (a loan, a home, an investment) isn't spending out of your budget, so it isn't shown here.
 
 ## Compare with your budget
 

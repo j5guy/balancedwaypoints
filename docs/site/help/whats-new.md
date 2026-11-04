@@ -8,6 +8,11 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.6.5
+
+- A category on a transaction in an **off-budget** account (a loan, a home, an investment) no longer changes **Ready to Assign** or any envelope. The transaction keeps its category; the budget just ignores it, since no money left your budget accounts. See [Reading the budget](../budget/read-the-budget.md#what-does-and-doesnt-count). If your Ready to Assign changes after updating, this is why.
+- The [Spending report](../reports/spending-by-category.md), the dashboard spending widgets and the weekly summary email now count only on-budget accounts, so they agree with the budget.
+
 ## v1.6.4
 
 - A saved mail or LDAP password is now only used for the server it was saved with. If you change the host, port, TLS setting or username of a mail server (**My Account > Mail Server** or **Admin > Mail Server**), or the server address or bind DN on **Admin > LDAP**, type the password again before you save or test. See [Your mail server](../account/mail-server.md) and [LDAP sign-in](../administering/ldap-sign-in.md).

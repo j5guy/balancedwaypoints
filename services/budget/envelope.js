@@ -11,6 +11,13 @@
 //   sum(on-budget account balances through that month)
 //     = readyToAssignCents + sum(category balances through that month)
 //
+// Only on-budget accounts take part in either side of that equation. A
+// category on a transaction in an off-budget account is ignored here (it is
+// kept on the transaction, just not budgeted), so it can't change Ready to
+// Assign or an envelope. A transfer from an on-budget account to an off-budget
+// one has no category, so it lowers the on-budget total, and Ready to Assign
+// with it, with no envelope to take it from.
+//
 // One consequence: assigning money to a future month before it arrives isn't
 // supported (Ready to Assign only reflects the viewed month and earlier).
 const mongoose = require('mongoose');
@@ -18,6 +25,7 @@ const Account = require('../../models/account');
 const Transaction = require('../../models/transaction');
 const categoriesDb = require('../database/categories');
 const categoryBudgetsDb = require('../database/categoryBudgets');
+const { onBudgetAccountIds } = require('./onBudgetAccounts');
 
 function monthEndExclusive(month) {
     const [year, monthNum] = month.split('-').map(Number);
@@ -50,8 +58,11 @@ async function activityByCategory(month, ownerId) {
     const end = monthEndExclusive(month);
     const monthStart = new Date(`${month}-01T00:00:00.000Z`);
     const inMonth = (amount) => ({ $sum: { $cond: [{ $gte: ['$date', monthStart] }, amount, 0] } });
+    // Only on-budget accounts: a category on a transaction in an off-budget account never came out of the money
+    // Ready to Assign is measured against, so counting it would conjure (or swallow) money to assign.
+    const accountIds = await onBudgetAccountIds(ownerId);
     const [facets] = await Transaction.aggregate([
-        { $match: { owner: new mongoose.Types.ObjectId(ownerId), date: { $lt: end } } },
+        { $match: { owner: new mongoose.Types.ObjectId(ownerId), account: { $in: accountIds }, date: { $lt: end } } },
         { $facet: {
             direct: [
                 { $match: { category: { $ne: null } } },

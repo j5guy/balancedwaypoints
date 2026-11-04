@@ -32,10 +32,6 @@ The same list is in the app: click **What's new** in the footer. Version numbers
 - Restoring a personal backup now checks the whole file first: every record must be yours and must not link to anyone else's accounts or bank connections, or nothing is restored. See [Back up and restore your data](../account/backups.md).
 - If a restore fails part-way, your existing data is put back as it was instead of being left half-replaced. This applies to site restores too ([Backup and restore](../administering/backup-and-restore.md#restore)).
 
-## v1.5.24
-
-- **Business mode is now included with every license.** It used to be a paid add-on. There is nothing to buy: it is still off until each person turns it on under **My Account > General**, and existing data is untouched. The **Buy the Business add-on** button and the **Add-ons** line are gone from **Admin > License**. See [Business mode](../business/index.md) and [License](../administering/license.md).
-
 ## v1.5.23
 
 - Home and vehicle registers now show the value on each row. A value of 100 followed by 98 used to read 100, then -2; it now reads 100, then 98. The estimated value and net worth use the latest entry, as before. See [Home and vehicle accounts](../accounts/home-and-vehicle.md#record-a-new-value).
@@ -173,7 +169,6 @@ The same list is in the app: click **What's new** in the footer. Version numbers
 ## v1.2.2
 
 - Balanced Waypoints moves to version 1.x.
-- **No more free trial.** A new install asks for a license key on the License page, with links to buy a Lifetime license and to the live demo. A trial key issued earlier keeps working until it expires.
 - An **X** button in the footer (set `X_URL` to change it or empty to hide it).
 
 ## v0.27.1
@@ -185,9 +180,8 @@ The same list is in the app: click **What's new** in the footer. Version numbers
 
 ## v0.27.0
 
-- **Business mode (paid add-on):** entities, tax lines, [projects](../business/projects.md), [customers and invoices](../business/invoices.md), [Stripe sync](../business/stripe.md) and [business reports](../business/reports.md). See [Business mode](../business/index.md) and [what isn't included yet](../business/limits.md).
+- **Business mode:** entities, tax lines, [projects](../business/projects.md), [customers and invoices](../business/invoices.md), [Stripe sync](../business/stripe.md) and [business reports](../business/reports.md). See [Business mode](../business/index.md) and [what isn't included yet](../business/limits.md).
 - Rules can **Set project to**; schedules can now be split into categories ([Split schedules](../schedules/split-schedules.md)) and carry a project.
-- **Admin > License** shows whether Business mode is covered, with **Refresh license** and **Buy the Business add-on**.
 
 ## v0.26.0
 

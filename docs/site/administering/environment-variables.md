@@ -64,13 +64,6 @@ Set these as `environment:` entries on the `app` service in `docker-compose.yml`
 | `CURRENCY_SYMBOL` | `$` | The symbol shown before amounts on screens and in emails. A label only, with no conversion. Write `"$$"` in compose files to get a single `$`. |
 | `X_URL` | `https://x.com/allthewaypoints` | The footer's **Follow us on X** link. Set empty to hide it. |
 
-## Licensing
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `LICENSE_SERVER_URL` | `https://licensing.allthewaypoints.com` | Comma-separated failover mirrors of the same licensing service. |
-| `LICENSE_OFFLINE_PUBLIC_KEY_JWK` | empty | Public key for verifying offline license tokens. |
-
 ## Other
 
 | Variable | Default | Purpose |

@@ -20,7 +20,7 @@ Controllers stay thin; the domain logic is in `services/`. Everything that reads
 
 ## `services/database/` (data access)
 
-One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`, `categories`, `categoryBudgets`, `categoryGroups`, `customers`, `entities`, `invoices`, `license`, `passwordResets`, `payees`, `projects`, `rules`, `schedules`, `settings`, `simplefinConnections`, `stripeConnections`, `tags`, `transactions`, `users`, plus:
+One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`, `categories`, `categoryBudgets`, `categoryGroups`, `customers`, `entities`, `invoices`, `passwordResets`, `payees`, `projects`, `rules`, `schedules`, `settings`, `simplefinConnections`, `stripeConnections`, `tags`, `transactions`, `users`, plus:
 
 - `notesCrypto.js`: `encryptNotes`, `decryptNotes`, and split/override variants. Shared by transactions, schedules and accounts.
 - `categoryCleanup.js`: duplicate detection, merging (re-points transactions, splits, budgets, payee defaults, rule actions and dashboard selections) and bulk delete of unused categories.
@@ -65,4 +65,4 @@ Notable behavior in `transactions.js`: `update(id, data, ownerId, { unlessReconc
 
 ## Others
 
-`rules/applyRules.js` (match and apply, see [Extending](extending.md)), `licensing/*` ([Licensing](licensing.md)), `backup/*` ([Backup internals](backup-internals.md)), `updates/*` (GHCR tag check, `0 */N * * *`), `logging/exportTransports.js` and `metrics/*` ([Observability](observability.md)), `demo/*`, `bootstrap/createInitialAdmin.js`, `export/personalExport.js`.
+`rules/applyRules.js` (match and apply, see [Extending](extending.md)), `backup/*` ([Backup internals](backup-internals.md)), `updates/*` (GHCR tag check, `0 */N * * *`), `logging/exportTransports.js` and `metrics/*` ([Observability](observability.md)), `demo/*`, `bootstrap/createInitialAdmin.js`, `export/personalExport.js`.

@@ -51,7 +51,3 @@ A session also ends right away, on every browser and device, when your password 
 ## Log out
 
 Click **Log out** at the right end of the menu.
-
-## The license screen
-
-On a self-hosted server with no active license, every page (including the login page) redirects to **License** until an administrator activates a key. Regular users can't do anything about it; tell your administrator. See [License](../administering/license.md).

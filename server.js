@@ -29,7 +29,6 @@ const timezoneSettings = require('./services/settings/timezone');
 const { getUpdateStatus } = require('./services/updates/checkForUpdates');
 const startSimplefinScheduler = require('./services/simplefin/simplefinScheduler');
 const startStripeScheduler = require('./services/stripe/stripeScheduler');
-const startLicenseScheduler = require('./services/licensing/scheduler');
 const logExportSettingsStore = require('./services/settings/store');
 const metricsMiddleware = require('./middleware/metrics');
 const metricsRoute = require('./routes/metrics');
@@ -82,13 +81,6 @@ updateCheckScheduler.reload().catch((err) => logger.error('Initial update check 
 // connected a SimpleFIN bridge, see services/simplefin/.
 dbReady.then(() => startSimplefinScheduler());
 dbReady.then(() => startStripeScheduler());
-
-// Re-validates the existing key at boot, then re-checks daily — see
-// services/licensing/gate.js. A fresh install with no key stays gated at
-// /license until a license key is entered there.
-// middleware/license.js gates every route (including login/signup) on the
-// result.
-startLicenseScheduler();
 
 // Demo mode: wipes the entire database nightly and reseeds a persistent
 // admin login — see services/demo/scheduler.js. Never on for a real
@@ -226,10 +218,8 @@ app.use((req, res, next) => {
     next();
 });
 
-// Access gate — before every route below, so an unlicensed/expired install
-// (self-hosted) or an inactive subscription (cloud) redirects instead of
-// exposing app functionality. This is the one file that differs between the
-// self-hosted and cloud-hosted builds — see middleware/accessGate.js.
+// Access gate — before every route below. A pass-through in this build; see
+// middleware/accessGate.js.
 const { accessGate } = require('./middleware/accessGate');
 app.use(accessGate);
 
@@ -240,8 +230,6 @@ app.use(attachBusiness);
 // Routes
 const { doubleCsrfProtection } = require('./middleware/csrf');
 const { apiBaselineLimiter } = require('./middleware/rateLimit');
-const licensePagesRoutes = require('./routes/licensePages');
-const licenseApiRoutes = require('./routes/api/license');
 const pagesRoutes = require('./routes/pages');
 const authPagesRoutes = require('./routes/authPages');
 const adminPagesRoutes = require('./routes/admin');
@@ -295,9 +283,7 @@ apiRouter.use('/entities', entitiesApiRoutes);
 apiRouter.use('/customers', customersApiRoutes);
 apiRouter.use('/invoices', invoicesApiRoutes);
 apiRouter.use('/stripe', stripeApiRoutes);
-apiRouter.use('/license', licenseApiRoutes);
 
-app.use('/license', licensePagesRoutes);
 app.use('/', pagesRoutes);
 app.use('/auth', authPagesRoutes);
 app.use('/admin', adminPagesRoutes);

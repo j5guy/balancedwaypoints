@@ -11,6 +11,19 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.7.0',
+        highlights: [
+            'License keys are gone: there is nothing to activate or renew',
+            'Business mode can be turned on by anyone under My Account > General'
+        ],
+        notes: [
+            {
+                title: 'No more license keys',
+                text: 'The app no longer asks for a license key. The activation page, the daily license check and the License tile in Admin have been removed, and Balanced works as soon as it starts.'
+            }
+        ]
+    },
+    {
         version: 'v1.6.5',
         highlights: [
             'Ready to Assign no longer changes when a transaction in an off-budget account has a category',
@@ -62,19 +75,7 @@ module.exports = [
             }
         ]
     },
-    {
-        version: 'v1.5.26',
-        highlights: [
-            'A firewall or web-protection page in front of the license service can no longer deactivate your license',
-            'Only an explicit "not valid" answer from the licensing service itself revokes a key'
-        ],
-        notes: [
-            {
-                title: 'The license is safer from network hiccups',
-                text: "A firewall, proxy or web-protection page standing in front of the license service could answer in its place, and Balanced would take that as the license being invalid and switch it off. Now only an explicit \"not valid\" answer from the licensing service itself deactivates a key. Anything else is treated as the service being unreachable, and your license stays as it was until the next successful check."
-            }
-        ]
-    },
+
     {
         version: 'v1.5.25',
         highlights: [
@@ -88,19 +89,7 @@ module.exports = [
             }
         ]
     },
-    {
-        version: 'v1.5.24',
-        highlights: [
-            'Business mode is now included with every license, at no extra cost',
-            'It is still off until you turn it on under My Account > General'
-        ],
-        notes: [
-            {
-                title: 'Business mode is included',
-                text: "It used to be a paid add-on. Now every Balanced license includes it: entities, projects, customers and invoices, Stripe sync and business reports. Nothing changes until you want it: it stays off until each person turns it on under My Account > General, and your budget looks exactly the same without it. The Buy button and the Add-ons line on Admin > License are gone."
-            }
-        ]
-    },
+
     {
         version: 'v1.5.23',
         highlights: [
@@ -533,14 +522,9 @@ module.exports = [
         version: 'v1.2.2',
         highlights: [
             'Balanced Waypoints is now at version 1.2.2',
-            'There is no free trial any more: a new install asks for a license key, with a link to the live demo',
             'An X button in the footer'
         ],
         notes: [
-            {
-                title: 'Try the demo first',
-                text: 'A new install now asks for a license key on the License page, with links to buy a Lifetime license and to the live demo at demo-balanced.allthewaypoints.com. The free trial has been removed. A trial key issued earlier keeps working until it expires.'
-            },
             {
                 title: 'X in the footer',
                 text: 'The footer has a button for the X account, on its own row under the version.'
@@ -577,15 +561,15 @@ module.exports = [
     {
         version: 'v0.27.0',
         highlights: [
-            'Business mode (paid add-on): entities, projects, customers, invoices, Stripe sync and business reports',
+            'Business mode: entities, projects, customers, invoices, Stripe sync and business reports',
             'Track income and spending by project, including per-line projects on split transactions and schedules',
             'Invoices you can email, print or save as PDF, with payments matched to deposits already in your register',
             'Import Stripe charges, fees, refunds and payouts automatically'
         ],
         notes: [
             {
-                title: 'New: Business mode, a paid add-on',
-                text: 'When your license includes the Business add-on, My Account → General shows a "Business mode" switch that adds a Business section to the menu. Without the add-on the switch is greyed out and nothing else changes. Admin → License shows whether Business mode is covered, has a "Refresh license" button, and a button to buy the add-on onto your existing key.'
+                title: 'New: Business mode',
+                text: 'My Account → General shows a "Business mode" switch that adds a Business section to the menu. Turn it on for yourself; nothing else changes for anyone who leaves it off.'
             },
             {
                 title: 'Setup: entities and tax lines',
@@ -712,16 +696,7 @@ module.exports = [
             }
         ]
     },
-    {
-        version: 'v0.22.1b',
-        highlights: ['Start a free trial from the license page on a fresh install'],
-        notes: [
-            {
-                title: 'Free trial from the license page',
-                text: 'A fresh install can now start a free trial directly: enter a valid email address and the license key is sent there, then paste it into the activation form.'
-            }
-        ]
-    },
+
     {
         version: 'v0.22.0b',
         highlights: [

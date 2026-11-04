@@ -8,21 +8,11 @@
 const mongoose = require('mongoose');
 const logger = require('../../utils/logger');
 const createInitialAdmin = require('../bootstrap/createInitialAdmin');
-const License = require('../../models/license');
 
 async function resetDemoData() {
     logger.info('Demo reset: dropping database…');
 
-    // models/license.js is explicit that its singleton doc (instanceId +
-    // activated key) MUST survive a container recreate so the install
-    // doesn't lose its license — a demo box's nightly dropDatabase() is no
-    // different in that respect. Snapshot it here and restore it after,
-    // rather than let it get wiped and re-gated like everything else.
-    const licenseSnapshot = await License.findById('singleton').lean();
-
     await mongoose.connection.dropDatabase();
-
-    if (licenseSnapshot) await License.create(licenseSnapshot);
 
     // Recreates the persistent operator login from ADMIN_EMAIL/ADMIN_PASSWORD
     // (see services/bootstrap/createInitialAdmin.js) — without this, the

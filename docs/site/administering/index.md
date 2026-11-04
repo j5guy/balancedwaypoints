@@ -13,9 +13,8 @@ This section is for the person who runs the server. Administrators see an **Admi
 1. [Install with Docker](install-with-docker.md) (and the [Raspberry Pi notes](raspberry-pi.md))
 2. [Persistent storage](persistent-storage.md): where your data lives and how to move it.
 3. [First steps after installing](first-steps.md): a checklist.
-4. [License](license.md): activate your key.
-5. [Reverse proxy and HTTPS](reverse-proxy-and-https.md)
-6. [Environment variables](environment-variables.md): every setting you can put in the compose file.
+4. [Reverse proxy and HTTPS](reverse-proxy-and-https.md)
+5. [Environment variables](environment-variables.md): every setting you can put in the compose file.
 
 ## The Admin page
 
@@ -29,7 +28,6 @@ Open **Admin** from the menu. The cards are grouped into sections, and the row o
 | **Data & backups** | **Backups** | [Backup and restore](backup-and-restore.md) |
 | **Install & maintenance** | **Settings** | [Admin settings](admin-settings.md) (link address, timezone, TLS), [Logging and metrics](logging-and-metrics.md) |
 | | **Updates** | [Updates](updates.md) |
-| | **License** | [License](license.md) |
 
 ## Day to day
 

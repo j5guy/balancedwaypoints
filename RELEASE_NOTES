@@ -1,3 +1,11 @@
+v1.7.0
+------
+Removed: license keys. The app no longer asks for a license, so the /license activation page, the daily license check, the Admin > License screen and offline-license support are gone, and nothing is contacted to validate an install. Every page works as soon as the app starts.
+Changed: Business mode is no longer tied to anything: every person can turn it on under My Account > General, the Stripe background sync runs whenever a Stripe connection exists, and the account endpoint no longer returns businessAvailable.
+Removed: LICENSE_SERVER_URL and LICENSE_OFFLINE_PUBLIC_KEY_JWK from docker-compose.yml and dist-example/docker-compose.yml. Delete them from your own compose file if you copied it; leftovers are ignored.
+Removed: the license tests (test/license.test.js, test/licenseClient.test.js). An old licenses collection is no longer read and can be dropped.
+Upgrade: no data migration.
+
 v1.6.5
 ------
 Fixed: a categorized transaction in an off-budget account moved Ready to Assign. services/budget/envelope.js activityByCategory() matched every account of the owner, while onBudgetAccountBalanceThroughMonth() counts only on-budget ones, and Ready to Assign is the difference between the two, so -$100 "Mortgage interest" categorized Housing in an off-budget loan lowered Housing's balance by $100 with nothing leaving the on-budget total and Ready to Assign rose by $100. The same happened for splits, rule-applied categories and CSV or SimpleFIN rows in such an account. activityByCategory() now matches only the owner's on-budget accounts (new services/budget/onBudgetAccounts.js), so the documented invariant (on-budget balance = Ready to Assign + category balances) holds regardless of where a category ends up. The category stays on the transaction; it just isn't budgeted. Turning an account off budget now gives the figures it would have if it had never been on the budget.

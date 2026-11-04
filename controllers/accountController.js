@@ -11,7 +11,6 @@ const personalExport = require('../services/export/personalExport');
 const { encrypt } = require('../utils/secretCrypto');
 const { listTimezones } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
-const { hasAddon, ADDON_BUSINESS } = require('../services/licensing/addons');
 const { generateApiKey } = require('../utils/apiKeyCrypto');
 const { resolveUserSmtp, testUserSmtp, sendMailAsUserDetailed } = require('../services/mail/userMailer');
 const { checkMailHost } = require('../services/mail/safeTransport');
@@ -85,7 +84,7 @@ function serializeAccount(user) {
 async function getAccount(req, res) {
     const user = await usersDb.findById(req.session.userId);
     if (!user) return res.status(404).json({ error: 'Not found' });
-    res.json({ ...serializeAccount(user), businessAvailable: await hasAddon(ADDON_BUSINESS) });
+    res.json(serializeAccount(user));
 }
 
 // Refuses a mail server on a private or internal network (SSRF); see services/mail/safeTransport.js.

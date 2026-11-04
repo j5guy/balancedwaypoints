@@ -63,9 +63,6 @@ services:
       mongoUser: ""
       mongoPass: ""
       MONGO_URI: ""
-
-      LICENSE_SERVER_URL: ""
-      LICENSE_OFFLINE_PUBLIC_KEY_JWK: ""
     ports:
       - "5570:5570"
     depends_on:

@@ -12,18 +12,17 @@ sidebar_position: 23
 
 # Business mode
 
-Business mode is a module included in every license (off by default) for keeping the books of a company or rental property next to the personal budget. User docs: [Business mode](/balanced-waypoints/business/index).
+Business mode is a module (off by default) for keeping the books of a company or rental property next to the personal budget. User docs: [Business mode](/balanced-waypoints/business/index).
 
 :::warning Status
 Added in v0.27.0 and still growing. The release notes list what is not built: creating a register deposit from an invoice payment, recurring invoices, sales tax, vendor bills, receipt attachments, depreciation and security-deposit tracking, and splitting one transaction across entities. Treat the rest with the usual care: it has had little real-world use.
 :::
 
-## Two switches
+## The switch
 
-1. **Entitlement**: `services/licensing/addons.js#hasAddon('business')`: the license is active (`business` is in the `INCLUDED` set in `addons.js`, so no add-on has to be on the key).
-2. **Personal switch**: `User.preferences.businessMode`, copied into the session at login and when preferences change, edited on My Account > General. It defaults to `false`. Turning it on is refused (`403`) when the license isn't active.
+The only switch is personal: `User.preferences.businessMode`, copied into the session at login and when preferences change, edited on My Account > General. It defaults to `false`.
 
-`middleware/business.js#attachBusiness` runs on every request after the session and sets `req.businessAvailable`, `req.businessEnabled` and the matching `res.locals`. `requireBusiness` (pages) and `requireApiBusiness` (API) need both. Views show the Business nav item from `businessEnabled`; `head.ejs` adds the `bw-business` meta tag that tells the scripts to show Project controls.
+`middleware/business.js#attachBusiness` runs on every request after the session and sets `req.businessEnabled` and the matching `res.locals`. `requireBusiness` (pages) and `requireApiBusiness` (API) need it on. Views show the Business nav item from `businessEnabled`; `head.ejs` adds the `bw-business` meta tag that tells the scripts to show Project controls.
 
 With the switch off nothing else changes, and existing data created in business mode stays in place.
 

@@ -36,7 +36,7 @@ There is **one process**: it serves HTML and JSON, runs every cron job and talks
 1. `process.env.TZ` is forced to `America/New_York` and `.env` is loaded with `dotenv` (used by local development; Docker passes the environment directly).
 2. Log export and the Pushgateway are configured from `.data/logExportSettings.json` immediately, independent of MongoDB.
 3. `mongooseConnect()` connects (exits the process if it can't), then repairs the legacy dashboard-widget format. After that `ownerKeys.start()` loads every user's key salt, and `settings/store.hydrate()` restores settings from MongoDB when `SETTINGS_IN_DATABASE=true`. This promise (`dbReady`) gates the jobs that read encrypted data.
-4. Jobs start: the schedule/reminder/weekly-email cron ([Background jobs](background-jobs.md)), backup schedules, the update checker, SimpleFIN and Stripe sync, the license check, and in demo mode the nightly reset.
+4. Jobs start: the schedule/reminder/weekly-email cron ([Background jobs](background-jobs.md)), backup schedules, the update checker, SimpleFIN and Stripe sync, and in demo mode the nightly reset.
 5. The Express app is configured, and `startServer()` runs only after `dbReady` resolves (database connected, owner keys loaded, saved settings restored).
 
 ## Middleware order
@@ -51,9 +51,9 @@ Everything in `server.js`, top to bottom:
 6. Morgan "combined" access log into Winston.
 7. The session, then the session guard (`middleware/sessionGuard.js`), which ends sessions older than the account's `sessionsValidAfter`.
 8. A locals middleware: app name, build info, update status, admin flag, theme colors, effective timezone, demo flags, and `startupIssues` (admins only; see `services/health/startupIssues.js`, shown as a banner by `views/components/nav.ejs`). It also wraps `res.render` so the one-time demo credentials are cleared only when a page actually renders.
-9. **`accessGate`** (`middleware/accessGate.js` → `middleware/license.js`): redirects to `/license` (or answers 402 for `/api`) when no active license exists. Only `/license`, `/api/license` and `/api/auth/csrf-token` are exempt.
-10. `attachBusiness`: sets `businessAvailable` and `businessEnabled` for views and routes.
-11. Routers (see [Request flow and routes](request-flow-and-routes.md)): `/license`, `/` pages, `/auth`, `/admin`, `/help`, `/demo` (demo mode only), `/api`.
+9. **`accessGate`** (`middleware/accessGate.js`): a pass-through in this build; it is the one swap point for gating the whole app.
+10. `attachBusiness`: sets `businessEnabled` for views and routes.
+11. Routers (see [Request flow and routes](request-flow-and-routes.md)): `/` pages, `/auth`, `/admin`, `/help`, `/demo` (demo mode only), `/api`.
 12. A 404 renderer and the central error handler (CSRF failures → 403 JSON or an error page, oversized uploads → 413, anything else logged and returned as a generic 500).
 
 `trust proxy` comes from `utils/trustProxy.js`: `TRUST_PROXY` blank gives `loopback, linklocal, uniquelocal` (only a proxy on a private network is believed, and a warning is logged at start-up), a whole number is a hop count, `true` and `false` are literal, and any other string is passed to Express as an address or subnet list (an invalid one logs a warning and falls back to the default). It decides `req.ip` (all rate limits, the sign-in throttle log) and `req.secure` (`secure: 'auto'` on the session cookie).

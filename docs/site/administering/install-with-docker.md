@@ -12,7 +12,6 @@ Balanced runs as one container plus a MongoDB container, described by a single `
 
 - A Linux, macOS or Windows machine with **Docker** and **Docker Compose v2** (`docker compose`).
 - About 1 GB of free memory and a few hundred MB of disk, plus room for your data.
-- A **license key**. You'll enter it in the browser after the first start (see [License](license.md)). You can try the live demo first at `demo-launcher.allthewaypoints.com/balanced`.
 - Raspberry Pi 4 or earlier? Read [Raspberry Pi](raspberry-pi.md) first.
 
 ## Install
@@ -24,7 +23,7 @@ Balanced runs as one container plus a MongoDB container, described by a single `
 docker compose up -d && docker compose logs app
 ```
 
-The logs print `Balanced Waypoints server running at http://localhost:5570`. Open that address, activate your license, and sign up. The first account becomes the administrator ([First steps](first-steps.md)).
+The logs print `Balanced Waypoints server running at http://localhost:5570`. Open that address and sign up. The first account becomes the administrator ([First steps](first-steps.md)).
 
 Every setting is an `environment:` entry in that file. Edit it and run `docker compose up -d` again to apply a change.
 
@@ -63,8 +62,6 @@ services:
       mongoUser: ""
       mongoPass: ""
       MONGO_URI: ""
-      LICENSE_SERVER_URL: ""
-      LICENSE_OFFLINE_PUBLIC_KEY_JWK: ""
     ports:
       - "5570:5570"
     depends_on:

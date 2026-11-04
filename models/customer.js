@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-// Business mode (see services/licensing/addons.js): someone you invoice.
+// Business mode: someone you invoice.
 // The name stays readable so lists sort and the unique index works; the contact
 // details and notes are encrypted at rest like a payee's (AES-256-GCM, see
 // utils/secretCrypto.js and services/database/customers.js).

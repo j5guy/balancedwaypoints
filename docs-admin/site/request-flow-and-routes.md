@@ -14,9 +14,9 @@ sidebar_position: 4
 
 ## How a request is handled
 
-1. The middleware chain in [Architecture](architecture.md) runs (license gate, session, session guard that ends revoked sessions, business flags).
+1. The middleware chain in [Architecture](architecture.md) runs (access gate, session, session guard that ends revoked sessions, business flags).
 2. **Pages** are EJS shells with almost no data in them. The router renders a view; the page's browser script then calls the JSON API.
-3. **API calls** (`/api/*`) pass the baseline rate limiter (600 requests per 5 minutes per address) and CSRF protection, then the resource router's guard, then the controller. Controllers return JSON and use plain status codes (`400` bad input, `401` not signed in, `402` no license, `403` forbidden, `404` not found or not yours, `409` conflict, `422` backup failure).
+3. **API calls** (`/api/*`) pass the baseline rate limiter (600 requests per 5 minutes per address) and CSRF protection, then the resource router's guard, then the controller. Controllers return JSON and use plain status codes (`400` bad input, `401` not signed in, `403` forbidden, `404` not found or not yours, `409` conflict, `422` backup failure).
 4. Controllers call `services/database/*` with an `ownerId`. Data you don't own looks like it doesn't exist (`404`).
 
 ## Guards
@@ -27,7 +27,7 @@ sidebar_position: 4
 | `requireApiAuth` | API: signed in, else `401`. |
 | `requireAdmin` / `requireApiAdmin` | Session `isAdmin`; else `403`. |
 | `requireApiKeyOrAuth` | Report API only: session **or** `Authorization: Bearer <key>`. |
-| `requireBusiness` / `requireApiBusiness` | Business mode must be both licensed and switched on for this user; else `403`. |
+| `requireBusiness` / `requireApiBusiness` | Business mode must be switched on for this user; else `403`. |
 | `resolveActingOwner` (in controllers) | Resolves `?account=` / `?for=` to the owner whose data is used, and checks share permission. |
 | Rate limiters | `loginLimiter` 10 per 15 min, `signupLimiter` 10 per hour, `forgotLimiter` 5 per hour, `resetLimiter` 10 per 15 min, `supportFormLimiter` 5 per 15 min on `POST /help` and `POST /help/comment` (after CSRF; a honeypot hit isn't counted), demo 3 per 15 min, Help tickets 5 per 15 min (in memory, per address). Login and LDAP login also pass `loginThrottle` (growing delay per account name, see [Auth and sessions](auth-and-sessions.md#growing-delay-after-failed-sign-ins)). |
 
@@ -36,14 +36,13 @@ sidebar_position: 4
 | Path | Guard | Notes |
 |---|---|---|
 | `GET /` | none | Landing page, or redirect to the user's home page (`budget`, `accounts` or `dashboard`). |
-| `GET /whats-new` | license only | Renders `config/whatsNew.js`. |
+| `GET /whats-new` | none | Renders `config/whatsNew.js`. |
 | `GET /dashboard`, `/budget`, `/budget/categories/cleanup`, `/accounts`, `/accounts/:id`, `/payees`, `/rules`, `/schedules`, `/imports`, `/reports` | `requireAuth` | Shells; data via API. |
 | `GET /business`, `/business/setup`, `/business/stripe`, `/business/customers`, `/business/invoices`, `/business/invoices/new`, `/business/invoices/:id`, `/business/invoices/:id/print`, `/business/reports`, `/business/projects` | `requireAuth` + `requireBusiness` | The print page is rendered server-side by `invoicesController.printPage`. |
 | `GET /account`, `/account/general`, `/notifications`, `/mail-server`, `/api-access`, `/appearance`, `/backups`, `/bank-sync` | `requireAuth` | `/account/*` pages. |
 | `GET /auth/login`, `/signup`, `/forgot-password`, `/reset-password` | none (redirect home if signed in) | |
-| `GET /admin`, `/admin/license`, `/users`, `/mail`, `/ldap`, `/backups`, `/settings`, `/updates` | `requireAdmin` | |
+| `GET /admin`, `/users`, `/mail`, `/ldap`, `/backups`, `/settings`, `/updates` | `requireAdmin` | |
 | `POST /admin/settings/tls`, `POST /admin/settings/tls/disable` | `requireAdmin` | Multipart and plain form posts with a hidden `_csrf` field, checked by `doubleCsrfProtection` (after multer for the upload); see [Auth and sessions](auth-and-sessions.md#csrf). |
-| `GET /license`, `GET /license/checkout` | none (exempt from the license gate) | |
 | `GET /help`, `POST /help` | none | POST forwards a ticket to the support service. |
 | `GET /help/comment`, `POST /help/comment` | none | POST forwards a comment (`controllers/commentController.js`) to the support service's `POST /api/comments`. Same honeypot, CSRF field and in-memory limit (5 per 15 minutes per IP) as the ticket form. |
 | `GET /demo`, `POST /demo/start` | demo mode only | |
@@ -97,10 +96,6 @@ All under `/api`, behind the baseline limiter and CSRF.
 ### Administration (`/api/admin`, all `requireApiAdmin`)
 
 Users (`GET /users`, `PUT /users/:id`, `PUT /users/:id/admin`, `PUT /users/:id/password`, `POST /users/:id/reset-link`, `POST /users/:id/sign-out`, `DELETE /users/:id`); settings for `mail`, `ldap` (each with test), `backup` (+ `check`), `logging`, `metrics`, `metrics/pushgateway`, `app-url`, `timezone`, `updates`; site backup `runs`, `files`, `files/:name/download`, `run`, `restore-upload`, `files/:name/restore`; `GET /updates`, `POST /updates/check`.
-
-### License (`/api/license`)
-
-`POST /activate` (exempt from the license gate; once a license is active the controller requires an admin session), `POST /refresh` (`requireApiAdmin`).
 
 ## Error handling
 

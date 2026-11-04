@@ -48,8 +48,7 @@ Because scripts only react to elements that exist, shared helpers can be include
 | `register.js` | The register (about 2,900 lines: inline edit, quick-add, forms, splits, transfers, reconcile, apply rules, upcoming rows and occurrence modal, forecast SVG, column preferences, bulk category) |
 | `payees.js`, `rules.js`, `schedules.js`, `imports.js`, `reports.js`, `dashboard.js` | Their pages (dashboard also holds all widget SVG builders) |
 | `account*.js` (`General`, `Notifications`, `MailServer`, `ApiAccess`, `Appearance`, `BankSync`, `Backups`) | My Account cards |
-| `admin.js`, `adminLdap.js`, `adminMail.js`, `adminSettings.js`, `adminUpdates.js`, `adminLicense.js`, `adminBackups.js` | Admin pages |
-| `license.js` | License entry page |
+| `admin.js`, `adminLdap.js`, `adminMail.js`, `adminSettings.js`, `adminUpdates.js`, `adminBackups.js` | Admin pages |
 | `business*.js` (`Home`, `Setup`, `Projects`, `Customers`, `Invoices`, `Invoice`, `Stripe`, `Reports`) | Business pages |
 
 ## Business mode in the browser

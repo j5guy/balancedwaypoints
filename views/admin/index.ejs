@@ -6,7 +6,7 @@
     var sections = [
         { key: 'people', title: 'People & sign-in', text: 'Who can use this install, how they sign in, and the mail it sends them.' },
         { key: 'data', title: 'Data & backups', text: 'Copies of the whole server, on demand or on a schedule.' },
-        { key: 'install', title: 'Install & maintenance', text: 'Address, HTTPS, logging and metrics, updates and the license.' }
+        { key: 'install', title: 'Install & maintenance', text: 'Address, HTTPS, logging and metrics, and updates.' }
     ];
     var tiles = [
         { group: 'people', href: '/admin/users', title: 'Users', text: 'Manage household accounts and admin access.' },
@@ -16,8 +16,7 @@
         { group: 'data', href: '/admin/backups', title: 'Backups', text: 'Run manual backups, schedule automatic ones, and restore from a backup file.' },
 
         { group: 'install', href: '/admin/settings', title: 'Settings', text: 'Email link address, default timezone, optional self-terminated TLS, log export and Prometheus metrics.' },
-        { group: 'install', href: '/admin/updates', title: 'Updates', text: 'See the running version and check for a newer release.' },
-        { group: 'install', href: '/admin/license', title: 'License', text: 'View this install\'s license status or activate a new key.' }
+        { group: 'install', href: '/admin/updates', title: 'Updates', text: 'See the running version and check for a newer release.' }
     ];
     tiles.sort(function (a, b) { return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }); });
     sections.forEach(function (s) { s.tiles = tiles.filter(function (t) { return t.group === s.key; }); });

@@ -1,6 +1,6 @@
 ---
 title: Observability
-summary: "Logging, log export, Prometheus metrics and the update and license status the app exposes."
+summary: "Logging, log export, Prometheus metrics and the update status the app exposes."
 space: administration
 path: balanced-observability
 parent: balanced-waypoints-admin
@@ -16,7 +16,7 @@ sidebar_position: 24
 
 `utils/logger.js` is a Winston logger at level `info` with three transports: console (colorized `timestamp [level] message`), `logs/error.log` (errors only) and `logs/combined.log`. The files rotate at 10 MB (5 files kept). Morgan's `combined` access log is written through the logger at `info`, so each request is one line; remember that when raising verbosity.
 
-What the app logs by itself: start-up and DB connection, sign-ups, logins and logouts, LDAP failures, password-reset events (with the acting admin), license check failures, scheduled job outcomes (auto-enter, sync, backups, update check, demo reset) and errors with their messages.
+What the app logs by itself: start-up and DB connection, sign-ups, logins and logouts, LDAP failures, password-reset events (with the acting admin), scheduled job outcomes (auto-enter, sync, backups, update check, demo reset) and errors with their messages.
 
 ## Log export
 
@@ -38,7 +38,6 @@ What the app logs by itself: start-up and DB connection, sign-ups, logins and lo
 ## Status the app shows
 
 - **Footer**: version and, when known, the short commit; an **Update Available!** link when `services/updates/checkForUpdates.js` finds a higher version tag in GHCR. The status is held in memory and refreshed by the update scheduler or **Check now**.
-- **Admin > License**: state, type, last check-in and whether the last attempt could reach the licensing service.
 - **Admin > Backups**: recent backup and restore runs.
 - **Bank/Stripe connections**: last sync time and status per connection.
 

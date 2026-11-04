@@ -31,7 +31,6 @@ Found while documenting the code. See also [Security notes](security.md).
 | `CURRENCY_SYMBOL` ignored on screens and invoice emails | Passed to the browser via `<meta name="bw-currency">`; invoice email uses it. |
 | Import commit didn't check the account belongs to the caller | Returns 404 for a foreign account id. |
 | LDAP over TLS didn't verify certificates | Verified by default; `LDAP_TLS_INSECURE=true` opts out. |
-| License activation needed no sign-in even with an active license | Once active, only an admin session may replace the key. |
 | Sign-up couldn't be closed | `DISABLE_SIGNUP=true` allows only the first account. |
 | Logs grew without limit | Winston files rotate at 10 MB, 5 files. |
 | Reminder checkbox said "everyone" | Label says "Email me…". |
@@ -43,7 +42,6 @@ Found while documenting the code. See also [Security notes](security.md).
 | 1 | `services/schedules/nextOccurrence.js` | Interval "months" uses `setUTCMonth`, so a schedule on Jan 31 lands on Mar 2 or 3 and continues from there. Day-of-month repeats avoid it. |
 | 2 | `models/payee.js` | `transferAccount` is stored but unused. |
 | 3 | `services/simplefin/syncService.js` | `simplefinBalanceCents`/`simplefinBalanceDate` are saved but never shown; a pending transaction stays pending after the bank posts it (de-duplicated by id). |
-| 4 | `models/license.js`, `services/licensing/gate.js` | No grace logic and no check of `expiresAt` after activation (offline tokens are only checked at activation). |
 | 5 | `models/category.js` | `archived` has no UI. |
 | 6 | Tags and payees | Uniqueness is case-sensitive. |
 | 7 | Payees page | No filter box. |

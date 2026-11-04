@@ -26,7 +26,7 @@ User ─┬─< Account >─┬─< Transaction >─< (splits: Category [, Proje
       ├─< SimplefinConnection (accounts point at it), StripeConnection
       ├─< Customer >─< Invoice (lines, payments → Transaction)
       └─ PasswordReset, BackupRun
-Singletons: Settings, License
+Singletons: Settings
 ```
 
 ## Models
@@ -66,9 +66,6 @@ Singletons: Settings, License
 
 ### Settings (`settings`, singleton `_id: 'singleton'`)
 `ldap{enabled,url,bindDN,bindPass(enc),searchBase,searchFilter,verifyCertificate}`, `mail{host,port,secure,user,from,pass(enc)}`, `backup{...}`, `timezone`, `appBaseUrl`, `updateCheck{intervalHours}`, plus the actor ids that last changed LDAP and backup settings.
-
-### License (`licenses`, singleton)
-`instanceId`, `key`, `type` (`lifetime|admin`), `status`, `email`, `expiresAt`, `addons[]`, `lastValidatedAt`, `lastValidationReachable`.
 
 ### PasswordReset
 `user`, `tokenHash` (SHA-256 of the token; unique), `expiresAt` (also a TTL index that deletes the row about an hour after expiry), `createdBy` (`self|admin`).

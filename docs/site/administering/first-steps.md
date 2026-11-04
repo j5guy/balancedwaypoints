@@ -1,6 +1,6 @@
 ---
 title: First steps after installing
-summary: "A checklist for a fresh server: license, first admin, link address, email, backups and updates."
+summary: "A checklist for a fresh server: first admin, link address, email, backups and updates."
 order: 134
 ---
 
@@ -9,7 +9,7 @@ order: 134
 Work through this once, right after [installing](install-with-docker.md).
 
 0. **Back up the session secret** (the `.secrets` folder) as soon as it exists: see [Data encryption](data-encryption.md#where-the-keys-come-from).
-1. **Open Balanced** at the address from `docker compose logs app`. If it redirects to **License**, enter your key ([License](license.md)).
+1. **Open Balanced** at the address from `docker compose logs app`.
 2. **Create the first account.** Click **Get started** and sign up. The first account ever created is made an administrator automatically. (To have one waiting, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the compose file; the password is only used to create the account if it doesn't exist yet.) You can also create one from the command line: [Command-line tools](command-line-tools.md).
 3. **Decide who may sign up.** Sign-up is open by default; set `DISABLE_SIGNUP: "true"` to close it after the first account. Keep the server on a private network, behind a VPN or an authenticating reverse proxy unless you want that. See [Security notes](../help/faq.md#is-balanced-secure).
 4. **Set the link address** for emails: **Admin > Settings > Email link address**, set to what people type to reach Balanced ([Admin settings](admin-settings.md)).

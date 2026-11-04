@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const ENTITY_KINDS = ['business', 'rental'];
 
-// Business mode (see services/licensing/addons.js): a separate set of books —
+// Business mode: a separate set of books —
 // a company, a rental property. Accounts are assigned to at most one entity
 // (models/account.js's `entity`), and every Business report is run for one
 // entity at a time. `kind` picks which tax-line column (Category.taxLine vs

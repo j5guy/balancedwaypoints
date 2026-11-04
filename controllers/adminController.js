@@ -350,8 +350,9 @@ async function updateLdapSettings(req, res) {
     if (parsed.enabled && !parsed.bindPassword && !(existing && existing.bindPassword)) {
         return res.status(400).json({ error: 'bindPassword is required' });
     }
-    // The stored bind password is kept only for the same server and bind DN (utils/storedCredential.js).
-    if (!parsed.bindPassword && existing && existing.bindPassword && !sameLdapServer(existing, parsed)) {
+    // The stored bind password is kept only for the same server and bind DN (utils/storedCredential.js). Clearing the
+    // address is allowed: settingsDb.setLdapSettings drops the password then, so nothing is left to carry over.
+    if (parsed.url && !parsed.bindPassword && existing && existing.bindPassword && !sameLdapServer(existing, parsed)) {
         return res.status(400).json({ error: DIFFERENT_LDAP_SERVER });
     }
 

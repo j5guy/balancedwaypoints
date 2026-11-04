@@ -5,5 +5,5 @@
 module.exports = {
     email: 'support@allthewaypoints.com',
     appSlug: 'balanced',
-    answeredUrl: (process.env.ANSWERED_URL || 'https://answered.allthewaypoints.com').trim().replace(/\/+$/, '')
+    answeredUrl: (process.env.ANSWERED_URL || 'https://support.allthewaypoints.com').trim().replace(/\/+$/, '')
 };

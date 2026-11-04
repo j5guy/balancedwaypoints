@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.6.2',
+        highlights: [
+            'The Help page now sends tickets to support.allthewaypoints.com by default'
+        ]
+    },
+    {
         version: 'v1.6.1',
         highlights: [
             'The Admin page is now grouped into sections, with quick links to jump between them',

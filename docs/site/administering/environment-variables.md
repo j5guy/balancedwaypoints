@@ -77,7 +77,7 @@ Set these as `environment:` entries on the `app` service in `docker-compose.yml`
 |---|---|---|
 | `SETTINGS_IN_DATABASE` | `false` | `true` keeps an encrypted copy of Admin > Settings in MongoDB. See [Persistent storage](persistent-storage.md). |
 | `DEMO_MODE` | `false` | **Wipes the whole database nightly.** Only for demo servers. See [Demo mode](demo-mode.md). |
-| `ANSWERED_URL` | `https://answered.allthewaypoints.com` | Where the **Help** page sends tickets. |
+| `ANSWERED_URL` | `https://support.allthewaypoints.com` | Where the **Help** page sends tickets. |
 | `BALANCEDWAYPOINTS_REPO_URL` | `https://github.com/j5guy/balancedwaypoints.git` | Which image the update check looks at. |
 | `NODE_ENV` | `production` | Leave as is. |
 

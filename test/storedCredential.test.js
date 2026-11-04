@@ -2,6 +2,7 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 
+global.appRoot = global.appRoot || require('path').join(__dirname, '..');
 process.env.sessionSecret = process.env.sessionSecret || 'test-session-secret';
 // Lets the fake mail hosts below through the public-address check; the TLS test switches it off for itself.
 process.env.ALLOW_PRIVATE_OUTBOUND = 'true';

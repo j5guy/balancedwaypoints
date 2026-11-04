@@ -16,7 +16,7 @@ const requireMonth = (month) => {
     if (problem) throw new InputError(problem);
 };
 
-const assign = (categoryId, month, assignedCents, ownerId) => {
+const assign = async (categoryId, month, assignedCents, ownerId) => {
     requireMonth(month);
     return CategoryBudget.findOneAndUpdate(
         { owner: ownerId, category: categoryId, month },

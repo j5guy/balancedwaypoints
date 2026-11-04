@@ -8,6 +8,11 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.6.4
+
+- A saved mail or LDAP password is now only used for the server it was saved with. If you change the host, port, TLS setting or username of a mail server (**My Account > Mail Server** or **Admin > Mail Server**), or the server address or bind DN on **Admin > LDAP**, type the password again before you save or test. See [Your mail server](../account/mail-server.md) and [LDAP sign-in](../administering/ldap-sign-in.md).
+- A mail server saved in Balanced that isn't encrypted from the start must offer STARTTLS before the login is sent (port 25 is exempt). A relay on your own network that only speaks plain SMTP needs `ALLOW_PRIVATE_OUTBOUND=true` ([Environment variables](../administering/environment-variables.md)).
+
 ## v1.6.3
 
 - The budget API and pages now refuse a month that doesn't exist (such as `2026-13` or `2026-00`) instead of saving an amount in it that no month page could show. If an API script or a mistyped address already did that, administrators can find and remove those amounts with `fixBadBudgetMonths.js` ([Command-line tools](../administering/command-line-tools.md)).

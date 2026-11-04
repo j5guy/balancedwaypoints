@@ -11,6 +11,19 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.6.4',
+        highlights: [
+            'A saved mail or LDAP password is now only used for the server it was saved with',
+            'Mail servers must offer STARTTLS before a login is sent (except port 25)'
+        ],
+        notes: [
+            {
+                title: 'Changing a mail or LDAP server',
+                text: 'If you change the host, port, TLS setting or username of a mail server (My Account or Admin), or the server address or bind DN for LDAP, type the password again before you save or test. Leaving it blank only keeps the saved password for the same server. Separately, a mail server that is not encrypted from the start must now offer STARTTLS before Balanced sends the login (port 25 is exempt). If your relay is on your own network and only speaks plain SMTP, ask your administrator to set ALLOW_PRIVATE_OUTBOUND=true.'
+            }
+        ]
+    },
+    {
         version: 'v1.6.3',
         highlights: [
             'The budget now refuses a month that does not exist, such as 2026-13, instead of saving money in it'

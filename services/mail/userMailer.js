@@ -7,13 +7,16 @@ const nodemailer = require('nodemailer');
 const logger = require('../../utils/logger');
 const { decrypt } = require('../../utils/secretCrypto');
 const systemMailer = require('./systemMailer');
-const { pinTransportOptions } = require('./safeTransport');
+const { pinTransportOptions, requireTls } = require('./safeTransport');
 
 function buildTransporterOptions({ host, port, secure, user, pass }) {
+    const effectivePort = Number(port) || 587;
+    const implicitTls = secure === null || secure === undefined ? effectivePort === 465 : !!secure;
     return {
         host,
-        port: Number(port) || 587,
-        secure: secure === null || secure === undefined ? Number(port) === 465 : !!secure,
+        port: effectivePort,
+        secure: implicitTls,
+        requireTLS: requireTls({ port: effectivePort, secure: implicitTls }),
         auth: { user, pass }
     };
 }

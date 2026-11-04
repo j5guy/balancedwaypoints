@@ -20,6 +20,7 @@ const weeklyReportEmail =require('../services/mail/weeklyReportEmail');
 const appUrl = require('../services/settings/appUrl');
 const logger = require('../utils/logger');
 const { LIMITS, firstProblem, checkText } = require('../utils/validate');
+const { DIFFERENT_SERVER, sameSmtpServer } = require('../utils/storedCredential');
 const { revokeSessions } = require('../middleware/sessionGuard');
 
 const VALID_PORT = (port) => Number.isInteger(port) && port > 0 && port <= 65535;
@@ -109,9 +110,14 @@ async function updateSmtp(req, res) {
 
     // A password is required the very first time (nothing to fall back to);
     // afterwards it can be omitted to keep the one already stored, since the
-    // UI never sends the existing password back to the browser.
+    // UI never sends the existing password back to the browser. It is kept
+    // only for the same server: pointing it at another host, port, TLS mode
+    // or user needs the password typed again (see utils/storedCredential.js).
     if (!parsed.pass && !(user.smtp && user.smtp.passIv)) {
         return res.status(400).json({ error: 'pass is required' });
+    }
+    if (!parsed.pass && !sameSmtpServer(user.smtp, parsed)) {
+        return res.status(400).json({ error: DIFFERENT_SERVER });
     }
 
     user.smtp.host = parsed.host;
@@ -148,14 +154,17 @@ async function testSmtp(req, res) {
     if (hasBody) {
         const parsed = parseSmtpInput(req.body);
         if (parsed.error) return res.status(400).json({ error: parsed.error });
-        const unsafe = await hostProblem(parsed.host);
-        if (unsafe) return res.status(400).json({ error: unsafe });
         const user = await usersDb.findById(req.session.userId);
+        // The saved password goes only to the server it was saved for. Checked before anything
+        // touches the network, so a changed server without the password never gets a connection.
         if (!parsed.pass) {
             const existing = user && resolveUserSmtp(user);
             if (!existing) return res.status(400).json({ error: 'pass is required' });
+            if (!sameSmtpServer(existing, parsed)) return res.status(400).json({ error: DIFFERENT_SERVER });
             parsed.pass = existing.pass;
         }
+        const unsafe = await hostProblem(parsed.host);
+        if (unsafe) return res.status(400).json({ error: unsafe });
         cfg = parsed;
     } else {
         const user = await usersDb.findById(req.session.userId);

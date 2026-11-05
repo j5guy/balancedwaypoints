@@ -169,8 +169,8 @@ async function loginLdap(req, res) {
     loginThrottle.succeed('ldap', username);
 
     // Directory attributes like uid/sAMAccountName use caseIgnoreMatch (RFC
-    // 4517) — that's why authenticateLdap above already resolved "Ryan" and
-    // "ryan" to the same entry. Our own bookkeeping (lookup/storage/fallback
+    // 4517) — that's why authenticateLdap above already resolved "Alex" and
+    // "alex" to the same entry. Our own bookkeeping (lookup/storage/fallback
     // email) needs to normalize case the same way, or the two spellings
     // split into separate accounts here even though the directory treats
     // them as one.

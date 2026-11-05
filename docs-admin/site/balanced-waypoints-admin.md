@@ -51,6 +51,6 @@ Business mode (entities, projects, customers, invoices, Stripe sync and business
 | Docker image, compose, CI/CD and releases | [Deployment](deployment.md) |
 | Sass and the CSS pipeline | [Build and CSS](build-and-css.md) |
 | Browser scripts and the page-per-view pattern | [Frontend](frontend.md) |
-| What testing exists, plus the video and screenshot tooling | [Testing and tooling](testing-and-tooling.md) |
+| What testing exists | [Testing and tooling](testing-and-tooling.md) |
 | Adding a feature end to end | [Extending Balanced](extending.md) |
 | How this documentation is published | [Docs publishing](docs-publishing.md) |

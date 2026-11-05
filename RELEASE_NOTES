@@ -1,3 +1,9 @@
+v1.7.2
+------
+Removed: all Playwright tooling: the how-to video recorder (videos/, 16 scenes) and the screenshot script (screenshots/), their npm scripts (videos, screenshots), the Playwright-only ESLint block, and the matching .gitignore and .dockerignore lines. Balanced never listed @playwright/test as a dependency, so these scripts could not run on a fresh npm ci anyway. There were no end-to-end tests.
+Docs: Testing and tooling, Build and CSS, Configuration (E2E_*, VIDEO_*, SHOT_* removed), Deployment and Directory layout.
+Upgrade: none. No application code, data or settings changed. The scripts can still be restored from git history.
+
 v1.7.1
 ------
 Changed: the default Help desk address (config/support.js, ANSWERED_URL) is now https://support.allthewaypoints.com; the old answered.allthewaypoints.com default is gone. An install that sets ANSWERED_URL is unaffected. No routes or data change.

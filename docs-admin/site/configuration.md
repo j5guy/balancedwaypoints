@@ -31,7 +31,6 @@ Read at start-up in `config/config.js`, `config/mongoUri.js`, `config/support.js
 | `TRUST_PROXY` | `server.js` |
 | `SETTINGS_IN_DATABASE` | `services/settings/databaseCopy.js` |
 | `ANSWERED_URL`, `X_URL` | `config/support.js`, `config/community.js` |
-| `E2E_*`, `VIDEO_*`, `SHOT_*` | The video and screenshot tools only ([Testing and tooling](testing-and-tooling.md)) |
 
 Two things are computed rather than set: `config.appBaseUrl` (`APP_BASE_URL`, else `WEB_PROTOCOL://WEB_FQDN[:PORT]`) and `config.protocol`.
 

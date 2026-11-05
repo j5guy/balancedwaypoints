@@ -19,7 +19,7 @@ sidebar_position: 14
 - An unprivileged `app` user owns `logs`, `public/uploads`, `backups`, `.secrets`, `.secrets/tls`.
 - **No session secret is baked in**: `docker-entrypoint.sh` generates one on first start into `.secrets/session-secret`.
 - `EXPOSE 5570`, `ENTRYPOINT ["./docker-entrypoint.sh"]`, `CMD ["node", "server.js"]`. There is no `USER` line and no healthcheck on the app.
-- `.dockerignore` drops `*.md`, `.env*`, `logs`, `public/uploads`, `public/css/main.css`, `videos`, `screenshots`, `.git`, `.gitea` and `node_modules`. This is why release notes shown in the app live in `config/whatsNew.js`.
+- `.dockerignore` drops `*.md`, `.env*`, `logs`, `public/uploads`, `public/css/main.css`, `.git`, `.gitea` and `node_modules`. This is why release notes shown in the app live in `config/whatsNew.js`.
 
 ## The entrypoint (`docker-entrypoint.sh`)
 

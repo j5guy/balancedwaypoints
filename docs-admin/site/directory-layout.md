@@ -31,7 +31,6 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 | `dist-example/` | The `docker-compose.yml` end users download. |
 | `Dockerfile`, `docker-entrypoint.sh`, `docker-compose.yml`, `docker-compose.pull.yml` | Container build and the developer compose files. |
 | `.gitea/workflows/` | CI: `prod.yml`, `test.yml`, `docs.yml`, `docs-test.yml`. |
-| `videos/`, `screenshots/` | Playwright tooling for how-to clips and screenshots (not tests). |
 | `RELEASE_NOTES` | Developer-oriented release notes, newest first. |
 
 ## `services/`

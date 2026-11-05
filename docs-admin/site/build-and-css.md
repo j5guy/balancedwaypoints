@@ -22,7 +22,6 @@ There is **no JavaScript build step**. Pages are rendered by EJS and browser scr
 | `npm run build-css` | `sass public/scss/main.scss public/css/main.css` |
 | `npm run watch-css` | same with `--watch` |
 | `npm run create-user` | `node scripts/createUser.js` |
-| `npm run videos`, `npm run screenshots` | Playwright tooling ([Testing and tooling](testing-and-tooling.md)) |
 
 `public/css/main.css` is git-ignored. CI runs `npx sass ... main.css` after `npm install`; the Docker build runs it with `--style=compressed --no-source-map`. Nobody commits compiled CSS, so a fresh checkout must compile before the site is styled.
 

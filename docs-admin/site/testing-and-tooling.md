@@ -1,6 +1,6 @@
 ---
 title: Testing and tooling
-summary: "The automated tests and lint, how to check changes locally, and the video and screenshot tools."
+summary: "The automated tests and lint, and how to check changes locally."
 space: administration
 path: balanced-testing-and-tooling
 parent: balanced-waypoints-admin
@@ -14,7 +14,7 @@ sidebar_position: 20
 
 ## Automated tests
 
-`npm test` runs a small suite (`test/`, Node's built-in test runner, no database or server needed) and `npm run lint` runs ESLint (`eslint.config.js`: real mistakes only, not style; warnings don't fail). Both run in the `test` and `master` workflows right after `npm ci`, before the stylesheet is built or the service restarts. ESLint 10 needs Node 20.19 or newer. `@playwright/test` is still only for the video and screenshot tools below; there are no browser or end-to-end tests.
+`npm test` runs a small suite (`test/`, Node's built-in test runner, no database or server needed) and `npm run lint` runs ESLint (`eslint.config.js`: real mistakes only, not style; warnings don't fail). Both run in the `test` and `master` workflows right after `npm ci`, before the stylesheet is built or the service restarts. ESLint 10 needs Node 20.19 or newer. There are no browser or end-to-end tests.
 
 What the tests cover:
 
@@ -66,14 +66,6 @@ npm start                        # needs MongoDB and sessionSecret (see below)
 4. Open `http://localhost:5570`, sign up.
 
 To seed a rich account without typing, set `DEMO_MODE=true` **on a throwaway database only** (demo mode drops the database at start-up and nightly).
-
-## Video scenes (`videos/`)
-
-Playwright scripts in `videos/scenes/` (16 scenes: add an account, budget basics, transactions, transfers, splits, payees, rules, schedules, CSV import, reports, dashboard, dark mode, My Account, admin users, admin settings, What's new) record silent 1080p clips to `videos/out/` (git-ignored). `videos/lib/record.js` provides `login`, `seedDemoBudget` and `cleanupDemoBudget`. Run with `npm run videos` or `npm run videos -- 03-add-transactions`. Needs `E2E_BASE_URL` plus either `E2E_EMAIL`/`E2E_PASSWORD` or `E2E_DEMO=1` against a demo-mode server; `VIDEO_PACE` and `VIDEO_HEADED` tune speed and visibility. Scenes create and then remove their own "Demo ..." data, so don't aim them at an instance whose data matters. Their status (all "new, untested") is tracked in `videos/README.md`.
-
-## Screenshots (`screenshots/`)
-
-`npm run screenshots` takes desktop screenshots of every main page in light and dark into `screenshots/out/` (git-ignored); options `SHOT_THEMES`, `SHOT_BROWSER`, `SHOT_FULLPAGE`, `SHOT_SETTLE`, `SHOT_ADMIN`. Same environment as the videos.
 
 ## Where to add tests if you start
 

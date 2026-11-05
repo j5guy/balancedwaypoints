@@ -1,6 +1,6 @@
 {
   "name": "balancedwaypoints",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "engines": {
     "node": ">=24"
   },
@@ -41,8 +41,6 @@
     "build-css": "sass public/scss/main.scss public/css/main.css",
     "watch-css": "sass public/scss/main.scss public/css/main.css --watch",
     "create-user": "node scripts/createUser.js",
-    "videos": "node videos/record.js",
-    "screenshots": "node screenshots/capture.js",
     "test": "node scripts/runTests.js",
     "test:coverage": "node scripts/runTests.js --coverage",
     "lint": "eslint ."

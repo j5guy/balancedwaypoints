@@ -28,6 +28,7 @@ router.post('/settings/ldap/test', adminController.testLdapSettings);
 router.get('/settings/backup', adminController.getBackupSettings);
 router.put('/settings/backup', adminController.updateBackupSettings);
 router.post('/settings/backup/check', adminController.checkBackupDestination);
+router.put('/settings/backup/recovery', adminController.setRecoveryPassphrase);
 
 router.get('/settings/logging', adminController.getLoggingSettings);
 router.put('/settings/logging', adminController.updateLoggingSettings);

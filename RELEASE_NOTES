@@ -1,3 +1,16 @@
+v1.8.0
+------
+Added: disaster recovery without the session secret. The secret lives in the secrets volume next to the data, so a lost machine used to make every backup unreadable unless someone had copied the secret separately. Admin > Backups > Disaster recovery now takes a recovery passphrase (12 to 200 characters, confirmed, never stored). From then on every site backup carries the secret sealed under it (services/backup/recoveryEnvelope.js: scrypt N 2^16, AES-256-GCM; stored in settings.backup.recoveryEnvelope and copied to meta.recovery by dumpDatabase when its fingerprint matches the secret in use, otherwise left out with a warning). On a new machine, scripts/recoverSecret.js <backup file> opens the envelope with the passphrase and writes .secrets/session-secret (keeping the file it replaces); restart, then restore normally. A restore refused for a different secret now points at the command when the file has an envelope. Personal backups carry no envelope.
+Docs: Backup and restore (new Disaster recovery passphrase section; Restore onto a new server rewritten with the recovery path and the copy-the-secret path), Data encryption, Persistent storage, Command-line tools, Troubleshooting; Backup internals, Security notes, Testing and tooling.
+Upgrade: none. Existing backups have no envelope: set the passphrase, then run a backup, and keep a copy of the passphrase away from the server.
+
+v1.7.3
+------
+Fixed: restoring a site backup onto an install with a different session secret appeared to work. Only collections with nothing encrypted (accounts, budgets, rules) showed data, while every register, payee list and invoice failed, because each one decrypts a payee name or notes with a key derived from the session secret and the person's salt. `docker compose down -v` made it repeat: it deletes the secrets volume, so each fresh start generated another new secret. restoreDump now checks a sample of the restored values (services/backup/restoreReadable.js): when some were encrypted and none open with this install's keys, the restore is rolled back, the existing data is kept and the message says the backup was made with a different session secret and what to do. It applies to personal restores too.
+Fixed: a site restore did not load the restored people's key salts, so until the once-a-minute refresh every encrypted field failed with "no key for this data's owner". It now calls ownerKeys.load() right after the inserts (and again after a rollback).
+Docs: Restore onto a new server now has the docker compose cp commands for moving the secret and a warning that `down -v` deletes it; Troubleshooting has the symptom.
+Upgrade: none. Restoring onto a new server still needs the original session secret in place first; the difference is that Balanced now refuses instead of half-working.
+
 v1.7.2
 ------
 Removed: all Playwright tooling: the how-to video recorder (videos/, 16 scenes) and the screenshot script (screenshots/), their npm scripts (videos, screenshots), the Playwright-only ESLint block, and the matching .gitignore and .dockerignore lines. Balanced never listed @playwright/test as a dependency, so these scripts could not run on a fresh npm ci anyway. There were no end-to-end tests.

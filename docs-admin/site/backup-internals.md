@@ -32,7 +32,7 @@ Code: `services/backup/backupService.js`, `services/backup/backupScheduler.js`, 
 A gzip-compressed JSON document:
 
 ```json
-{ "meta": { "app": "balancedwaypoints", "scope": "site", "userId": null, "dumpedAt": "..." },
+{ "meta": { "app": "balancedwaypoints", "scope": "site", "userId": null, "dumpedAt": "...", "recovery": { /* envelope or null */ } },
   "collections": { "<collection name>": [ /* MongoDB Extended JSON documents */ ] } }
 ```
 
@@ -50,6 +50,12 @@ File names are locked to a pattern, and the folder is fixed: `DEFAULT_DIR` (`<ap
 - `parseBackupSettingsInput` validates frequency, time, day of week and `retentionCount` (1 through `MAX_RETENTION_COUNT`, 100); it ignores any `destination` in the body.
 - `backup.destination` still exists in `models/settings.js` and `models/user.js` only as a legacy field; nothing reads or writes it.
 
+## Recovery envelope
+
+`services/backup/recoveryEnvelope.js` seals the session secret under an admin's passphrase: scrypt (N 2^16, r 8, p 1, a 16-byte salt) derives a key, AES-256-GCM encrypts the secret, and the envelope `{ v, kdf, N, r, p, salt, iv, data, fp }` is stored in `settings.backup.recoveryEnvelope` (with `recoverySetAt`) by `PUT /api/admin/settings/backup/recovery` (`backupService.setRecoveryPassphrase`; passphrase 12 to 200 characters, confirmed). `fp` is a short HMAC fingerprint of the secret. The passphrase and the unwrapped secret are never stored.
+
+`dumpDatabase` copies the envelope into `meta.recovery` of site backups only, and only if `fp` matches the secret in use (`currentRecoveryEnvelope`): an envelope made for an older secret would hand a new machine the wrong key, so it is left out and a warning is logged, and `recoveryStatus` reports it as not current on the Admin > Backups page. `unwrapSecret` refuses parameters above N 2^20, r 16 or p 4 so a crafted file can't make a guess expensive. `scripts/recoverSecret.js <file>` reads `meta.recovery`, unwraps it (passphrase from a hidden prompt or `RECOVERY_PASSPHRASE`) and writes `<secrets dir>/session-secret` (mode 0600, the replaced file kept as `session-secret.replaced-<time>`); the entrypoint reads that file at the next start unless `sessionSecret` is already set in the environment. Personal backups carry no envelope.
+
 ## Restoring
 
 `restoreFromBuffer` / `restoreFromFile` gunzip, parse and call `restoreDump`:
@@ -60,7 +66,8 @@ File names are locked to a pattern, and the folder is fixed: `DEFAULT_DIR` (`<ap
 - A standalone MongoDB has no transactions, so a failure (a duplicate key, the `syncKey` or SimpleFIN link index) is undone by hand in `rollBack`: each collection reached is emptied and given its snapshot back, and the error says whether that worked. It is not crash-safe: if the process dies mid-restore, a mix remains.
 - A site restore replaces `users` and `settings` too.
 - A `BackupRun` is recorded for the restore.
-- Nothing refreshes in-memory state afterward: backup cron tasks, cached timezone and link address aren't re-read until restart; owner keys reload within 60 seconds.
+- After the inserts, a site restore calls `ownerKeys.load()` so the restored people's key salts are usable at once (nothing else loads them until the once-a-minute refresh, and every encrypted field fails without its key). `nothingReadable` (`restoreReadable.js`) then tries up to 25 top-level `<name>Iv`/`<name>Ciphertext` values from the file with this install's keys; if some were encrypted and none opened, the file was written under a different `sessionSecret`, so `rollBack` puts everything back and the restore fails with the "different session secret" message. One unreadable value is not enough (a deleted person's leftovers), and a file with nothing encrypted passes. Nested values (split notes, a user's `smtp`) aren't sampled.
+- Nothing else refreshes in-memory state afterward: backup cron tasks, cached timezone and link address aren't re-read until restart.
 
 ## Scheduling
 

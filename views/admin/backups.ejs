@@ -24,6 +24,32 @@
         <p class="muted" id="destination-check-status" style="margin-top:12px;"></p>
     </div>
 
+    <div class="card" id="recovery-card">
+        <h3>Disaster recovery</h3>
+        <p class="muted">
+            Encrypted details (payee names, notes, saved passwords) can only be read with this install's session
+            secret, which is kept on this server. If the server is lost, a backup alone can't be read on a new machine.
+            Set a <strong>recovery passphrase</strong> and every site backup will carry the secret, locked with that
+            passphrase, so a new machine can get it back from any backup file. Write the passphrase down somewhere that
+            isn't this server: it is not stored here and can't be recovered.
+        </p>
+        <p id="recovery-status" class="muted"></p>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="recovery-passphrase">Recovery passphrase (at least 12 characters)</label>
+                <input type="password" id="recovery-passphrase" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="recovery-confirm">Type it again</label>
+                <input type="password" id="recovery-confirm" autocomplete="new-password">
+            </div>
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="recovery-save-btn">Set recovery passphrase</button>
+        </div>
+        <p class="form-hint">Setting it again replaces the old passphrase for backups made from now on. Earlier backup files keep the passphrase they were made with.</p>
+    </div>
+
     <div class="card">
         <h3>Schedule</h3>
         <div class="form-group">
@@ -103,4 +129,4 @@
         </div>
     </div>
 </main>
-<%- include('../components/footer', { pageScripts: ['/js/backupPanel.js', '/js/adminBackups.js'] }) %>
+<%- include('../components/footer', { pageScripts: ['/js/backupPanel.js', '/js/adminBackups.js', '/js/adminBackupRecovery.js'] }) %>

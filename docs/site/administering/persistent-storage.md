@@ -56,7 +56,7 @@ HTTPS on/off, log export and metrics from **Admin > Settings** are kept in `/app
 2. Copy the whole data folder tree and your edited `docker-compose.yml` to the new server.
 3. `docker compose up -d` there. No export or import is needed.
 
-If you only have a [site backup](backup-and-restore.md) instead of the folders, restore it into a fresh install **with the same session secret** (copy `/app/.secrets/session-secret`, or set the `sessionSecret` variable), otherwise encrypted fields can't be read.
+If you only have a [site backup](backup-and-restore.md) instead of the folders, restore it into a fresh install **with the same session secret** (recover it from the backup with your recovery passphrase, copy `/app/.secrets/session-secret`, or set the `sessionSecret` variable; see [Restore onto a new server](backup-and-restore.md#restore-onto-a-new-server)), otherwise encrypted fields can't be read.
 
 ## Uninstall
 

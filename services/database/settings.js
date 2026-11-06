@@ -115,6 +115,20 @@ async function setBackupSettings({ frequency, time, dayOfWeek, retentionCount },
     return getBackupSettings();
 }
 
+// The recovery envelope (the session secret sealed under an admin's passphrase) that site backups carry, see
+// services/backup/recoveryEnvelope.js. null until an admin sets a passphrase.
+async function getRecoveryEnvelope() {
+    const doc = await Settings.findById(SINGLETON_ID).lean();
+    const backup = (doc && doc.backup) || {};
+    return backup.recoveryEnvelope ? { envelope: backup.recoveryEnvelope, setAt: backup.recoverySetAt || null } : null;
+}
+
+async function setRecoveryEnvelope(envelope, actorId) {
+    await Settings.findByIdAndUpdate(SINGLETON_ID, {
+        $set: { 'backup.recoveryEnvelope': envelope, 'backup.recoverySetAt': new Date(), backupUpdatedBy: actorId || null }
+    }, { upsert: true }).exec();
+}
+
 // See services/updates/checkForUpdates.js/updateCheckScheduler.js. Always
 // fully populated by the schema default, same as backup settings above.
 async function getUpdateCheckSettings() {
@@ -155,6 +169,6 @@ module.exports = {
     getAppBaseUrlSetting, setAppBaseUrlSetting,
     getLdapSettings, setLdapSettings, clearLdapSettings,
     getMailSettings, setMailSettings, clearMailSettings,
-    getBackupSettings, setBackupSettings,
+    getBackupSettings, setBackupSettings, getRecoveryEnvelope, setRecoveryEnvelope,
     getUpdateCheckSettings, setUpdateCheckSettings
 };

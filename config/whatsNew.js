@@ -11,6 +11,26 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.8.0',
+        highlights: [
+            'Disaster recovery: a recovery passphrase lets a brand-new machine read your backups with nothing from the old server',
+            'Set it under Admin > Backups > Disaster recovery, then run a backup'
+        ],
+        notes: [
+            {
+                title: 'Recovering after losing the server',
+                text: 'Encrypted details (payee names, notes, saved passwords) can only be read with the install\'s session secret, which was kept only on the server. Set a recovery passphrase under Admin > Backups > Disaster recovery and every site backup will carry the secret, locked with it. On a new machine, run scripts/recoverSecret.js with a backup file and the passphrase, restart, and restore. Keep the passphrase somewhere other than the server: it is not stored and can\'t be recovered. Backups made before you set it do not carry the secret, so run a new backup afterward.'
+            }
+        ]
+    },
+    {
+        version: 'v1.7.3',
+        highlights: [
+            'Restoring a backup made with a different session secret is now refused, with a clear message, instead of half working',
+            'A restore makes the restored people\'s data readable straight away'
+        ]
+    },
+    {
         version: 'v1.7.1',
         highlights: [
             'The Help page now sends tickets to support.allthewaypoints.com by default'

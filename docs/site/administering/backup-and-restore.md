@@ -95,16 +95,62 @@ A site backup is a gzip-compressed JSON file named `balancedwaypoints-backup-sit
 
 Sensitive text fields (notes, payee details, customer details, SimpleFIN and mail passwords, the LDAP bind password) are stored **encrypted** in the backup exactly as in the database. That means:
 
-- A backup can only be read by an install with the **same session secret**. Back up the `.secrets` folder (or your `sessionSecret` value) alongside the backups. See [Data encryption](data-encryption.md).
+- A backup can only be read by an install with the **same session secret**. Set a [recovery passphrase](#disaster-recovery-passphrase) so every backup carries the secret, locked with it, and a brand-new machine can get it back from the backup file. See [Data encryption](data-encryption.md).
 - The rest (amounts, dates, account and category names, password hashes) is readable. Store backup files as carefully as the database itself, and copy them **off** the server.
 - Backups are files on the same disk as your data by default. A backup that sits only on the server doesn't protect you from losing the server.
 
 Settings kept in `/app/.data` (HTTPS on/off, log export, metrics) and the TLS certificate are not part of a backup.
 
+## Disaster recovery passphrase
+
+The session secret is stored on the server, so a lost machine takes it along with the data, and a backup without it can't be read. To make recovery on a brand-new machine possible with **nothing but a backup file**, set a recovery passphrase **before** you need it:
+
+1. Open **Admin > Backups > Disaster recovery**.
+2. Enter a passphrase of at least 12 characters twice and click **Set recovery passphrase**.
+3. Write the passphrase down somewhere that isn't this server (a password manager, a printed page in a safe). Balanced doesn't store it and can't recover it.
+4. Click **Run backup now**. From now on, every site backup carries the session secret sealed under your passphrase (scrypt key derivation, AES-256-GCM). The status line on the page says "Set on ..." when it is in place, or "Not set" or "Out of date" when it isn't.
+
+Without the passphrase the secret can't be got out of a backup. That is the point: someone who steals only a backup file still can't read the encrypted fields. A weak passphrase makes that easier for them, so pick a long one. Personal backups (My Account > Backups) don't carry the secret and can only be restored on the same install.
+
 ## Restore onto a new server
 
-1. Install a fresh Balanced ([Install with Docker](install-with-docker.md)).
-2. Put the **original session secret** in place: copy the old `.secrets/session-secret` into the new `.secrets` folder, or set the `sessionSecret` environment variable, before starting.
-3. Start it, then restore the backup from **Admin > Backups**.
+You need the backup file and, for the first path, the recovery passphrase.
+
+**With a recovery passphrase (nothing from the old server needed)**
+
+1. Install a fresh Balanced ([Install with Docker](install-with-docker.md)) and let it start once.
+2. Copy the backup file in and recover the session secret from it. The command asks for the passphrase without showing it:
+
+   ```bash
+   docker compose cp ./balancedwaypoints-backup-site-2026-11-06T03-00-00-000Z.json.gz app:/tmp/recover.json.gz
+   docker compose exec app node scripts/recoverSecret.js /tmp/recover.json.gz
+   docker compose restart app
+   ```
+
+   It saves the secret to `/app/.secrets/session-secret` and keeps a copy of the file it replaces. (Add `--yes` to skip the question, or set `RECOVERY_PASSPHRASE` to avoid the prompt.)
+3. Sign in to the fresh install and restore the same backup from **Admin > Backups**.
+
+**With a copy of the old secret instead**
+
+1. Install a fresh Balanced and let it start once.
+2. Put the original secret in place: set the `sessionSecret` environment variable to the old value, or copy the file in:
+
+   ```bash
+   # on the old server, while it still exists
+   docker compose cp app:/app/.secrets/session-secret ./session-secret
+   # on the new server
+   docker compose cp ./session-secret app:/app/.secrets/session-secret
+   docker compose restart app
+   ```
+
+3. Restore the backup from **Admin > Backups**.
+
+Without the right secret the restore looks as if it worked, but only the pages with nothing encrypted (Budget, Accounts, Rules) show data, and every register, payee list and invoice stays empty. Balanced checks for this: if the file can't be read with this install's secret, the restore is refused, whatever was there before is left as it was, and the message says "it was made with a different session secret" (and, when the file carries a recovery envelope, points you to the command above).
+
+If `sessionSecret` is set as an environment variable (in `docker-compose.yml`, say), it wins over the file: put the recovered value there instead, or remove the variable.
+
+:::warning docker compose down -v deletes the secret
+`docker compose down -v` removes the volumes, **including the secrets volume**, so the next start makes a brand-new secret and a restored backup can't be read again. Recover or copy the original secret back each time (or keep it in the `sessionSecret` variable or a `SECRETS_HOST_DIR` folder, which survive `down -v`).
+:::
 
 For a [full copy of the folders](persistent-storage.md#move-to-a-new-server) no restore is needed.

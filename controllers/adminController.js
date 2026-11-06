@@ -402,7 +402,21 @@ const SITE_CTX = { scope: 'site' };
 
 async function getBackupSettings(req, res) {
     const settings = await settingsDb.getBackupSettings();
-    res.json({ ...settings, defaultDestination: backupService.DEFAULT_DIR });
+    res.json({ ...settings, defaultDestination: backupService.DEFAULT_DIR, recovery: await backupService.recoveryStatus() });
+}
+
+// The recovery passphrase that lets a brand-new machine get the session secret back from a site backup (see
+// services/backup/recoveryEnvelope.js). The passphrase itself is never stored.
+async function setRecoveryPassphrase(req, res) {
+    const { passphrase, confirm } = req.body || {};
+    if (typeof passphrase !== 'string') return res.status(400).json({ error: 'passphrase is required' });
+    if (passphrase !== confirm) return res.status(400).json({ error: 'The two passphrases don\'t match' });
+    try {
+        res.json(await backupService.setRecoveryPassphrase(passphrase, req.session.userId));
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+    logger.info(`Backup recovery passphrase set by ${req.session.email}`);
 }
 
 async function updateBackupSettings(req, res) {
@@ -678,7 +692,7 @@ function disableTls(req, res) {
 module.exports = {
     listUsers, createUser, updateUser, setAdmin, signOutUser, removeUser, resetUserPassword, createResetLink,
     getLdapSettings, updateLdapSettings, resetLdapSettings, testLdapSettings,
-    getMailSettings, updateMailSettings, clearMailSettings, testMailSettings,
+    getMailSettings, updateMailSettings, clearMailSettings, testMailSettings, setRecoveryPassphrase,
     getBackupSettings, updateBackupSettings, checkBackupDestination,
     runBackupNow, listBackupRuns, listBackupFiles, downloadBackupFile, deleteBackupFile,
     restoreFromUpload, restoreFromFile,

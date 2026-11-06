@@ -48,7 +48,11 @@ const settingsSchema = new mongoose.Schema({
         // HH:MM, 24h, server-local time (America/New_York — see server.js).
         time: { type: String, trim: true, default: '03:00' },
         dayOfWeek: { type: Number, min: 0, max: 6, default: 0 },
-        retentionCount: { type: Number, min: 1, default: 7 }
+        retentionCount: { type: Number, min: 1, default: 7 },
+        // The session secret sealed under an admin's recovery passphrase (services/backup/recoveryEnvelope.js).
+        // Copied into every site backup so a new machine can get the secret back; never the secret itself.
+        recoveryEnvelope: { type: mongoose.Schema.Types.Mixed, default: null },
+        recoverySetAt: { type: Date, default: null }
     },
     backupUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     // See services/updates/checkForUpdates.js/updateCheckScheduler.js —

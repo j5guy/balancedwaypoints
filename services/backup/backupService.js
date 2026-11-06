@@ -25,6 +25,9 @@ const usersDb = require('../database/users');
 const backupRunsDb = require('../database/backupRuns');
 const logger = require('../../utils/logger');
 const { checkUserFile } = require('./restoreValidation');
+const { nothingReadable } = require('./restoreReadable');
+const { fingerprint, checkPassphrase, wrapSecret, isEnvelope } = require('./recoveryEnvelope');
+const ownerKeys = require('../../utils/ownerKeys');
 
 const gzip = promisify(zlib.gzip);
 const gunzip = promisify(zlib.gunzip);
@@ -161,6 +164,19 @@ async function checkDestination() {
     return { ok: true, destination: destPath, message: 'Location is available and writable.' };
 }
 
+// The envelope an admin's recovery passphrase made, if there is one and it was made for the secret in use now.
+// One made for an older secret would hand a new machine the wrong key, so it is left out (and the admin page says
+// the passphrase needs setting again).
+async function currentRecoveryEnvelope() {
+    const stored = await settingsDb.getRecoveryEnvelope();
+    if (!stored) return null;
+    if (stored.envelope.fp !== fingerprint(process.env.sessionSecret)) {
+        logger.warn('Recovery envelope was made for a different session secret; this backup does not include it. Set the recovery passphrase again.');
+        return null;
+    }
+    return stored.envelope;
+}
+
 async function dumpDatabase(ctx) {
     const EJSON = ejson();
     const collections = {};
@@ -183,7 +199,9 @@ async function dumpDatabase(ctx) {
             app: 'balancedwaypoints',
             scope: ctx.scope,
             userId: ctx.scope === 'user' ? String(ctx.userId) : null,
-            dumpedAt: new Date().toISOString()
+            dumpedAt: new Date().toISOString(),
+            // Only a site backup, and only when the envelope still matches the secret in use.
+            recovery: ctx.scope === 'site' ? await currentRecoveryEnvelope() : null
         },
         collections
     };
@@ -229,6 +247,23 @@ async function runBackup(ctx, { trigger, triggeredBy = null }) {
         const run = await backupRunsDb.create({ ...recordFields, status: 'error', error: err.message, startedAt, finishedAt: new Date() });
         return { status: 'error', error: err.message, run };
     }
+}
+
+// Whether site backups carry a recovery envelope, for the admin page: { configured, setAt, current }. `current`
+// is false when the passphrase was set for a different session secret (the envelope is then left out of backups).
+async function recoveryStatus() {
+    const stored = await settingsDb.getRecoveryEnvelope();
+    if (!stored) return { configured: false, setAt: null, current: false };
+    return { configured: true, setAt: stored.setAt, current: stored.envelope.fp === fingerprint(process.env.sessionSecret) };
+}
+
+// Seals the session secret in use under the passphrase and stores the result. Returns the new status, or throws
+// Error(message) for a passphrase that is too short or too long.
+async function setRecoveryPassphrase(passphrase, actorId) {
+    const problem = checkPassphrase(passphrase);
+    if (problem) throw new Error(problem);
+    await settingsDb.setRecoveryEnvelope(wrapSecret(process.env.sessionSecret, passphrase), actorId);
+    return recoveryStatus();
 }
 
 async function listBackupFiles(ctx) {
@@ -327,8 +362,14 @@ async function restoreDump(ctx, dump, { trigger, triggeredBy = null, destination
             await p.collection.deleteMany(ownerFilter);
             await insertInBatches(p.collection, p.docs);
         }
+
+        // A site restore brings back the users' key salts, and nothing else loads them until the
+        // once-a-minute refresh; until then every encrypted field would fail to open.
+        if (ctx.scope === 'site') await ownerKeys.load();
+        if (nothingReadable(prepared)) throw new Error(isEnvelope(dump.meta && dump.meta.recovery) ? UNREADABLE_RECOVERABLE : UNREADABLE);
     } catch (err) {
         const message = await rollBack(touched, before, ownerFilter, err);
+        if (ctx.scope === 'site') await ownerKeys.load().catch((loadErr) => logger.error(`Owner key reload after a failed restore: ${loadErr.message}`));
         return fail(message);
     }
 
@@ -344,6 +385,12 @@ async function insertInBatches(collection, docs) {
         if (batch.length > 0) await collection.insertMany(batch, { ordered: false });
     }
 }
+
+// Shown when the restored data is encrypted under a different session secret (see restoreReadable.js).
+const UNREADABLE = "This backup can't be read by this install: it was made with a different session secret. Put the original secret in place (copy .secrets/session-secret from the old server, or set the sessionSecret environment variable), restart, and restore again";
+
+// Same, for a file that carries a recovery envelope: the secret can be got back from the file itself.
+const UNREADABLE_RECOVERABLE = "This backup can't be read by this install: it was made with a different session secret. It includes a recovery envelope, so with your recovery passphrase you can get that secret back from the backup file itself: run scripts/recoverSecret.js on this machine (see Restore onto a new server in the documentation), restart, and restore again";
 
 // A standalone MongoDB (the default compose file) has no transactions, so a
 // failed restore is undone by hand: each collection it reached is emptied of
@@ -413,7 +460,7 @@ module.exports = {
     DEFAULT_DIR, MAX_RETENTION_COUNT, OBJECT_ID_PATTERN,
     patternForScope,
     resolveDestination, checkDestination, runBackup,
-    listBackupFiles, deleteBackupFile,
+    listBackupFiles, deleteBackupFile, recoveryStatus, setRecoveryPassphrase,
     restoreFromBuffer, restoreFromFile,
     parseBackupSettingsInput
 };

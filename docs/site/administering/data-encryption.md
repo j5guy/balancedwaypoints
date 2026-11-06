@@ -32,7 +32,7 @@ Earlier images generated the secret once when the image was built, so installs t
 :::
 
 :::warning Back up the session secret with your database
-There is **no way to rotate or recover** the secret. If it is lost or changed, every encrypted field becomes **permanently unreadable**: notes, payee details, customer details and saved passwords. Your backups are useless without it. Back up `/app/.secrets` (or your `sessionSecret` value) next to your database and backup files and keep it as safe as a disk encryption key. A named volume that is deleted (`docker compose down -v`) takes the secret with it.
+There is **no way to rotate or recover** the secret. If it is lost or changed, every encrypted field becomes **permanently unreadable**: notes, payee details, customer details and saved passwords. Your backups are useless without it. Set a [recovery passphrase](backup-and-restore.md#disaster-recovery-passphrase) so every site backup carries the secret locked with it, and/or back up `/app/.secrets` (or your `sessionSecret` value) next to your database and backup files. Keep either as safe as a disk encryption key. A named volume that is deleted (`docker compose down -v`) takes the secret with it.
 :::
 
 The session secret also signs login cookies and form-protection tokens and is used to hash API keys, so changing it also signs everyone out and invalidates every API key.

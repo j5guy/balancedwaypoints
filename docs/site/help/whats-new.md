@@ -8,6 +8,15 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.8.0
+
+- **Disaster recovery.** Set a recovery passphrase under **Admin > Backups > Disaster recovery** and every site backup carries your session secret, locked with it. After losing the server, a brand-new machine can get the secret back from any backup file with `scripts/recoverSecret.js` and the passphrase, then restore normally. Write the passphrase down away from the server: it isn't stored and can't be recovered. Run a backup after setting it; older backups don't carry the secret. See [Disaster recovery passphrase](../administering/backup-and-restore.md#disaster-recovery-passphrase) and [Restore onto a new server](../administering/backup-and-restore.md#restore-onto-a-new-server).
+
+## v1.7.3
+
+- Restoring a backup onto a server with a different session secret used to look successful while the registers stayed empty. It is now refused, your existing data is kept, and the message tells you to put the original secret in place first. See [Restore onto a new server](../administering/backup-and-restore.md#restore-onto-a-new-server), which now includes the commands and a note that `docker compose down -v` deletes the secret.
+- After a site restore, the restored people's encrypted data is readable straight away instead of after about a minute.
+
 ## v1.6.5
 
 - A category on a transaction in an **off-budget** account (a loan, a home, an investment) no longer changes **Ready to Assign** or any envelope. The transaction keeps its category; the budget just ignores it, since no money left your budget accounts. See [Reading the budget](../budget/read-the-budget.md#what-does-and-doesnt-count). If your Ready to Assign changes after updating, this is why.

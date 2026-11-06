@@ -61,7 +61,7 @@ test('the passphrase must be 12 to 200 characters and not blank', () => {
 test('setting the passphrase through the admin API validates it and reports the status', async () => {
     const call = async (body) => {
         const res = fakeRes();
-        await adminController.setRecoveryPassphrase({ body, session: { userId: 'a', email: 'admin@example.test' } }, res);
+        await adminController.setRecoveryPassphrase({ body, session: { userId: String(new mongoose.Types.ObjectId()), email: 'admin@example.test' } }, res);
         return res;
     };
     assert.equal((await call({ passphrase: PASSPHRASE, confirm: 'different passphrase' })).statusCode, 400);

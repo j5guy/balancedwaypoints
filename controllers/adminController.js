@@ -9,6 +9,7 @@ const { DIFFERENT_SERVER, DIFFERENT_LDAP_SERVER, sameSmtpServer, sameLdapServer 
 const settingsDb = require('../services/database/settings');
 const backupRunsDb = require('../services/database/backupRuns');
 const backupService = require('../services/backup/backupService');
+const { checkPassphrase } = require('../services/backup/recoveryEnvelope');
 const backupScheduler = require('../services/backup/backupScheduler');
 const { checkForUpdates, getUpdateStatus } = require('../services/updates/checkForUpdates');
 const updateCheckScheduler = require('../services/updates/updateCheckScheduler');
@@ -411,12 +412,12 @@ async function setRecoveryPassphrase(req, res) {
     const { passphrase, confirm } = req.body || {};
     if (typeof passphrase !== 'string') return res.status(400).json({ error: 'passphrase is required' });
     if (passphrase !== confirm) return res.status(400).json({ error: 'The two passphrases don\'t match' });
-    try {
-        res.json(await backupService.setRecoveryPassphrase(passphrase, req.session.userId));
-    } catch (err) {
-        res.status(400).json({ error: err.message });
-    }
+    const problem = checkPassphrase(passphrase);
+    if (problem) return res.status(400).json({ error: problem });
+    // Anything that fails past this point is a real error, not a bad request, so it is left to the error handler.
+    const status = await backupService.setRecoveryPassphrase(passphrase, req.session.userId);
     logger.info(`Backup recovery passphrase set by ${req.session.email}`);
+    res.json(status);
 }
 
 async function updateBackupSettings(req, res) {

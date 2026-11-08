@@ -34,7 +34,7 @@ To match "spending over $100", the condition is **Amount (cents)** **less than**
 
 | Action | Value | Effect |
 |---|---|---|
-| **Set category to** | Pick a category | Suggests that category. |
+| **Set category to** | Pick a category | Suggests that category. It must be one of your own categories, or the rule is refused when you save it. |
 | **Rename payee to** | Type a name | Replaces the payee with that name (created if new). |
 | **Add tag** | Type a tag name | Adds the tag (created if new). |
 | **Set project to** | Pick a project | Business mode only. Suggests that project. |

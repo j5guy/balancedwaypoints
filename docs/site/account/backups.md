@@ -29,7 +29,7 @@ Click **Run backup now**. The new file appears under **Backup files** (**File**,
 - From a listed file: click **Restore** and confirm.
 - From a file on your computer: under **Restore from an uploaded file** choose the file and click **Restore from upload**.
 
-"This replaces your data with the contents of the backup — it can't be undone." Only a backup of your own account can be restored. A file made for another person is refused, and so is any file containing records that belong to someone else or that link to someone else's accounts or bank connections. A refused restore changes nothing. If a restore fails part-way (for example because two records clash), Balanced puts your data back as it was and tells you so. Take a fresh backup first if unsure.
+"This replaces your data with the contents of the backup — it can't be undone." Only a backup of your own account can be restored. A file made for another person is refused, and so is any file containing records that belong to someone else or that link to someone else's accounts, bank connections, or the categories and projects a rule sets. A refused restore changes nothing. If a restore fails part-way (for example because two records clash), Balanced puts your data back as it was and tells you so. Take a fresh backup first if unsure.
 
 ## Download my data
 

@@ -28,6 +28,22 @@ function refPaths(schema, prefix = '') {
     return found;
 }
 
+// A rule's actions hold ids as plain strings (the schema has no `ref` for them), so refPaths cannot see them. These
+// action types point at records of another model.
+const RULE_ACTION_TARGETS = { setCategory: 'Category', setProject: 'Project' };
+const OBJECT_ID_TEXT = /^[0-9a-fA-F]{24}$/;
+
+// The ids a Rule document's actions point at, per target model. A value that is not an id at all is not a link to
+// anyone's record (the rules engine ignores it), so it is left alone rather than refusing a whole backup over it.
+function ruleActionLinks(doc) {
+    const links = [];
+    for (const action of Array.isArray(doc.actions) ? doc.actions : []) {
+        const target = action && RULE_ACTION_TARGETS[action.type];
+        if (target && typeof action.value === 'string' && OBJECT_ID_TEXT.test(action.value)) links.push({ target, id: action.value });
+    }
+    return links;
+}
+
 // Every value found at a dotted path, walking through arrays.
 function valuesAt(value, dottedPath) {
     let current = [value];
@@ -74,6 +90,13 @@ async function checkUserFile(userId, prepared) {
             if (seen.has(key)) return `"${name}" contains the same record twice`;
             seen.add(key);
 
+            if (model.modelName === 'Rule') {
+                for (const { target, id } of ruleActionLinks(doc)) {
+                    if (!referenced.has(target)) referenced.set(target, new Map());
+                    referenced.get(target).set(id, new mongoose.Types.ObjectId(id));
+                }
+            }
+
             for (const { path, model: target } of refs) {
                 for (const value of valuesAt(doc, path)) {
                     if (value === null) continue;
@@ -97,4 +120,4 @@ async function checkUserFile(userId, prepared) {
     return null;
 }
 
-module.exports = { checkUserFile, refPaths, valuesAt };
+module.exports = { checkUserFile, refPaths, valuesAt, ruleActionLinks };

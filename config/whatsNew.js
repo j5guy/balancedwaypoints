@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.12',
+        highlights: [
+            'Rules: a \'Set category to\' action is checked, and bank sync no longer fails on a bad one'
+        ],
+        notes: [
+            {
+                title: 'Rule categories',
+                text: 'A rule\'s Set category to action must now be one of your own categories when you save it. Bank sync also checks it, so a rule pointing at a category that is not yours, or that is not a category at all, no longer puts someone else\'s category on a transaction or stops that bank transaction from being imported: it is imported without a category instead. A backup you restore is checked the same way. Rules saved earlier are not changed; open a rule that looks wrong and pick its category again.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.11',
         highlights: [
             'Payees: a default category or account must be yours, and a payee can no longer be renamed to nothing'

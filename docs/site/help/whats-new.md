@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.12
+
+- **Rule categories.** A rule's **Set category to** action must now be one of your own categories when you save it. Bank sync checks it too, so a rule pointing at a category that is not yours, or that is not a category at all, no longer puts someone else's category on a transaction or stops that bank transaction from being imported: it is imported without a category instead. A backup you restore is checked the same way. Rules saved earlier are not changed; open one that looks wrong and pick its category again. See [Conditions and actions](../rules/conditions-and-actions.md).
+
 ## v1.9.11
 
 - **Payee checks.** Saving a payee now checks that its **Default category** (and transfer account, when set through the API) are yours, with a clear message when they are not. A payee can no longer be renamed to a blank name, which used to leave an empty row on the Payees page and an empty payee on its transactions. Payees saved before this update are not changed. See [Payees](../payees-tags/payees.md).

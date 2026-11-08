@@ -1,5 +1,7 @@
 const rules = require('../services/database/rules');
 const projectsDb = require('../services/database/projects');
+const refs = require('../services/database/refs');
+const Category = require('../models/category');
 const { CONDITION_FIELDS, CONDITION_OPERATORS, ACTION_TYPES } = require('../models/rule');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { LIMITS, checkText } = require('../utils/validate');
@@ -41,8 +43,13 @@ function validate({ conditions, actions, name }) {
     return null;
 }
 
-// A setProject action must point at a project this owner has.
+// A setProject action must point at a project this owner has, and a setCategory action at one of their categories.
+// The value is a free string in the schema, so without this a rule could carry another household's category id (bank
+// sync copied it onto every matching transaction) or text that is not an id at all (every matching row then failed).
 async function actionProjectsError(actions, ownerId) {
+    const categoryIds = (actions || []).filter(a => a.type === 'setCategory').map(a => a.value);
+    if (categoryIds.some((id) => !id)) return 'Choose a category in a "set category" action';
+    if (categoryIds.length && !(await refs.allOwned(Category, categoryIds, ownerId))) return 'Unknown category in a "set category" action';
     const ids = (actions || []).filter(a => a.type === 'setProject').map(a => a.value);
     if (!ids.length) return null;
     return (await projectsDb.allOwnedBy(ids, ownerId)) ? null : 'Unknown project in a "set project" action';

@@ -18,6 +18,8 @@ const timezoneSettings = require('../settings/timezone');
 const connectionsDb = require('../database/simplefinConnections');
 const { applyRulesResolved } = require('../rules/applyRules');
 const logger = require('../../utils/logger');
+const Category = require('../../models/category');
+const Project = require('../../models/project');
 
 // First-ever sync for a connection backfills this far; subsequent syncs
 // only need to look back far enough to cover any gap since the last run,
@@ -89,6 +91,16 @@ async function applyAccountSync(ownerId, localAccount, remote, activeRules) {
     warnings.push(...errors.map(e => `"${localAccount.name}": ${e}`));
 
     const { newRows } = await partitionNewRows(rows, transactionsDb, ownerId);
+    // A rule's category and project are free text in the database. Only this owner's own are used, so a rule holding
+    // someone else's id, or no id at all, leaves the row uncategorized instead of writing it or failing the import.
+    const ownedIds = async (Model) => new Set((await Model.find({ owner: ownerId }).select('_id').lean().exec()).map((d) => String(d._id)));
+    const [categoryIds, projectIds] = newRows.length ? await Promise.all([ownedIds(Category), ownedIds(Project)]) : [new Set(), new Set()];
+    const own = (ids, id, what, rule) => {
+        if (!id) return null;
+        if (ids.has(String(id))) return id;
+        logger.warn(`SimpleFIN sync: a rule set a ${what} that is not one of this owner's (${rule}); the transaction was left without it`);
+        return null;
+    };
     let sortOrder = Date.now();
     let importedCentsSum = 0;
     for (const row of newRows) {
@@ -100,8 +112,8 @@ async function applyAccountSync(ownerId, localAccount, remote, activeRules) {
                 date: row.date,
                 payee: suggestion.payee ? suggestion.payee._id : null,
                 amountCents: row.amountCents,
-                category: suggestion.categoryId || null,
-                project: suggestion.projectId || null,
+                category: own(categoryIds, suggestion.categoryId, 'category', suggestion.categoryId),
+                project: own(projectIds, suggestion.projectId, 'project', suggestion.projectId),
                 cleared: row.pending ? 'pending' : 'cleared',
                 tags: suggestion.tags.map(t => t._id),
                 notes: row.notes || '',

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.3
+
+- **Forecast with bills posted early.** An entry you posted ahead of its date, or entered with a later date, now changes the Forecast chart on its own date instead of lowering the whole line from today, so the low point and the low-balance warning show on the right day. See [The Forecast chart](../register/forecast-chart.md).
+
 ## v1.9.2
 
 - **Stripe sync overlaps.** Clicking **Sync now** while a Stripe sync is already running (or two syncs starting together) no longer imports entries twice or adds a second bank deposit for a payout. Duplicates created before this update are not removed; delete the extra copies from the Stripe account register. See [Stripe](../business/stripe.md).

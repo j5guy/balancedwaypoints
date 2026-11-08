@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.3',
+        highlights: [
+            'Forecast chart: a bill you post ahead of its date now changes the balance on its own date, not today'
+        ],
+        notes: [
+            {
+                title: 'Forecast with bills posted early',
+                text: 'If you posted an upcoming bill early, or entered one with a later date, the Forecast chart used to subtract it from the whole line and show the low point and the low-balance warning too early. The chart now starts from what the account holds today and takes each future-dated entry off on the day it is dated.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.2',
         highlights: [
             'Stripe: clicking Sync now while a sync is already running no longer duplicates entries or payout deposits'

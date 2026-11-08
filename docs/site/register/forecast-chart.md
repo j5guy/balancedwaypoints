@@ -10,8 +10,8 @@ The **Forecast** card on a register draws the account's balance over time: a sol
 
 ## What it uses
 
-- The **past** part walks day by day back from today over the history window, working backwards from the real current balance.
-- The **future** part adds each upcoming scheduled occurrence, including transfers into the account, one-time entries and any occurrence changes you made.
+- The **past** part walks day by day back from today over the history window, working backwards from the real balance as of today (entries dated after today are not in it).
+- The **future** part adds each upcoming scheduled occurrence, including transfers into the account, one-time entries and any occurrence changes you made, plus entries you already posted with a later date (a bill posted early, say), each on its own date.
 - The window comes from your register [Table settings](table-settings.md): **Show history within** (default 3 months) and **Show upcoming within** (default 14 days). The chart uses those numbers even when the boxes are unticked.
 
 ## Low-balance warning

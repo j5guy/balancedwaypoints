@@ -10,7 +10,7 @@ The **Repeats** drop-down on the schedule form has four choices.
 
 ## Every fixed interval
 
-Choose **Every fixed interval**, then **Repeat every** a number and a **Unit**: **Day(s)**, **Week(s)**, **Month(s)** or **Year(s)**. Every two weeks is `2` **Week(s)**. The **Next date** is the first occurrence and each following one is that many units later.
+Choose **Every fixed interval**, then **Repeat every** a number and a **Unit**: **Day(s)**, **Week(s)**, **Month(s)** or **Year(s)**. Every two weeks is `2` **Week(s)**. The number must be a whole number, at most 3650 days, 520 weeks, 120 months or 100 years; anything else is refused. The **Next date** is the first occurrence and each following one is that many units later.
 
 :::warning Month ends
 "Every 1 month" counts calendar months from the previous date, so a schedule that starts on January 31 lands on March 3 (or 2) instead of the end of February, and then carries on from there. For anything on the 29th, 30th or 31st use "A specific day of the month" below.

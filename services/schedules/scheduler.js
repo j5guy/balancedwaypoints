@@ -113,6 +113,13 @@ async function runDueSchedulesOnce() {
                   }
                 }
                 date = nextOccurrence(date, schedule.frequency);
+                if (Number.isNaN(date.getTime())) {
+                    // The frequency can't produce another date (a stored interval far too large, say). Retrying would
+                    // fail the same way at every boot and midnight run, so switch the schedule off, once, and say so.
+                    await schedulesDb.update(schedule._id, { active: false }, schedule.owner);
+                    logger.error(`Schedule "${schedule.name}" (${schedule._id}) was switched off: its frequency (${JSON.stringify(schedule.frequency)}) has no valid next date. Edit the schedule to fix it.`);
+                    break;
+                }
                 active = !schedule.endDate || date <= schedule.endDate;
                 await schedulesDb.update(schedule._id, { nextDate: date, active }, schedule.owner);
             }

@@ -4,6 +4,10 @@ const { MAX_OCCURRENCE_COUNT } = require('../services/schedules/nextOccurrence')
 
 const FREQUENCY_UNITS = ['days', 'weeks', 'months', 'years'];
 
+// The most an 'interval' schedule may step by, per unit (about a century either way). The API enforces the per-unit
+// limit; the schema below enforces a whole number up to the largest of them (a validator on an update can't see the unit).
+const MAX_INTERVAL = { days: 3650, weeks: 520, months: 120, years: 100 };
+
 const splitSchema = new mongoose.Schema({
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     amountCents: centsField({ required: true }),
@@ -113,7 +117,13 @@ const scheduleSchema = new mongoose.Schema({
     frequency: {
         kind: { type: String, enum: ['interval', 'ordinalWeekday', 'dayOfMonth'], default: 'interval' },
         unit: { type: String, enum: FREQUENCY_UNITS, default: 'months' },
-        interval: { type: Number, default: 1, min: 1 },
+        interval: {
+            type: Number,
+            default: 1,
+            min: 1,
+            max: Math.max(...Object.values(MAX_INTERVAL)),
+            validate: { validator: Number.isInteger, message: 'interval must be a whole number' }
+        },
         // Only meaningful when kind is 'ordinalWeekday' — 0 (Sunday)
         // through 6 (Saturday), matching Date#getUTCDay's convention.
         weekday: { type: Number, min: 0, max: 6, default: null },
@@ -164,3 +174,4 @@ scheduleSchema.index({ owner: 1, nextDate: 1 });
 
 module.exports = mongoose.model('Schedule', scheduleSchema);
 module.exports.FREQUENCY_UNITS = FREQUENCY_UNITS;
+module.exports.MAX_INTERVAL = MAX_INTERVAL;

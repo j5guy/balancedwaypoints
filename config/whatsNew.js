@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.9',
+        highlights: [
+            'Schedules: \'Repeat every\' must now be a whole number within a sensible limit'
+        ],
+        notes: [
+            {
+                title: 'Repeat every',
+                text: 'A schedule\'s Repeat every number used to accept values like 1.5 or 1,000,000,000. A fraction was quietly rounded down, and a huge number made the date impossible, which stopped the schedule from posting without telling you. It must now be a whole number: up to 3650 days, 520 weeks, 120 months or 100 years. If a schedule ever cannot work out its next date, it is switched off and a message is written to the log, instead of trying again every night. Edit it and turn it back on.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.8',
         highlights: [
             'Schedule reminder emails and the Schedules table now show an amount changed in the register for "this and every occurrence after"'

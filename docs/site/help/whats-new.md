@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.9
+
+- **Repeat every.** A schedule's **Repeat every** number must now be a whole number: up to 3650 days, 520 weeks, 120 months or 100 years. Before, a fraction was quietly rounded down and a huge number made the next date impossible, which stopped an auto-enter schedule without telling you. A schedule that cannot work out its next date is now switched off and logged. See [Repeat options](../schedules/repeat-options.md).
+
 ## v1.9.8
 
 - **Changed amounts in reminders.** After changing an upcoming scheduled row in the register with **This and every occurrence after** (or **This and the next N**), the email reminder and the Schedules table now show the new amount instead of the old one. Nothing is sent for a next occurrence you deleted. See [Upcoming scheduled rows](../register/upcoming-scheduled-rows.md).

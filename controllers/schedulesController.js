@@ -25,6 +25,9 @@ const ORDINAL_WEEKDAY_VALUES = [1, 2, 3, 4, -1];
 // as-is — see resolveFrequency's callers in create()/update() below.
 const CALENDAR_BASED_KINDS = ['ordinalWeekday', 'dayOfMonth'];
 
+// The most an 'interval' schedule may step by, per unit (a century either way).
+const { MAX_INTERVAL } = require('../models/schedule');
+
 // Validates and normalizes a request body's `frequency` into the exact
 // shape models/schedule.js expects, returning { error } on anything
 // malformed or { frequency } on success. Centralized here since create()
@@ -55,9 +58,13 @@ function resolveFrequency(input) {
     }
     const unit = (input && input.unit) || 'months';
     if (!FREQUENCY_UNITS.includes(unit)) return { error: 'Invalid frequency unit' };
-    const interval = input && input.interval !== undefined ? Number(input.interval) : 1;
-    if (!(interval > 0)) return { error: 'interval must be greater than 0' };
-    return { frequency: { kind: 'interval', unit, interval } };
+    // A whole number within a sane range for the unit. Anything above zero used to pass, so 1e9 days, "Infinity" or
+    // 1.5 weeks reached the date arithmetic: out-of-range dates became Invalid Date (the auto-enter job then failed on
+    // that schedule at every run) and fractions were silently cut by the Date setters.
+    const raw = input && input.interval !== undefined && input.interval !== null && input.interval !== '' ? input.interval : 1;
+    const intervalProblem = checkInt('interval', raw, { min: 1, max: MAX_INTERVAL[unit] });
+    if (intervalProblem) return { error: intervalProblem };
+    return { frequency: { kind: 'interval', unit, interval: Number(raw) } };
 }
 
 // A transfer schedule stores one signed magnitude (the register signs it for whichever side it is viewed from), so an

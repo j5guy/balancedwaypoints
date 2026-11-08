@@ -7,6 +7,7 @@ const schedulesDb = require('../database/schedules');
 const usersDb = require('../database/users');
 const { sendMailAsUser } = require('../mail/userMailer');
 const scheduleReminderEmail = require('../mail/scheduleReminderEmail');
+const { effectiveOccurrence } = require('../schedules/occurrenceOverrides');
 const logger = require('../../utils/logger');
 const appUrl = require('../settings/appUrl');
 
@@ -19,7 +20,9 @@ async function runScheduleReminderEmails() {
 
     for (const schedule of due) {
         const owner = await usersDb.findById(schedule.owner);
-        if (owner) {
+        // An occurrence that was deleted ("skip" override) is not coming due, so there is nothing to remind about.
+        const skipped = effectiveOccurrence(schedule, schedule.nextDate).skip;
+        if (owner && !skipped) {
             const { subject, html } = scheduleReminderEmail(schedule, appUrl.resolveBaseUrl(owner.preferences && owner.preferences.appBaseUrl));
             const sent = await sendMailAsUser(owner, { subject, html, allowSystem: true });
             logger.info(`Schedule reminder for "${schedule.name}": ${sent ? 'sent' : 'skipped (no mail server available)'} for owner ${owner.email}.`);

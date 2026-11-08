@@ -184,7 +184,11 @@
     function row(schedule) {
         const tr = document.createElement('tr');
         const account = accounts.find(a => a.id === schedule.account);
-        const amountClass = schedule.amountCents < 0 ? 'money-negative' : 'money-positive';
+        // The next occurrence's amount, which differs from the schedule's own once it was changed in the register for
+        // "this and every occurrence after".
+        const shownCents = schedule.nextAmountCents !== undefined ? schedule.nextAmountCents : schedule.amountCents;
+        const amountClass = shownCents < 0 ? 'money-negative' : 'money-positive';
+        const amountTitle = shownCents !== schedule.amountCents ? ` title="Next occurrence. The schedule's own amount is ${window.BWMoney.formatCents(schedule.amountCents)}"` : '';
         // A transfer schedule has no payee/category (server clears them —
         // see controllers/schedulesController.js) — show where it's going
         // across both columns instead, same "Transfer" idea the register's
@@ -199,7 +203,7 @@
             <td>${BWEscape.html(schedule.name)}${schedule.dueSoon ? ` <span class="badge badge-warn" style="${dueSoonStyle}">Due soon</span>` : ''}${schedule.notifyByEmail ? ' <span class="badge" title="Emails you when this is coming due">✉</span>' : ''}${schedule.autopay ? ` <span class="badge" style="${autopayStyle}" title="${autopayTitle}">⟳ Autopay</span>` : ''}</td>
             <td>${BWEscape.html(account ? account.name : '')}</td>
             <td>${payeeCell}</td>
-            <td class="money ${amountClass}">${window.BWMoney.formatCents(schedule.amountCents)}</td>
+            <td class="money ${amountClass}"${amountTitle}>${window.BWMoney.formatCents(shownCents)}</td>
             <td>${categoryCell}</td>
             <td>${window.BWDate.formatDate(schedule.nextDate)}</td>
             <td>${frequencyText(schedule.frequency, schedule)}</td>

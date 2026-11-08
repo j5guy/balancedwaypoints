@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.8',
+        highlights: [
+            'Schedule reminder emails and the Schedules table now show an amount changed in the register for "this and every occurrence after"'
+        ],
+        notes: [
+            {
+                title: 'Changed amounts in reminders',
+                text: 'When you changed an upcoming scheduled row in the register and chose "This and every occurrence after" (or "This and the next N"), the register showed the new amount but the reminder email and the Schedules table kept the old one. The email now shows the amount, payee and notes the next occurrence will really post with, and the Schedules table shows that amount too (hover it to see the schedule\'s own amount). Nothing is sent for a next occurrence you deleted. The schedule\'s own amount, shown when you click Edit, is unchanged.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.7',
         highlights: [
             'Deleting a shared account now ends the sharing, so the other person can no longer manage your categories, payees and budget'

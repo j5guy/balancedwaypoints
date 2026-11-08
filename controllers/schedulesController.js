@@ -6,7 +6,7 @@ const accountShares = require('../services/database/accountShares');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { FREQUENCY_UNITS } = require('../models/schedule');
 const { projectSchedule, advanceNextDatePastPosted } = require('../services/schedules/occurrenceProjection');
-const { resolve: resolveOverride, resolvedDate } = require('../services/schedules/occurrenceOverrides');
+const { resolve: resolveOverride, resolvedDate, effectiveOccurrence } = require('../services/schedules/occurrenceOverrides');
 const { firstOccurrenceOnOrAfter, MAX_OCCURRENCE_COUNT } = require('../services/schedules/nextOccurrence');
 const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
 const { todayInZone, toCalendarDate } = require('../utils/timezone');
@@ -60,6 +60,14 @@ function resolveFrequency(input) {
     return { frequency: { kind: 'interval', unit, interval } };
 }
 
+// A transfer schedule stores one signed magnitude (the register signs it for whichever side it is viewed from), so an
+// override's amount keeps the schedule's own sign here.
+function nextAmountCents(schedule) {
+    const next = effectiveOccurrence(schedule, schedule.nextDate);
+    if (next.skip || next.amountCents === schedule.amountCents) return schedule.amountCents;
+    return schedule.transferAccount ? Math.sign(schedule.amountCents || -1) * Math.abs(next.amountCents) : next.amountCents;
+}
+
 function serialize(schedule) {
     const now = new Date();
     const dueInDays = Math.ceil((schedule.nextDate - now) / (1000 * 60 * 60 * 24));
@@ -69,6 +77,9 @@ function serialize(schedule) {
         account: schedule.account._id || schedule.account,
         payee: schedule.payee ? { id: schedule.payee._id, name: schedule.payee.name } : null,
         amountCents: schedule.amountCents,
+        // What the NEXT occurrence will post. Differs from amountCents once "this and every occurrence after" was
+        // used in the register, which stores an override rather than changing the schedule's own amount.
+        nextAmountCents: nextAmountCents(schedule),
         category: schedule.category ? { id: schedule.category._id, name: schedule.category.name } : null,
         project: schedule.project && schedule.project._id ? { id: schedule.project._id, name: schedule.project.name } : null,
         splits: schedule.splits,

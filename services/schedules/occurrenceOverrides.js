@@ -101,4 +101,17 @@ function resolvedDate(override, occurrenceDate) {
     return new Date(new Date(occurrenceDate).getTime() + deltaMs);
 }
 
-module.exports = { reconcile, resolve, resolvedDate };
+// What one occurrence of a schedule actually is once any override covering it is applied: the date it lands on, its
+// amount, payee and notes, or `skip` when it has been deleted. The reminder email and the Schedules table show the
+// NEXT occurrence, which "this and every occurrence after" edits override without touching the schedule's own fields,
+// so they must read it through here instead of straight off the schedule.
+function effectiveOccurrence(schedule, occurrenceDate) {
+    const override = resolve(schedule.occurrenceOverrides || [], occurrenceDate, schedule.frequency);
+    if (!override) {
+        return { skip: false, date: new Date(occurrenceDate), amountCents: schedule.amountCents, payee: schedule.payee, notes: schedule.notes };
+    }
+    if (override.skip) return { skip: true, date: new Date(occurrenceDate), amountCents: schedule.amountCents, payee: schedule.payee, notes: schedule.notes };
+    return { skip: false, date: resolvedDate(override, occurrenceDate), amountCents: override.amountCents, payee: override.payee, notes: override.notes };
+}
+
+module.exports = { reconcile, resolve, resolvedDate, effectiveOccurrence };

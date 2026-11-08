@@ -30,6 +30,8 @@ Click **⋯** at the end of an upcoming row. The **Upcoming occurrence** window 
 2. Under **Applies to** choose **Just this occurrence**, **This and the next N occurrences (including this one)** (N is a whole number from 1 to 1000), or **This and every occurrence after**.
 3. Click **Save edit**.
 
+Only the occurrences you chose change; the schedule's own amount (the one you see under **Edit** on the Schedules page) stays as it was. Anything that shows the **next** occurrence reflects your change: the **Amount** column of the Schedules table (hover it to see the schedule's own amount) and the email reminder. If you changed the next occurrence and every one after it, to change the amount for good edit the schedule itself.
+
 **Delete occurrence(s)** (same **Applies to** choice) permanently skips them: "they'll never be posted or shown as upcoming again."
 
 **Post to a real transaction** turns the occurrence into a real transaction now: pick **Today**, **Its scheduled date** or **A custom date**, then click **Post transaction**. The schedule moves on to its next occurrence.

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.8
+
+- **Changed amounts in reminders.** After changing an upcoming scheduled row in the register with **This and every occurrence after** (or **This and the next N**), the email reminder and the Schedules table now show the new amount instead of the old one. Nothing is sent for a next occurrence you deleted. See [Upcoming scheduled rows](../register/upcoming-scheduled-rows.md).
+
 ## v1.9.7
 
 - **Sharing after an account is deleted.** Deleting an account now removes its shares. Before, a share on the only account you had shared stayed in place, so that person could still manage your categories, payees, rules and budget with no account left to turn it off. Left-over shares are cleaned up when the server starts. Schedules that transfer to, or pay automatically from, a deleted account are switched off for you to review. See [Share an account](../accounts/share-an-account.md).

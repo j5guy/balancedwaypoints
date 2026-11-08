@@ -1,3 +1,14 @@
+v1.9.8
+------
+Fixed: changing an upcoming scheduled row in the register with "This and every occurrence after" (or "This and the next N") did not show in the schedule's email reminder or in the Schedules table. Those edits are stored as occurrence overrides and leave the schedule's own fields alone (so past occurrences are not rewritten), and the register, the Forecast, posting and auto-enter all read the override. services/mail/scheduleReminderEmail.js and the Schedules table (controllers/schedulesController.js serialize) read `schedule.amountCents` directly, so the reminder email still quoted the old amount, payee and notes.
+Added: `effectiveOccurrence(schedule, date)` in services/schedules/occurrenceOverrides.js, the occurrence as it will really post (date after any move, amount, payee, notes, or `skip`). The reminder email uses it for the due date, amount, payee and notes; findNotifiable populates the overrides' payees for it.
+Changed: the reminder job sends nothing for a next occurrence that was deleted (a "skip" override).
+Changed: the schedules list returns `nextAmountCents` (the next occurrence's amount; a transfer schedule keeps its own sign) beside `amountCents` (the schedule's own), and the Schedules table shows `nextAmountCents`, with a tooltip giving the schedule's own amount when they differ. The Edit form still edits the schedule's own amount, so saving it never silently rewrites overrides.
+Not changed: an edit that starts at a later occurrence does not change this month's reminder or table amount, since the next occurrence is unchanged.
+Tests: test/scheduleNextOccurrenceAmount.test.js (email amount and notes after a "this and every occurrence after" edit, a later-starting edit leaving the next reminder alone, the list's nextAmountCents and amountCents, transfer sign, a deleted next occurrence).
+Docs: Upcoming scheduled rows, Auto-enter vs. reminder, Data model (admin), Testing and tooling, What's new.
+Upgrade: none.
+
 v1.9.7
 ------
 Fixed: deleting the account that was shared left the share behind, and the share kept granting access. A readwrite share on even one account unlocks the owner's whole categorization system (categories, groups, payees, tags, rules, budget) through "Managing: [owner]" (`?for=`). accounts.remove() and forceRemove() never touched AccountShare, so after the only shared account was deleted the partner could still act as the owner, while the account had vanished from their "Shared with me" table and the owner had no account page left to remove the share from. Now both paths go through `releaseAccountReferences()` in services/database/accounts.js, which deletes the account's shares.

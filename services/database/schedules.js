@@ -99,7 +99,7 @@ const findNotifiable = async (asOf = new Date()) => decorateAll(await Schedule.f
             asOf
         ]
     }
-}).populate('account payee category transferAccount autopayFromAccount').exec());
+}).populate('account payee category transferAccount autopayFromAccount occurrenceOverrides.payee').exec());
 
 const create = async (data) => decorate(await Schedule.create(prepareWrite(data)));
 const update = async (id, data, ownerId) => decorate(await Schedule.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { returnDocument: 'after', runValidators: true }).exec());

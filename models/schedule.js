@@ -165,7 +165,11 @@ const scheduleSchema = new mongoose.Schema({
     // same occurrence doesn't re-email every day it sits inside the
     // reminder window. Compared against nextDate, which only changes when a
     // schedule actually advances (auto-enter, or a manual edit).
+    // Only written once the email was really sent (a failed or impossible send leaves it alone so the reminder is
+    // tried again).
     lastNotifiedForDate: { type: Date, default: null },
+    // When a send last failed in a way worth retrying; the job waits an hour before the next attempt.
+    lastNotifyAttemptAt: { type: Date, default: null },
     // Per-occurrence edits — see services/schedules/occurrenceOverrides.js.
     occurrenceOverrides: { type: [occurrenceOverrideSchema], default: [] }
 }, { timestamps: true });

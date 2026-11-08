@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.10',
+        highlights: [
+            'Schedule email reminders are no longer lost when the mail server is down or not set up yet'
+        ],
+        notes: [
+            {
+                title: 'Reminders that could not be sent',
+                text: 'Balanced counted a schedule\'s email reminder as sent even when the mail server refused it or there was no mail server yet, so that bill never got a reminder. A reminder is now only counted once it has really gone out. If the mail server fails it is tried again about once an hour until the due date, and if no mail server is set up it is sent as soon as one is. Reminders already missed before this update are not re-sent.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.9',
         highlights: [
             'Schedules: \'Repeat every\' must now be a whole number within a sensible limit'

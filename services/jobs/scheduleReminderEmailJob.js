@@ -3,31 +3,63 @@
 // reminder window. Schedules are per-user now (models/schedule.js's owner
 // field) — this used to email every household member regardless of who the
 // schedule belonged to; now it's just the one person who created it.
+//
+// A reminder is recorded as sent (lastNotifiedForDate) only when the email really went out. A failed send is tried
+// again, at most once an hour while the due date is still ahead; one that can't be attempted at all (no mail server,
+// no address) is left unrecorded so it goes out as soon as a server exists. A reminder the person asked for must not be
+// lost silently because a mail server was down at one moment.
 const schedulesDb = require('../database/schedules');
 const usersDb = require('../database/users');
-const { sendMailAsUser } = require('../mail/userMailer');
+const userMailer = require('../mail/userMailer');
 const scheduleReminderEmail = require('../mail/scheduleReminderEmail');
 const { effectiveOccurrence } = require('../schedules/occurrenceOverrides');
 const logger = require('../../utils/logger');
 const appUrl = require('../settings/appUrl');
 
-async function runScheduleReminderEmails() {
-    const candidates = await schedulesDb.findNotifiable();
+const RETRY_AFTER_MS = 60 * 60 * 1000;
+
+// Schedule + due date + reason already logged, so a missing mail server isn't reported again every 15 minutes.
+const logged = new Set();
+
+function logOnce(schedule, key, message) {
+    const id = `${schedule._id}:${new Date(schedule.nextDate).getTime()}:${key}`;
+    if (logged.has(id)) return;
+    logged.add(id);
+    logger.warn(message);
+}
+
+async function runScheduleReminderEmails(now = new Date()) {
+    const candidates = await schedulesDb.findNotifiable(now);
     // lastNotifiedForDate dedups by exact nextDate value — once nextDate
     // itself advances (auto-enter) or is edited, this naturally re-arms.
-    const due = candidates.filter((s) => !s.lastNotifiedForDate || s.lastNotifiedForDate.getTime() !== new Date(s.nextDate).getTime());
+    const due = candidates.filter((s) => {
+        if (s.lastNotifiedForDate && s.lastNotifiedForDate.getTime() === new Date(s.nextDate).getTime()) return false;
+        // After a failed send: wait before retrying, and stop once the due date has passed.
+        if (s.lastNotifyAttemptAt && (now - s.lastNotifyAttemptAt < RETRY_AFTER_MS || new Date(s.nextDate) < now)) return false;
+        return true;
+    });
     if (due.length === 0) return;
 
     for (const schedule of due) {
         const owner = await usersDb.findById(schedule.owner);
         // An occurrence that was deleted ("skip" override) is not coming due, so there is nothing to remind about.
         const skipped = effectiveOccurrence(schedule, schedule.nextDate).skip;
-        if (owner && !skipped) {
-            const { subject, html } = scheduleReminderEmail(schedule, appUrl.resolveBaseUrl(owner.preferences && owner.preferences.appBaseUrl));
-            const sent = await sendMailAsUser(owner, { subject, html, allowSystem: true });
-            logger.info(`Schedule reminder for "${schedule.name}": ${sent ? 'sent' : 'skipped (no mail server available)'} for owner ${owner.email}.`);
+        if (!owner || skipped) {
+            await schedulesDb.update(schedule._id, { lastNotifiedForDate: schedule.nextDate }, schedule.owner);
+            continue;
         }
-        await schedulesDb.update(schedule._id, { lastNotifiedForDate: schedule.nextDate }, schedule.owner);
+
+        const { subject, html } = scheduleReminderEmail(schedule, appUrl.resolveBaseUrl(owner.preferences && owner.preferences.appBaseUrl));
+        const result = await userMailer.sendMailAsUserDetailed(owner, { subject, html, allowSystem: true });
+        if (result.ok) {
+            logger.info(`Schedule reminder for "${schedule.name}": sent for owner ${owner.email}.`);
+            await schedulesDb.update(schedule._id, { lastNotifiedForDate: schedule.nextDate, lastNotifyAttemptAt: null }, schedule.owner);
+        } else if (result.transient) {
+            logger.warn(`Schedule reminder for "${schedule.name}" could not be sent to ${owner.email}: ${result.reason}. Will try again within the hour.`);
+            await schedulesDb.update(schedule._id, { lastNotifyAttemptAt: now }, schedule.owner);
+        } else {
+            logOnce(schedule, 'unsendable', `Schedule reminder for "${schedule.name}" not sent for owner ${owner.email}: ${result.reason} It will be sent once that is fixed.`);
+        }
     }
 }
 

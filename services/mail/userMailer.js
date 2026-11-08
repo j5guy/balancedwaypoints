@@ -40,7 +40,9 @@ async function sendMailAsUser(user, message) {
     return (await sendMailAsUserDetailed(user, message)).ok;
 }
 
-// Same as sendMailAsUser, but says why it didn't send: { ok, to, reason }.
+// Same as sendMailAsUser, but says why it didn't send: { ok, to, reason }. `transient: true` marks a failure of a send
+// that was actually attempted (the server rejected it, timed out, was down), which is worth trying again; its absence
+// means nothing was attempted because there is no address or server to use, which only a settings change fixes.
 // Used where the person is waiting on the answer (the "send test" buttons).
 // allowSystem: when this person has no server of their own, fall back to the
 // instance's (Admin > Mail Server / SMTP_* env) instead of skipping. Only for
@@ -56,7 +58,7 @@ async function sendMailAsUserDetailed(user, { subject, html, to: toOverride, all
         if (allowSystem && await systemMailer.isConfigured()) {
             const sent = await systemMailer.sendSystemMailDetailed({ to, subject, html });
             if (sent.ok) return { ok: true, to, via: 'site' };
-            return { ok: false, to, reason: `The site's mail server rejected the message: ${sent.reason}` };
+            return { ok: false, to, transient: true, reason: `The site's mail server rejected the message: ${sent.reason}` };
         }
         logger.info(`Email skipped for ${user.email} (no SMTP configured): subject="${subject}"`);
         return { ok: false, to, reason: 'No mail server is available. Add your own on the Mail server page, or ask an admin to set up the site mail server (Admin → Mail Server).' };
@@ -74,7 +76,7 @@ async function sendMailAsUserDetailed(user, { subject, html, to: toOverride, all
         return { ok: true, to, via: 'own' };
     } catch (err) {
         logger.error(`Failed to send email to ${to}: ${err.message}`);
-        return { ok: false, to, reason: `Your mail server rejected the message: ${err.message}` };
+        return { ok: false, to, transient: true, reason: `Your mail server rejected the message: ${err.message}` };
     } finally {
         transporter.close();
     }

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.10
+
+- **Reminders that could not be sent.** An email reminder is now counted as sent only once the mail server has accepted it. Before, a refused message, or having no mail server yet, still used up that occurrence's reminder. A failed send is tried again about once an hour until the due date, and with no mail server set up the reminder goes out as soon as one is. Reminders missed before this update are not re-sent. See [Auto-enter vs. reminder](../schedules/auto-enter-and-reminders.md).
+
 ## v1.9.9
 
 - **Repeat every.** A schedule's **Repeat every** number must now be a whole number: up to 3650 days, 520 weeks, 120 months or 100 years. Before, a fraction was quietly rounded down and a huge number made the next date impossible, which stopped an auto-enter schedule without telling you. A schedule that cannot work out its next date is now switched off and logged. See [Repeat options](../schedules/repeat-options.md).

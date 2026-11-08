@@ -139,9 +139,17 @@ function firstOccurrenceOnOrAfter(date, frequency) {
 // Steps forward `times` occurrences from `date` (0 returns `date` itself
 // unchanged) — used to turn an override's "applies to N occurrences"
 // count into the exclusive end-date of its range.
+//
+// `times` is bounded: an override saved with a huge or fractional count (Infinity, 1e9, 2.5) must not be able to step
+// the calendar billions of times and freeze the process on every later read of the schedule. The API refuses such a
+// count (controllers/schedulesController.js setOccurrenceOverride); this keeps one that is already stored harmless.
+const MAX_OCCURRENCE_COUNT = 1000;
+
 function advanceOccurrences(date, frequency, times) {
+    const n = Number(times);
+    const steps = Number.isNaN(n) ? 0 : Math.min(Math.max(Math.floor(n), 0), MAX_OCCURRENCE_COUNT);
     let d = new Date(date);
-    for (let i = 0; i < times; i++) d = nextOccurrence(d, frequency);
+    for (let i = 0; i < steps; i++) d = nextOccurrence(d, frequency);
     return d;
 }
 
@@ -162,5 +170,6 @@ function occurrencesBetween(start, end, frequency) {
 
 module.exports = nextOccurrence;
 module.exports.advanceOccurrences = advanceOccurrences;
+module.exports.MAX_OCCURRENCE_COUNT = MAX_OCCURRENCE_COUNT;
 module.exports.occurrencesBetween = occurrencesBetween;
 module.exports.firstOccurrenceOnOrAfter = firstOccurrenceOnOrAfter;

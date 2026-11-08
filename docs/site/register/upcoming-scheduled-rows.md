@@ -27,7 +27,7 @@ Click **⋯** at the end of an upcoming row. The **Upcoming occurrence** window 
 **Edit** changes only the occurrence(s) you choose, never the schedule's own settings:
 
 1. Change **Date**, **Amount**, **Payee**, **Category**, **Tags** or **Notes**. (Category must be an existing one.)
-2. Under **Applies to** choose **Just this occurrence**, **This and the next N occurrences (including this one)**, or **This and every occurrence after**.
+2. Under **Applies to** choose **Just this occurrence**, **This and the next N occurrences (including this one)** (N is a whole number from 1 to 1000), or **This and every occurrence after**.
 3. Click **Save edit**.
 
 **Delete occurrence(s)** (same **Applies to** choice) permanently skips them: "they'll never be posted or shown as upcoming again."

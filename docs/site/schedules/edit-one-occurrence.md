@@ -19,7 +19,7 @@ Sometimes one month is different: the electric bill is higher, the paycheck land
 | Make it a real transaction now | Choose **Today** (your own date, using your timezone from My Account), **Its scheduled date** or **A custom date**, click **Post transaction** |
 | Delete the whole schedule | **Delete this schedule entirely** |
 
-**Applies to** can be **Just this occurrence**, **This and the next N occurrences (including this one)**, or **This and every occurrence after**. Overlapping edits are reconciled automatically: a new edit replaces the part of an older one it overlaps.
+**Applies to** can be **Just this occurrence**, **This and the next N occurrences (including this one)** (N is a whole number from 1 to 1000), or **This and every occurrence after**. Overlapping edits are reconciled automatically: a new edit replaces the part of an older one it overlaps.
 
 Details, including split and transfer schedules, are on [Upcoming scheduled rows](../register/upcoming-scheduled-rows.md).
 

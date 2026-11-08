@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { centsField } = require('../utils/validate');
+const { MAX_OCCURRENCE_COUNT } = require('../services/schedules/nextOccurrence');
 
 const FREQUENCY_UNITS = ['days', 'weeks', 'months', 'years'];
 
@@ -27,7 +28,16 @@ const occurrenceOverrideSchema = new mongoose.Schema({
     // Total occurrences this override covers, starting at occurrenceDate
     // (1 = just that one) — null means "this occurrence and every one
     // after it, forever".
-    occurrenceCount: { type: Number, default: null },
+    occurrenceCount: {
+        type: Number,
+        default: null,
+        // A whole number from 1 to the cap; anything else would make the range calculation step the calendar
+        // that many times (services/schedules/nextOccurrence.js advanceOccurrences).
+        validate: {
+            validator: (v) => v === null || v === undefined || (Number.isInteger(v) && v >= 1 && v <= MAX_OCCURRENCE_COUNT),
+            message: `occurrenceCount must be a whole number from 1 to ${MAX_OCCURRENCE_COUNT}`
+        }
+    },
     // true = these occurrences are permanently deleted — never posted,
     // never shown as upcoming again. The fields below are unused when true.
     skip: { type: Boolean, default: false },

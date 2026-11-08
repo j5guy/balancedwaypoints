@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.5',
+        highlights: [
+            'Schedules: "This and the next N occurrences" now accepts a whole number from 1 to 1000, and a huge number no longer freezes the server'
+        ],
+        notes: [
+            {
+                title: 'Editing the next N occurrences',
+                text: 'When you edit or delete "this and the next N occurrences" of a recurring schedule, N must be a whole number from 1 to 1000. A very large or fractional number used to be accepted and could make the server stop responding while it worked through it; it is now refused with a clear message, and a value like that already saved can no longer cause a freeze.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.4',
         highlights: [
             'Reports: transactions from bank sync on the last day of the month are now counted',

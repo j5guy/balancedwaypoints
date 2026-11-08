@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.5
+
+- **Editing the next N occurrences.** N must now be a whole number from 1 to 1000. A very large or fractional number used to be accepted and could make the server stop responding; it is now refused with a clear message. See [Edit one occurrence](../schedules/edit-one-occurrence.md).
+
 ## v1.9.4
 
 - **Month-end bank transactions.** Spending by Category, Income vs Expense and the dashboard totals now count bank-synced transactions made on the last day of the range, so month-end numbers match the register and the Budget page. New bank-synced transactions are dated by the day they happened in your time zone. To fix the dates of ones synced earlier, an administrator can run `normalizeSyncedDates.js` ([Command-line tools](../administering/command-line-tools.md)).

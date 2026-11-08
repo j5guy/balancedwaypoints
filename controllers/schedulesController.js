@@ -7,7 +7,7 @@ const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { FREQUENCY_UNITS } = require('../models/schedule');
 const { projectSchedule, advanceNextDatePastPosted } = require('../services/schedules/occurrenceProjection');
 const { resolve: resolveOverride, resolvedDate } = require('../services/schedules/occurrenceOverrides');
-const { firstOccurrenceOnOrAfter } = require('../services/schedules/nextOccurrence');
+const { firstOccurrenceOnOrAfter, MAX_OCCURRENCE_COUNT } = require('../services/schedules/nextOccurrence');
 const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
 const { todayInZone, toCalendarDate } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
@@ -486,7 +486,12 @@ async function setOccurrenceOverride(req, res) {
     if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
     if (!occurrenceDate) return res.status(400).json({ error: 'occurrenceDate is required' });
     if (!['single', 'count', 'forever'].includes(scope)) return res.status(400).json({ error: 'scope must be "single", "count", or "forever"' });
-    if (scope === 'count' && !(Number(count) > 0)) return res.status(400).json({ error: 'count must be a positive number' });
+    if (scope === 'count') {
+        // A whole number from 1 up to the cap: Infinity, 1e9 or 2.5 used to pass "greater than zero" and then made the
+        // override range calculation step the calendar that many times.
+        const countProblem = checkInt('count', count, { min: 1, max: MAX_OCCURRENCE_COUNT });
+        if (countProblem) return res.status(400).json({ error: countProblem });
+    }
 
     const occurrenceCount = scope === 'single' ? 1 : scope === 'count' ? Number(count) : null;
     // `date` moves the occurrence off its natural calendar slot — omitted

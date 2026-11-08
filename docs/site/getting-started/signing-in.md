@@ -12,7 +12,7 @@ order: 13
 2. Enter your **Name** (optional; if you leave it blank, the part of your email before the `@` is used), your **Email** and a **Password**. The password needs **8 to 128 characters**.
 3. Click **Create account**. You are signed in straight away.
 
-Signing up is open by default on a self-hosted server: anyone who can reach the address can create their own separate account. An administrator can close it with `DISABLE_SIGNUP: "true"` (then only the first account can sign up; others are created by an administrator or LDAP). The first account on a new server, and any account that signs up with the administrator's configured email (`ADMIN_EMAIL`), becomes an administrator. See [First steps after installing](../administering/first-steps.md).
+Signing up is open by default on a self-hosted server: anyone who can reach the address can create their own separate account. An administrator can close it with `DISABLE_SIGNUP: "true"` (then only the first account can sign up; others are created by an administrator or LDAP). On a brand-new server the welcome and Sign up pages also offer **Restore from a backup**, which brings back everything from a site backup instead of creating a new first account ([Backup and restore](../administering/backup-and-restore.md#restore-onto-a-new-server)). The first account on a new server, and any account that signs up with the administrator's configured email (`ADMIN_EMAIL`), becomes an administrator. See [First steps after installing](../administering/first-steps.md).
 
 If you see **An account with that email already exists**, log in instead or use a different email. Sign-ups are limited to 10 per hour per address.
 

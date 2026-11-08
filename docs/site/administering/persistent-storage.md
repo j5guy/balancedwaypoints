@@ -56,7 +56,7 @@ HTTPS on/off, log export and metrics from **Admin > Settings** are kept in `/app
 2. Copy the whole data folder tree and your edited `docker-compose.yml` to the new server.
 3. `docker compose up -d` there. No export or import is needed.
 
-If you only have a [site backup](backup-and-restore.md) instead of the folders, restore it into a fresh install **with the same session secret** (recover it from the backup with your recovery passphrase, copy `/app/.secrets/session-secret`, or set the `sessionSecret` variable; see [Restore onto a new server](backup-and-restore.md#restore-onto-a-new-server)), otherwise encrypted fields can't be read.
+If you only have a [site backup](backup-and-restore.md) instead of the folders, install a fresh Balanced and click **Restore from a backup** on its welcome page: with your recovery passphrase it brings back the data and the session secret together, with nothing to type on the server. Without a passphrase the install needs the **same session secret** first (copy `/app/.secrets/session-secret`, or set the `sessionSecret` variable); see [Restore onto a new server](backup-and-restore.md#restore-onto-a-new-server). Otherwise encrypted fields can't be read.
 
 ## Uninstall
 

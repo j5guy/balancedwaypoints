@@ -21,7 +21,7 @@ Click **Edit** on its row. The form is titled with the payee's name. Change anyt
 
 ## Delete a payee
 
-Click **Delete** on the row and confirm. A payee that any transaction uses can't be deleted: "Payee is used by existing transactions and cannot be deleted". To retire one, edit those transactions (or use a [rule](../rules/index.md) with **Rename payee to**) first.
+Click **Delete** on the row and confirm. A payee that any transaction or [schedule](../schedules/index.md) uses (including a payee set on a single occurrence of a schedule) can't be deleted: "Payee is used by existing transactions or schedules and cannot be deleted". To retire one, edit those transactions and schedules (or use a [rule](../rules/index.md) with **Rename payee to**) first.
 
 ## What's stored, and how
 

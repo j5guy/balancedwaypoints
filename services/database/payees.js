@@ -1,5 +1,6 @@
 const Payee = require('../../models/payee');
 const Transaction = require('../../models/transaction');
+const Schedule = require('../../models/schedule');
 const { encrypt, decrypt, hashLookup, hashLookupLegacy } = require('../../utils/secretCrypto');
 
 // Payee name/address/phone/accountNumber are encrypted at rest (AES-256-GCM,
@@ -61,8 +62,12 @@ const findOrCreateByName = async (name, ownerId) => {
     }
 };
 
+// A payee is in use while a transaction or a schedule (its own payee, or one set on a single occurrence) points at it.
+// Schedules count because a payee used only by a recurring bill that hasn't posted yet used to be deletable: the
+// schedule then showed no payee, and auto-enter kept writing the deleted id onto every new transaction.
 const remove = async (id, ownerId) => {
-    const inUse = await Transaction.exists({ owner: ownerId, payee: id });
+    const inUse = await Transaction.exists({ owner: ownerId, payee: id })
+        || await Schedule.exists({ owner: ownerId, $or: [{ payee: id }, { 'occurrenceOverrides.payee': id }] });
     if (inUse) return null;
     return Payee.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 };

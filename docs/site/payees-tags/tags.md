@@ -20,6 +20,10 @@ A tag you type that doesn't exist yet is created automatically. A tag name can b
 
 Type part of a tag name into the **Tags** filter box under the register's headings. See [Filter, sort and reorder](../register/filter-and-sort.md).
 
+## Delete a tag
+
+Deleting a tag removes it from every transaction and every schedule (including single-occurrence edits of a schedule) that carried it.
+
 ## Tags from rules, schedules and imports
 
 - A rule action **Add tag** adds a tag to matching transactions during import, bank sync or **Apply rules**. See [Conditions and actions](../rules/conditions-and-actions.md).

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.14
+
+- **Deleting payees and tags used by schedules.** A payee that only a schedule used (a new recurring bill that hasn't posted yet, say) could be deleted without a warning, and the schedule then lost its payee. Balanced now refuses, as it does for a payee used by transactions. Deleting a tag now removes it from your schedules too, instead of leaving them to put a tag that no longer exists on every new transaction. If a schedule already has a payee or tag that was deleted earlier, the transactions it posts now leave it out. See [Payees](../payees-tags/payees.md) and [Tags](../payees-tags/tags.md).
+
 ## v1.9.13
 
 - **LDAP sign-in when the directory is down.** If the directory server can't be reached, its service account can no longer sign in, or the LDAP search can't work, everyone signing in with LDAP used to be told their username or password was wrong and was made to wait longer after each try. Balanced now says the directory isn't working right now and suggests signing in with your email, logs the cause as an error for the administrator, and doesn't count it as a failed sign-in. A genuinely wrong password gets the usual message. See [LDAP sign-in](../administering/ldap-sign-in.md).

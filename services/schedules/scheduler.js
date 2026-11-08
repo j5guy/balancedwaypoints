@@ -14,12 +14,29 @@ const transactionsDb = require('../database/transactions');
 const nextOccurrence = require('./nextOccurrence');
 const { resolve: resolveOverride, resolvedDate } = require('./occurrenceOverrides');
 const { advanceNextDatePastPosted } = require('./occurrenceProjection');
+const Payee = require('../../models/payee');
+const Tag = require('../../models/tag');
 
 // Safety cap on how many missed occurrences one schedule can catch up in one run.
 const MAX_CATCH_UP = 400;
 const runScheduleReminderEmails = require('../jobs/scheduleReminderEmailJob');
 const runWeeklyReportEmails = require('../jobs/weeklyReportEmailJob');
 const logger = require('../../utils/logger');
+
+// The payee and tags a posted occurrence should carry: the ones that still exist. A schedule saved before deleting a payee
+// or tag cleaned up after itself can still hold a deleted id (findDue doesn't populate), and copying it onto the
+// transaction would leave a dangling reference for good. Dropped with a warning instead.
+async function liveReferences(schedule, fields) {
+    const tagIds = (fields.tags || []).map(String);
+    const payeeId = fields.payee ? String(fields.payee) : null;
+    const payee = payeeId && await Payee.exists({ _id: payeeId, owner: schedule.owner }) ? fields.payee : null;
+    const liveTags = tagIds.length ? new Set((await Tag.find({ _id: { $in: tagIds }, owner: schedule.owner }).select('_id').lean().exec()).map((t) => String(t._id))) : new Set();
+    const tags = (fields.tags || []).filter((id) => liveTags.has(String(id)));
+    if ((payeeId && !payee) || tags.length !== tagIds.length) {
+        logger.warn(`Schedule "${schedule.name}" refers to a payee or tag that no longer exists; the transaction was posted without it`);
+    }
+    return { payee, tags };
+}
 
 // The midnight tick and the boot-time run (or a slow run and the next tick)
 // can overlap; two concurrent passes would both read the same due schedules
@@ -60,6 +77,7 @@ async function runDueSchedulesOnce() {
                   try {
                     // A per-occurrence edit replaces the schedule's own details.
                     const fields = override || schedule;
+                    const live = await liveReferences(schedule, fields);
                     const postDate = resolvedDate(override, date);
                     if (schedule.transferAccount) {
                         await transactionsDb.createTransfer({
@@ -79,11 +97,11 @@ async function runDueSchedulesOnce() {
                             autopayFromAccount: schedule.autopayFromAccount,
                             date: postDate,
                             amountCents: fields.amountCents,
-                            payee: fields.payee,
+                            payee: live.payee,
                             category: fields.category,
                             project: fields.project,
                             splits: fields.splits,
-                            tags: fields.tags,
+                            tags: live.tags,
                             notes: fields.notes,
                             schedule: schedule._id,
                             scheduleOccurrenceDate: date
@@ -93,12 +111,12 @@ async function runDueSchedulesOnce() {
                             owner: schedule.owner,
                             account: schedule.account,
                             date: postDate,
-                            payee: fields.payee,
+                            payee: live.payee,
                             amountCents: fields.amountCents,
                             category: fields.category,
                             project: fields.project,
                             splits: fields.splits,
-                            tags: fields.tags || [],
+                            tags: live.tags,
                             notes: fields.notes,
                             schedule: schedule._id,
                             scheduleOccurrenceDate: date,

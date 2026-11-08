@@ -103,7 +103,7 @@ async function remove(req, res) {
     const ctx = await resolveActingOwner(req, res, { write: true });
     if (!ctx) return;
     const payee = await payees.remove(req.params.id, ctx.ownerId);
-    if (!payee) return res.status(409).json({ error: 'Payee is used by existing transactions and cannot be deleted' });
+    if (!payee) return res.status(409).json({ error: 'Payee is used by existing transactions or schedules and cannot be deleted' });
     res.status(204).end();
 }
 

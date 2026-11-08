@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.14',
+        highlights: [
+            'Payees and tags used by a schedule are now protected from deletion mix-ups'
+        ],
+        notes: [
+            {
+                title: 'Deleting payees and tags used by schedules',
+                text: 'A payee that only a schedule used (a new recurring bill that has not posted yet, say) could be deleted without a warning, and the schedule then lost its payee. Balanced now refuses, the same way it does for a payee used by transactions. Deleting a tag now removes it from your schedules too, instead of leaving them to put a tag that no longer exists on every new transaction. If a schedule already has a payee or tag that was deleted before this update, new transactions it posts leave it out instead of keeping the broken link.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.13',
         highlights: [
             'LDAP sign-in: a directory problem is no longer reported as a wrong password'

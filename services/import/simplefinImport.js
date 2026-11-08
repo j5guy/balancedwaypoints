@@ -4,7 +4,10 @@
 // (services/rules/applyRules.js) pipeline instead of a parallel one.
 // SimpleFIN's own `id` is a stable per-transaction id from the bridge —
 // used directly as the dedup key, same idea as OFX's FITID.
-function parseRows(remoteAccount, localAccountId) {
+const { todayInZone } = require('../../utils/timezone');
+
+// `timeZone` is the owner's IANA zone; left out, the bank's timestamp is kept as it is.
+function parseRows(remoteAccount, localAccountId, timeZone = null) {
     const errors = [];
     const rows = [];
 
@@ -18,7 +21,11 @@ function parseRows(remoteAccount, localAccountId) {
         // investment accounts commonly do, since settlement takes days) —
         // fall back to `transacted_at` (also in the protocol) for those.
         const postedSeconds = txn.posted || txn.transacted_at;
-        const date = postedSeconds ? new Date(postedSeconds * 1000) : null;
+        const instant = postedSeconds ? new Date(postedSeconds * 1000) : null;
+        // Dates in this app are calendar days at UTC midnight (see utils/timezone.js). The bank's timestamp is a real
+        // instant, so a 9 pm purchase on Oct 31 in New York would be Nov 1 in UTC and land in the next month. With a
+        // zone, the day is the one it was in that zone.
+        const date = instant && timeZone && !isNaN(instant.getTime()) ? todayInZone(timeZone, instant) : instant;
 
         if (!date || isNaN(date.getTime()) || amountCents == null || isNaN(amountCents)) {
             errors.push(`Transaction ${i + 1}: missing/unparseable posted date or amount — skipped`);

@@ -3,6 +3,7 @@ const Transaction = require('../../models/transaction');
 const Account = require('../../models/account');
 require('../../models/project'); // registers the model populateOpts' project paths refer to
 const { encryptNotes, decryptNotes, decryptSplitsInPlace, encryptSplitsForWrite } = require('./notesCrypto');
+const { endOfDay } = require('../../utils/dateRange');
 const { decorate: decoratePayee } = require('./payees');
 const logger = require('../../utils/logger');
 
@@ -59,7 +60,7 @@ const list = async (ownerId, { account, category, project, tag, payee, from, to,
     if (from || to) {
         query.date = {};
         if (from) query.date.$gte = new Date(from);
-        if (to) query.date.$lte = new Date(to);
+        if (to) query.date.$lte = new Date(endOfDay(to));
     }
     let cursor = Transaction.find(query).sort(SORTS[sort] || SORTS.newest).populate(populateOpts);
     if (limit) cursor = cursor.limit(limit);

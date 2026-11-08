@@ -2,6 +2,7 @@ const accountsDb = require('../database/accounts');
 const categoryGroupsDb = require('../database/categoryGroups');
 const transactionsDb = require('../database/transactions');
 const entitiesDb = require('../database/entities');
+const { endOfDay } = require('../../utils/dateRange');
 
 // Business-mode reports. Everything here
 // works from the same flattened "lines": one per transaction, or one per split
@@ -10,12 +11,6 @@ const entitiesDb = require('../database/entities');
 // income nor an expense).
 
 const UNMAPPED_TAX_LINE = 'No tax line';
-
-// A bare YYYY-MM-DD `to` means "through the end of that day" — some rows (bank
-// synced ones) carry a time of day and would otherwise fall off the last day.
-function endOfDay(to) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(String(to || '')) ? `${to}T23:59:59.999Z` : to;
-}
 
 // `entityId` limits the lines to one entity's accounts (models/entity.js); left
 // out, every account assigned to any entity is included. Each category's tax

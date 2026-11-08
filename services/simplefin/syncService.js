@@ -13,6 +13,8 @@ const { partitionNewRows } = require('../import/dedupe');
 const accountsDb = require('../database/accounts');
 const transactionsDb = require('../database/transactions');
 const rulesDb = require('../database/rules');
+const usersDb = require('../database/users');
+const timezoneSettings = require('../settings/timezone');
 const connectionsDb = require('../database/simplefinConnections');
 const { applyRulesResolved } = require('../rules/applyRules');
 const logger = require('../../utils/logger');
@@ -80,7 +82,10 @@ async function applyAccountSync(ownerId, localAccount, remote, activeRules) {
     const eligibleForReconcile = localAccount.startingBalanceCents === 0
         && !(await transactionsDb.existsForAccount(localAccount._id, ownerId));
 
-    const { rows, errors } = parseRows(remote, localAccount._id);
+    // Each transaction is dated by the calendar day it fell on in the owner's time zone, like a hand-entered one.
+    const owner = await usersDb.findById(ownerId);
+    const timeZone = timezoneSettings.resolveTimezone(owner && owner.preferences && owner.preferences.timezone);
+    const { rows, errors } = parseRows(remote, localAccount._id, timeZone);
     warnings.push(...errors.map(e => `"${localAccount.name}": ${e}`));
 
     const { newRows } = await partitionNewRows(rows, transactionsDb, ownerId);

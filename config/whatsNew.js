@@ -11,6 +11,19 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.4',
+        highlights: [
+            'Reports: transactions from bank sync on the last day of the month are now counted',
+            'Bank sync dates a purchase by the day it happened in your time zone, not in UTC'
+        ],
+        notes: [
+            {
+                title: 'Month-end bank transactions',
+                text: 'Spending by Category, Income vs Expense and the dashboard totals used to leave out bank-synced transactions made on the last day of the chosen range, so month-end paychecks and bills made the monthly numbers differ from the register and the Budget page. They are counted now. New bank-synced transactions are also dated by the calendar day they happened in your time zone, so an evening purchase on the last day of a month stays in that month. Transactions synced before this update keep their old dates; your administrator can correct them with the command-line tool described in the Administering Balanced documentation.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.3',
         highlights: [
             'Forecast chart: a bill you post ahead of its date now changes the balance on its own date, not today'

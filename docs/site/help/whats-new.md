@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.4
+
+- **Month-end bank transactions.** Spending by Category, Income vs Expense and the dashboard totals now count bank-synced transactions made on the last day of the range, so month-end numbers match the register and the Budget page. New bank-synced transactions are dated by the day they happened in your time zone. To fix the dates of ones synced earlier, an administrator can run `normalizeSyncedDates.js` ([Command-line tools](../administering/command-line-tools.md)).
+
 ## v1.9.3
 
 - **Forecast with bills posted early.** An entry you posted ahead of its date, or entered with a later date, now changes the Forecast chart on its own date instead of lowering the whole line from today, so the low point and the low-balance warning show on the right day. See [The Forecast chart](../register/forecast-chart.md).

@@ -1,3 +1,4 @@
+const { endOfDay } = require('../../utils/dateRange');
 const mongoose = require('mongoose');
 const Transaction = require('../../models/transaction');
 const Account = require('../../models/account');
@@ -12,7 +13,7 @@ const Account = require('../../models/account');
 async function incomeVsExpense({ from, to, ownerId }) {
     const dateFilter = {};
     if (from) dateFilter.$gte = new Date(from);
-    if (to) dateFilter.$lte = new Date(to);
+    if (to) dateFilter.$lte = new Date(endOfDay(to));
     // .aggregate() bypasses Mongoose's usual query-side ObjectId casting —
     // req.authUserId round-trips through the session store's JSON
     // serialization as a plain string, so this needs an explicit cast.

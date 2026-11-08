@@ -45,15 +45,23 @@ async function resolveLdapConfig() {
 // resolve with the entry, reject for anything else. A refusal rejects with the usual message plus the reason (for the log).
 // A connection or certificate problem rejects as "LDAP connection error: ..." as before (callers match on that text to show the
 // certificate hint). A service account that cannot sign in, and an ambiguous search, reject with their own message.
+//
+// An error with `serverSide: true` is the directory's or the configuration's fault (it cannot be reached, the service account
+// cannot sign in, the search is ambiguous or points at a base that does not exist), never the person's password. The login
+// controller answers those with a 503 and does not count them as a failed sign-in. Anything else is a refusal of the person.
+const serverSide = (err) => { err.serverSide = true; return err; };
+
 async function authenticateLdap(config, username, password) {
     if (!password) throw new Error('Password is required');
     let result;
     try {
         result = await ldapDirectory.authenticate({ username, password }, { ...config, tlsVerify: ldapTlsState(config).verify });
     } catch (err) {
-        if (err.name === 'ServiceAccountError' || /^unexpected number of matches|not fully configured/.test(err.message)) throw err;
-        throw new Error('LDAP connection error: ' + err.message);
+        if (err.name === 'ServiceAccountError' || /^unexpected number of matches|not fully configured/.test(err.message)) throw serverSide(err);
+        throw serverSide(new Error('LDAP connection error: ' + err.message));
     }
+    // No password can ever succeed against a search base that does not exist: that is the administrator's to fix.
+    if (!result.ok && result.reason === 'bad-search-base') throw serverSide(new Error('LDAP search base was not found or is not readable (bad-search-base)'));
     if (!result.ok) throw new Error(`Invalid username or password (${result.reason})`);
     return result.entry;
 }

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.13
+
+- **LDAP sign-in when the directory is down.** If the directory server can't be reached, its service account can no longer sign in, or the LDAP search can't work, everyone signing in with LDAP used to be told their username or password was wrong and was made to wait longer after each try. Balanced now says the directory isn't working right now and suggests signing in with your email, logs the cause as an error for the administrator, and doesn't count it as a failed sign-in. A genuinely wrong password gets the usual message. See [LDAP sign-in](../administering/ldap-sign-in.md).
+
 ## v1.9.12
 
 - **Rule categories.** A rule's **Set category to** action must now be one of your own categories when you save it. Bank sync checks it too, so a rule pointing at a category that is not yours, or that is not a category at all, no longer puts someone else's category on a transaction or stops that bank transaction from being imported: it is imported without a category instead. A backup you restore is checked the same way. Rules saved earlier are not changed; open one that looks wrong and pick its category again. See [Conditions and actions](../rules/conditions-and-actions.md).

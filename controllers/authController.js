@@ -157,12 +157,18 @@ async function loginLdap(req, res) {
     try {
         entry = await authenticateLdap(config, username, password);
     } catch (err) {
-        logger.info(`LDAP login failed for "${username}": ${err.message}`);
-        // A certificate the server can't verify is not the person's mistake: don't count it against them, and say so, since an
-        // administrator can fix it on Admin > LDAP (and nothing here helps an attacker: the bind never reached the password).
-        if (/connection error/i.test(err.message) && /cert|self[- ]signed|unable to verify/i.test(err.message)) {
-            return res.status(503).json({ error: 'The directory\'s certificate couldn\'t be verified. Log in with your email instead, and ask an administrator to change this on Admin > LDAP.' });
+        if (err.serverSide) {
+            // The directory or its configuration is at fault (unreachable or timed out, the service account cannot sign in, an
+            // ambiguous search, a bad search base, a certificate that can't be verified), not the person's password. Say so,
+            // log it where an administrator will look, and don't count it against them: they would otherwise get "Invalid
+            // username or password" and growing delays for something they can't fix. (The bind never reached their password.)
+            logger.error(`LDAP sign-in for "${username}" failed on the server side: ${err.message}`);
+            if (/connection error/i.test(err.message) && /cert|self[- ]signed|unable to verify/i.test(err.message)) {
+                return res.status(503).json({ error: 'The directory\'s certificate couldn\'t be verified. Log in with your email instead, and ask an administrator to change this on Admin > LDAP.' });
+            }
+            return res.status(503).json({ error: 'Directory sign-in isn\'t working right now. Log in with your email instead, or ask an administrator to check Admin > LDAP.' });
         }
+        logger.info(`LDAP login failed for "${username}": ${err.message}`);
         noteFailure('ldap', username, req);
         return res.status(401).json({ error: 'Invalid username or password' });
     }

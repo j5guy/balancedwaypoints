@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.13',
+        highlights: [
+            'LDAP sign-in: a directory problem is no longer reported as a wrong password'
+        ],
+        notes: [
+            {
+                title: 'When the directory is down',
+                text: 'If the directory server could not be reached, its service account could no longer sign in, or the LDAP search was set up in a way that cannot work, everyone signing in with LDAP was told their username or password was wrong and was made to wait longer after each try. Balanced now says the directory is not working right now and suggests signing in with your email, logs the cause as an error for the administrator, and does not count it as a failed sign-in. A genuinely wrong password still gets the usual message.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.12',
         highlights: [
             'Rules: a \'Set category to\' action is checked, and bank sync no longer fails on a bad one'

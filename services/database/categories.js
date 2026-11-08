@@ -9,7 +9,7 @@ const list = (ownerId, { includeArchived = false } = {}) => {
 };
 const findById = (id, ownerId) => Category.findOne({ _id: id, owner: ownerId }).populate('group').exec();
 const create = (data) => Category.create(data);
-const update = (id, data, ownerId) => Category.findOneAndUpdate({ _id: id, owner: ownerId }, data, { new: true, runValidators: true }).exec();
+const update = (id, data, ownerId) => Category.findOneAndUpdate({ _id: id, owner: ownerId }, data, { returnDocument: 'after', runValidators: true }).exec();
 
 const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

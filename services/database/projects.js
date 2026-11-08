@@ -9,7 +9,7 @@ const list = (ownerId, { includeArchived = true } = {}) => {
     return Project.find(query).sort({ name: 1 }).exec();
 };
 const create = (data) => Project.create(data);
-const update = (id, data, ownerId) => Project.findOneAndUpdate({ _id: id, owner: ownerId }, data, { new: true, runValidators: true }).exec();
+const update = (id, data, ownerId) => Project.findOneAndUpdate({ _id: id, owner: ownerId }, data, { returnDocument: 'after', runValidators: true }).exec();
 
 // True only if every id is a project this owner actually has — callers use
 // it to reject a transaction/split pointing at someone else's (or a made-up)

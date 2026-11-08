@@ -4,7 +4,7 @@ const Account = require('../../models/account');
 const list = (ownerId) => AccountGroup.find({ owner: ownerId }).sort({ sortOrder: 1, name: 1 }).exec();
 const findById = (id, ownerId) => AccountGroup.findOne({ _id: id, owner: ownerId }).exec();
 const create = (data) => AccountGroup.create(data);
-const update = (id, data, ownerId) => AccountGroup.findOneAndUpdate({ _id: id, owner: ownerId }, data, { new: true, runValidators: true }).exec();
+const update = (id, data, ownerId) => AccountGroup.findOneAndUpdate({ _id: id, owner: ownerId }, data, { returnDocument: 'after', runValidators: true }).exec();
 
 // Unlike categoryGroups.remove (which refuses to delete a group still in
 // use), deleting an account group just un-groups its accounts instead of

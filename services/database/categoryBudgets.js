@@ -21,7 +21,7 @@ const assign = async (categoryId, month, assignedCents, ownerId) => {
     return CategoryBudget.findOneAndUpdate(
         { owner: ownerId, category: categoryId, month },
         { assignedCents },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: 'after', runValidators: true }
     ).exec();
 };
 

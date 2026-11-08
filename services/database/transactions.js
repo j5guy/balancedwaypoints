@@ -149,7 +149,7 @@ const update = async (id, data, ownerId, { unlessReconciled = false } = {}) => {
         }
     }
     const filter = unlessReconciled ? { _id: id, owner: ownerId, cleared: { $ne: 'reconciled' } } : { _id: id, owner: ownerId };
-    return decorate(await Transaction.findOneAndUpdate(filter, prepareWrite(data, ownerId), { new: true, runValidators: true }).populate(populateOpts).exec());
+    return decorate(await Transaction.findOneAndUpdate(filter, prepareWrite(data, ownerId), { returnDocument: 'after', runValidators: true }).populate(populateOpts).exec());
 };
 const remove = (id, ownerId) => Transaction.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 

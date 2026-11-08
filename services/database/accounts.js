@@ -31,7 +31,7 @@ const findLinkedToSimplefin = async (connectionId, ownerId) => decorateAll(await
 // another user's account id resolves to nothing instead of ever loading it.
 const findById = async (id, ownerId) => decorate(await Account.findOne({ _id: id, owner: ownerId }).exec());
 const create = async (data) => decorate(await Account.create(prepareWrite(data)));
-const update = async (id, data, ownerId) => decorate(await Account.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec());
+const update = async (id, data, ownerId) => decorate(await Account.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { returnDocument: 'after', runValidators: true }).exec());
 
 // Moves the reconcile checkpoint only if it still holds the values the caller read (null matches "never
 // reconciled"), so two submits of the same statement can't both advance it. Returns true if this call won.

@@ -16,7 +16,7 @@ function withEncryptedKey({ key, ...rest }, ownerId) {
 }
 
 const create = (data) => StripeConnection.create(withEncryptedKey(data, data.owner));
-const update = (id, data, ownerId) => StripeConnection.findOneAndUpdate({ _id: id, owner: ownerId }, withEncryptedKey(data, ownerId), { new: true, runValidators: true }).exec();
+const update = (id, data, ownerId) => StripeConnection.findOneAndUpdate({ _id: id, owner: ownerId }, withEncryptedKey(data, ownerId), { returnDocument: 'after', runValidators: true }).exec();
 const readKey = (connection) => decrypt({ iv: connection.keyIv, ciphertext: connection.keyCiphertext }, connection.owner);
 
 const updateSyncResult = (id, { status, error, lastCreated }) => {

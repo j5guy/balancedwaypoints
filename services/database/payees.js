@@ -46,7 +46,7 @@ const list = async (ownerId) => {
 const findById = async (id, ownerId) => decorate(await Payee.findOne({ _id: id, owner: ownerId }).exec());
 const findByName = async (name, ownerId) => decorate(await Payee.findOne({ owner: ownerId, nameHash: { $in: [hashLookup(name.trim(), ownerId), hashLookupLegacy(name.trim())] } }).exec());
 const create = async (data) => decorate(await Payee.create(prepareWrite(data)));
-const update = async (id, data, ownerId) => decorate(await Payee.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec());
+const update = async (id, data, ownerId) => decorate(await Payee.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { returnDocument: 'after', runValidators: true }).exec());
 
 const findOrCreateByName = async (name, ownerId) => {
     const trimmed = name.trim();

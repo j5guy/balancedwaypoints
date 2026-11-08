@@ -3,7 +3,7 @@ const Transaction = require('../../models/transaction');
 
 const list = (ownerId) => Tag.find({ owner: ownerId }).sort({ name: 1 }).exec();
 const create = (data) => Tag.create(data);
-const update = (id, data, ownerId) => Tag.findOneAndUpdate({ _id: id, owner: ownerId }, data, { new: true, runValidators: true }).exec();
+const update = (id, data, ownerId) => Tag.findOneAndUpdate({ _id: id, owner: ownerId }, data, { returnDocument: 'after', runValidators: true }).exec();
 
 const remove = async (id, ownerId) => {
     const deleted = await Tag.findOneAndDelete({ _id: id, owner: ownerId }).exec();

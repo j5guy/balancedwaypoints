@@ -31,7 +31,7 @@ function prepareWrite(data, ownerId = data.owner) {
 const list = async (ownerId) => decorateAll(await Customer.find({ owner: ownerId }).sort({ name: 1 }).exec());
 const findById = async (id, ownerId) => decorate(await Customer.findOne({ _id: id, owner: ownerId }).exec());
 const create = async (data) => decorate(await Customer.create(prepareWrite(data)));
-const update = async (id, data, ownerId) => decorate(await Customer.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec());
+const update = async (id, data, ownerId) => decorate(await Customer.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { returnDocument: 'after', runValidators: true }).exec());
 
 // A customer with invoices can't be deleted (it would orphan them) — archive
 // it instead. Returns 'in-use' in that case.

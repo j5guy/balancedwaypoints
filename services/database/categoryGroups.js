@@ -4,7 +4,7 @@ const Category = require('../../models/category');
 const list = (ownerId) => CategoryGroup.find({ owner: ownerId }).sort({ sortOrder: 1, name: 1 }).exec();
 const findById = (id, ownerId) => CategoryGroup.findOne({ _id: id, owner: ownerId }).exec();
 const create = (data) => CategoryGroup.create(data);
-const update = (id, data, ownerId) => CategoryGroup.findOneAndUpdate({ _id: id, owner: ownerId }, data, { new: true, runValidators: true }).exec();
+const update = (id, data, ownerId) => CategoryGroup.findOneAndUpdate({ _id: id, owner: ownerId }, data, { returnDocument: 'after', runValidators: true }).exec();
 
 const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

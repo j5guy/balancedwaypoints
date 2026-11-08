@@ -102,7 +102,7 @@ const findNotifiable = async (asOf = new Date()) => decorateAll(await Schedule.f
 }).populate('account payee category transferAccount autopayFromAccount').exec());
 
 const create = async (data) => decorate(await Schedule.create(prepareWrite(data)));
-const update = async (id, data, ownerId) => decorate(await Schedule.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { new: true, runValidators: true }).exec());
+const update = async (id, data, ownerId) => decorate(await Schedule.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { returnDocument: 'after', runValidators: true }).exec());
 const remove = (id, ownerId) => Schedule.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 
 module.exports = {

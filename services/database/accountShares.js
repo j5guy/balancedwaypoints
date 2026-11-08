@@ -65,7 +65,7 @@ async function create({ accountId, ownerId, sharedWithEmail, permission }) {
     const share = await AccountShare.findOneAndUpdate(
         { account: accountId, sharedWith: sharedWith._id },
         { owner: ownerId, permission },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: 'after', runValidators: true }
     ).populate('sharedWith', 'email displayName').exec();
     return { share };
 }
@@ -73,7 +73,7 @@ async function create({ accountId, ownerId, sharedWithEmail, permission }) {
 const update = (shareId, accountId, ownerId, permission) => AccountShare.findOneAndUpdate(
     { _id: shareId, account: accountId, owner: ownerId },
     { permission },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
 ).populate('sharedWith', 'email displayName').exec();
 
 const remove = (shareId, accountId, ownerId) => AccountShare.findOneAndDelete({ _id: shareId, account: accountId, owner: ownerId }).exec();

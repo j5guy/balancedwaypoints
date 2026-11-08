@@ -1,3 +1,4 @@
+@use 'sass:color';
 @use '../abstracts/variables' as *;
 
 .card {
@@ -51,5 +52,5 @@
 
 .badge-warn {
     background: var(--badge-bg, #{rgba($gold, 0.22)});
-    color: var(--badge-color, #{darken($gold, 25%)});
+    color: var(--badge-color, #{color.adjust($gold, $lightness: -25%)});
 }

@@ -39,6 +39,8 @@ Categories, payees, tags and rules belong to a person, not to a single account. 
 
 When you hold a read-write share from someone, the **Budget**, **Payees**, **Rules** and **Schedules** pages show a **Managing** drop-down: **My data** or the other person's name. Choose their name to work on their categories, payees, rules, or schedules for the accounts you can write to. On Budget this shows the category structure only, with no dollar amounts.
 
+Deleting an account removes its shares. Because a read-write share on any one account is what lets a person manage your categories, payees, tags and rules, that access ends when the last account you shared with them is deleted.
+
 ## Reports and the dashboard
 
 Shared accounts don't appear in your own Reports or in your dashboard totals. The exception: a dashboard widget can be pointed at one shared account (it appears in the account picker as `Account (Owner)`).

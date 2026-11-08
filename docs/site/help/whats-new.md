@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.7
+
+- **Sharing after an account is deleted.** Deleting an account now removes its shares. Before, a share on the only account you had shared stayed in place, so that person could still manage your categories, payees, rules and budget with no account left to turn it off. Left-over shares are cleaned up when the server starts. Schedules that transfer to, or pay automatically from, a deleted account are switched off for you to review. See [Share an account](../accounts/share-an-account.md).
+
 ## v1.9.6
 
 - **OFX/QFX files without transaction ids.** Importing the same bank file twice no longer adds everything twice when the bank left the transaction id (FITID) out: a transaction is now recognized by its account, date, amount and payee. Two identical purchases on one day are both kept. Because earlier copies were saved without ids, the first re-import after updating adds that file's transactions once more; delete the extra copy. See [Duplicates and rules](../import-sync/duplicates-and-rules.md).

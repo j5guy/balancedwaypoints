@@ -25,9 +25,12 @@ async function resolveAccountAccess(accountId, userId) {
 // Payees/Tags/Rules aren't per-account in the data model, so a readwrite
 // share on even one account implies full access to that owner's whole
 // categorization system — see the Phase 2 plan's access-tiers table.
+//
+// Only a share whose account still exists counts. Deleting an account removes its shares (accounts.js), but a row that
+// was orphaned earlier, or by a restore, must not keep granting access to a budget.
 async function hasWriteAccessToOwner(userId, targetOwnerId) {
     if (String(userId) === String(targetOwnerId)) return true;
-    return AccountShare.exists({ sharedWith: userId, owner: targetOwnerId, permission: 'readwrite' });
+    return (await listWritableAccountIds(userId, targetOwnerId)).size > 0;
 }
 
 // True if `userId` holds readwrite (or is the owner) on the SPECIFIC
@@ -49,7 +52,10 @@ const listForAccount = (accountId, ownerId) => AccountShare.find({ account: acco
 // don't need this when `userId === targetOwnerId`.
 async function listWritableAccountIds(userId, targetOwnerId) {
     const shares = await AccountShare.find({ sharedWith: userId, owner: targetOwnerId, permission: 'readwrite' }).select('account').exec();
-    return new Set(shares.map(s => String(s.account)));
+    if (!shares.length) return new Set();
+    // Also requires the account to be the owner's own, so a share can't outlive or stray from its account.
+    const live = await Account.find({ _id: { $in: shares.map(sh => sh.account) }, owner: targetOwnerId }).select('_id').lean().exec();
+    return new Set(live.map(a => String(a._id)));
 }
 
 // Upserts — re-sharing the same account with the same person just updates
@@ -87,7 +93,7 @@ async function listSharedWithMe(userId) {
         .populate('owner', 'email displayName')
         .sort({ createdAt: 1 })
         .exec();
-    return shares.filter(s => s.account).map((s) => { decorateAccount(s.account); return s; }); // defensive: skip any orphaned row if an account was ever force-deleted without cleaning up its shares
+    return shares.filter(s => s.account).map((s) => { decorateAccount(s.account); return s; }); // defensive: skip any orphaned row (deleting an account removes its shares, but one left over from before still must not show)
 }
 
 // Distinct owners the user holds >=1 readwrite share with — populates the
@@ -96,9 +102,12 @@ async function listActingOwners(userId) {
     const shares = await AccountShare.find({ sharedWith: userId, permission: 'readwrite' })
         .populate('owner', 'email displayName')
         .exec();
+    if (!shares.length) return [];
+    // A share counts only while its account still exists and is the sharing owner's own.
+    const accountOwner = new Map((await Account.find({ _id: { $in: shares.map(sh => sh.account) } }).select('owner').lean().exec()).map(a => [String(a._id), String(a.owner)]));
     const seen = new Map();
     for (const s of shares) {
-        if (s.owner) seen.set(String(s.owner._id), s.owner);
+        if (s.owner && accountOwner.get(String(s.account)) === String(s.owner._id)) seen.set(String(s.owner._id), s.owner);
     }
     return [...seen.values()];
 }

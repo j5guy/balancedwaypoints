@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.7',
+        highlights: [
+            'Deleting a shared account now ends the sharing, so the other person can no longer manage your categories, payees and budget'
+        ],
+        notes: [
+            {
+                title: 'Sharing after an account is deleted',
+                text: 'Sharing one account with Read & write also lets that person manage your categories, payees, rules and budget. If you deleted the only account you had shared, the sharing used to stay in place with nothing left on screen to turn it off. Deleting an account now removes its shares, and any left over from before are cleaned up when the server starts. Schedules that transfer to, or pay automatically from, a deleted account are now switched off for you to review instead of failing later, and a schedule on a deleted account is removed with it.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.6',
         highlights: [
             'OFX/QFX import: files without transaction ids are now checked for duplicates too'

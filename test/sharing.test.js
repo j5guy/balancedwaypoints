@@ -12,14 +12,19 @@ const OWNER = 'owner-1';
 const PARTNER = 'partner-2';
 const STRANGER = 'stranger-3';
 
-// Account.findById(id).exec() and AccountShare.findOne(...).exec() are the only lookups access checks make.
+// Account.findById(id).exec(), AccountShare.findOne(...).exec() and the two find() chains below are the only lookups access checks make.
 function world(t, { shareRows = [] } = {}) {
     stub(t, Account, 'findById', (id) => ({ exec: async () => (id === 'acct-1' ? { _id: 'acct-1', owner: OWNER } : null) }));
     stub(t, AccountShare, 'findOne', ({ account, sharedWith }) => ({
         exec: async () => shareRows.find(s => s.account === account && s.sharedWith === sharedWith) || null
     }));
-    stub(t, AccountShare, 'exists', async ({ sharedWith, owner, permission }) =>
-        shareRows.some(s => s.sharedWith === sharedWith && s.owner === owner && s.permission === permission));
+    // The owner-wide grant looks up the readwrite shares, then checks that their accounts still exist.
+    stub(t, AccountShare, 'find', ({ sharedWith, owner, permission }) => ({
+        select: () => ({ exec: async () => shareRows.filter(s => s.sharedWith === sharedWith && s.owner === owner && s.permission === permission) })
+    }));
+    stub(t, Account, 'find', ({ _id, owner }) => ({
+        select: () => ({ lean: () => ({ exec: async () => _id.$in.filter(id => id === 'acct-1' && owner === OWNER).map(id => ({ _id: id })) }) })
+    }));
 }
 
 const row = (permission, who = PARTNER) => ({ account: 'acct-1', owner: OWNER, sharedWith: who, permission });

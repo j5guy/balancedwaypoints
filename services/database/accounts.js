@@ -4,6 +4,7 @@ const Transaction = require('../../models/transaction');
 const Schedule = require('../../models/schedule');
 const Payee = require('../../models/payee');
 const StripeConnection = require('../../models/stripeConnection');
+const AccountShare = require('../../models/accountShare');
 const { encryptNotes, decryptNotes } = require('./notesCrypto');
 
 // notes is encrypted at rest (AES-256-GCM, see utils/secretCrypto.js and
@@ -45,10 +46,30 @@ const advanceReconcileCheckpoint = async (id, ownerId, expected, next) => {
     return result.matchedCount === 1;
 };
 
+// Everything outside the account's own transactions that still points at it, cleaned up when the account is deleted
+// (remove and forceRemove both call this):
+//  - shares: an AccountShare left behind would keep granting the person owner-wide access (categories, payees, rules,
+//    budget) through "Managing: [owner]" with no account on screen to revoke it from;
+//  - schedules on the account can't exist without it, so they go;
+//  - a schedule on ANOTHER account that transfers to it, or autopays from it, is switched off and loses the dangling
+//    reference (a transfer schedule becomes a plain one; the person can review and re-point it) instead of failing
+//    at the next occurrence;
+//  - a payee's "Transfer to <account>" shortcut and a Stripe connection's payout account are cleared, not deleted.
+async function releaseAccountReferences(id, ownerId) {
+    await AccountShare.deleteMany({ account: id }).exec();
+    await Schedule.deleteMany({ owner: ownerId, account: id }).exec();
+    await Schedule.updateMany({ owner: ownerId, transferAccount: id }, { $set: { transferAccount: null, active: false, autoEnter: false } }).exec();
+    await Schedule.updateMany({ owner: ownerId, autopayFromAccount: id }, { $set: { autopayFromAccount: null, autopay: false, active: false, autoEnter: false } }).exec();
+    await Payee.updateMany({ owner: ownerId, transferAccount: id }, { transferAccount: null }).exec();
+    await StripeConnection.updateMany({ owner: ownerId, payoutAccount: id }, { payoutAccount: null }).exec();
+}
+
 const remove = async (id, ownerId) => {
     const inUse = await Transaction.exists({ owner: ownerId, $or: [{ account: id }, { transferAccount: id }] });
     if (inUse) return null;
-    return Account.findOneAndDelete({ _id: id, owner: ownerId }).exec();
+    const deleted = await Account.findOneAndDelete({ _id: id, owner: ownerId }).exec();
+    if (deleted) await releaseAccountReferences(id, ownerId);
+    return deleted;
 };
 
 // Only for accounts the user has already closed — a hard reset for "this
@@ -71,18 +92,7 @@ const forceRemove = async (id, ownerId) => {
     const transferIds = ownTransactions.filter(t => t.transferId).map(t => t.transferId);
     await Transaction.deleteMany({ owner: ownerId, $or: [{ account: id }, { transferId: { $in: transferIds } }] }).exec();
 
-    // A schedule can't exist without its account (required in the schema),
-    // so it goes too rather than being left in a broken state.
-    await Schedule.deleteMany({ owner: ownerId, account: id }).exec();
-
-    // A payee representing "Transfer to <this account>" is just a shortcut,
-    // not owned by the account — clear the dangling reference instead of
-    // deleting the payee itself, which may still be used elsewhere.
-    await Payee.updateMany({ owner: ownerId, transferAccount: id }, { transferAccount: null }).exec();
-
-    // Same for a Stripe connection's payout account: the connection stays, its payouts just stop being paired until
-    // another account is chosen (services/stripe/syncService.js).
-    await StripeConnection.updateMany({ owner: ownerId, payoutAccount: id }, { payoutAccount: null }).exec();
+    await releaseAccountReferences(id, ownerId);
 
     return Account.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 };

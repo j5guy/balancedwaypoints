@@ -33,7 +33,7 @@ An admin can: toggle other admins (not themselves), edit an email/display name, 
 `AccountShare{account, owner, sharedWith, permission}`; one row per (account, person). `services/database/accountShares.js`:
 
 - `resolveAccountAccess(accountId, userId)` returns `{account, ownerId, role}` where role is `owner`, `readonly` or `readwrite`, or `null` (reported as `404`).
-- `hasWriteAccessToOwner(userId, ownerId)`: you, or anyone holding **at least one** `readwrite` share from that owner.
+- `hasWriteAccessToOwner(userId, ownerId)`: you, or anyone holding **at least one** `readwrite` share from that owner **on an account that still exists and is that owner's** (`listWritableAccountIds` checks it; `listActingOwners` does the same). Deleting an account deletes its shares (`releaseAccountReferences` in `services/database/accounts.js`), and `repairOrphanedAccountShares` in `config/mongoose.js` removes any left by older versions at start-up.
 - `hasWriteAccessToAccount(userId, accountId)`.
 - `listActingOwners(userId)`: the owners you can act as (feeds the **Managing** drop-down).
 

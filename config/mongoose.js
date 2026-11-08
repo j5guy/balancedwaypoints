@@ -45,6 +45,20 @@ async function repairLegacyDashboardWidgets() {
     }
 }
 
+// One-time-per-start cleanup: shares whose account was deleted before deleting an account removed its shares. They no
+// longer grant access (services/database/accountShares.js only counts shares with a live account), but they would sit
+// in the database forever with nothing on screen to remove them. Raw collections: no schema in the way.
+async function repairOrphanedAccountShares() {
+    const shares = mongoose.connection.collection('accountshares');
+    const accountIds = await shares.distinct('account');
+    if (!accountIds.length) return;
+    const live = new Set((await mongoose.connection.collection('accounts').find({ _id: { $in: accountIds } }, { projection: { _id: 1 } }).toArray()).map((a) => String(a._id)));
+    const gone = accountIds.filter((id) => !live.has(String(id)));
+    if (!gone.length) return;
+    const result = await shares.deleteMany({ account: { $in: gone } });
+    console.log(`✅ Removed ${result.deletedCount} account share(s) whose account no longer exists`);
+}
+
 const mongooseConnect = async () => {
     try {
         await mongoose.connect(buildMongoUri());
@@ -63,6 +77,12 @@ const mongooseConnect = async () => {
         console.error(`⚠️  Legacy dashboard widgets repair failed: ${err.message}`);
     }
 
+    try {
+        await repairOrphanedAccountShares();
+    } catch (err) {
+        console.error(`⚠️  Orphaned account share cleanup failed: ${err.message}`);
+    }
+
     // Builds the unique index that stops a schedule occurrence being posted twice. If the database already holds
     // duplicates it can't be built; the app still starts, and admins are shown what to run (a banner, plus the log).
     await checkScheduledTransactionIndex();
@@ -71,3 +91,4 @@ const mongooseConnect = async () => {
 };
 
 module.exports = mongooseConnect;
+module.exports.repairOrphanedAccountShares = repairOrphanedAccountShares;

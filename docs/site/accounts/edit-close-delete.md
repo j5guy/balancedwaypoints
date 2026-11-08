@@ -24,7 +24,7 @@ Tick **Closed** in the edit form and save. A closed account keeps its history an
 2. In the **Delete account** window, read the warning and type the account's exact name to confirm.
 3. Click **Delete account**.
 
-You can only delete an account that has **no transactions at all** (including transfer entries that point at it). Otherwise you'll see "Account has transactions and cannot be deleted — close it instead".
+Deleting an account also ends any [sharing](share-an-account.md) of it. You can only delete an account that has **no transactions at all** (including transfer entries that point at it). Otherwise you'll see "Account has transactions and cannot be deleted — close it instead".
 
 ## Force delete a closed account
 
@@ -34,7 +34,7 @@ If you really want an account and all of its history gone:
 2. Click **🗑**, type the account's name.
 3. Because the account is closed, the window also shows **Force delete — remove account and all its records**. Click it.
 
-This **permanently** removes the account, **every transaction posted to it** (including the other half of any transfer, so balances in your other accounts change) and every schedule tied to it. A Stripe connection that sends payouts to the account keeps working but loses its payout account until you choose another one. It cannot be undone, so [download your data](../account/backups.md#download-my-data) or take a backup first.
+This **permanently** removes the account, **every transaction posted to it** (including the other half of any transfer, so balances in your other accounts change) and every schedule on it, and ends any sharing of it. A schedule on another account that transfers to the deleted account, or pays automatically from it, is switched off (it stays in your schedules, without the deleted account, for you to review). A Stripe connection that sends payouts to the account keeps working but loses its payout account until you choose another one. It cannot be undone, so [download your data](../account/backups.md#download-my-data) or take a backup first.
 
 :::warning Check transfers first
 Transfers are stored as a pair. Force-deleting an account removes the matching entry in the other account, so that account's balance changes too.

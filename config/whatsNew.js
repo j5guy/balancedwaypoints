@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.2',
+        highlights: [
+            'Stripe: clicking Sync now while a sync is already running no longer duplicates entries or payout deposits'
+        ],
+        notes: [
+            {
+                title: 'Stripe sync overlaps',
+                text: 'If two Stripe syncs ran at the same time (Sync now during the automatic run, a double click, or two servers), every charge, refund and fee could be imported twice and a payout could get two bank deposits. Each connection now runs one sync at a time, each entry is stored only once, and a payout is paired with exactly one deposit even if a sync is interrupted. Entries that were already duplicated are not removed; delete the extra copies from the Stripe account register.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.1',
         highlights: [
             'Stripe: the payout account can no longer be set to the same account as your Stripe account',

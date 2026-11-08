@@ -33,7 +33,7 @@ If you later delete the account that payouts go to, the connection's payout acco
 
 ## Syncing
 
-Balanced imports every **4 hours** and when the server starts. The first sync goes back 90 days; later ones overlap by 7 days and skip what's already imported (each entry keeps its Stripe id). Click **Sync now** on the connection for an immediate run. The connection shows the last sync time and status. A payout with no matching bank deposit after 10 days produces a warning.
+Balanced imports every **4 hours** and when the server starts. The first sync goes back 90 days; later ones overlap by 7 days and skip what's already imported (each entry keeps its Stripe id). Click **Sync now** on the connection for an immediate run. Only one sync runs per connection at a time: if one is already going, **Sync now** shows that run's result instead of starting another, and each entry is stored once even if two syncs overlap. The connection shows the last sync time and status. A payout with no matching bank deposit after 10 days produces a warning.
 
 Use **Edit** to change settings (leave the key blank to keep it) and **Disconnect** to stop syncing; everything already imported stays in your register.
 

@@ -28,6 +28,14 @@ const UNMATCHED_PAYOUT_WARN_DAYS = 10;
 
 const DEFAULT_CATEGORY_KINDS = ['income', 'refund', 'dispute'];
 
+const isDuplicateKey = (err) => !!err && (err.code === 11000 || err.codeName === 'DuplicateKey' || /E11000/.test(String(err.message)));
+
+// One sync per connection at a time within this process, the same as the SimpleFIN sync. The boot run, the 4-hourly
+// cron and the Sync button all reach syncConnection, and two overlapping runs would each fetch the same window, each
+// find the same entries "new" and each insert them. A caller that arrives while a run is going shares that run's result.
+// (The unique syncKey index on transactions covers a second server.)
+const running = new Map();
+
 async function importEntries(connection, balanceTransactions, warnings) {
     const ownerId = connection.owner;
     const items = [];
@@ -80,10 +88,14 @@ async function importEntries(connection, balanceTransactions, warnings) {
                 tags: entry.kind === 'payout' ? [] : suggestion.tags.map((t) => t._id),
                 notes: entry.notes,
                 importedId,
+                // Backed by the unique {owner, syncKey} index, so a second run or server can't store the same entry twice.
+                syncKey: importedId,
                 sortOrder: sortOrder--
             });
             created++;
         } catch (err) {
+            // Another run stored this entry between the check above and now: it is in the register, just not ours to count.
+            if (isDuplicateKey(err)) continue;
             logger.error(`Stripe sync: failed to save ${importedId}: ${err.message}`);
             warnings.push(`Couldn't save ${importedId}: ${err.message}`);
         }
@@ -96,6 +108,45 @@ async function importEntries(connection, balanceTransactions, warnings) {
 // waits for the matching deposit to appear and the two are paired up, so the
 // deposit is never also counted as income. Otherwise the sync adds the bank
 // side itself. Only touches the transfer fields of existing rows.
+// Marks a payout leg as one side of a transfer, but only if nobody has linked it yet. Returns whether this call did.
+async function claimLeg(leg, ownerId, payoutAccount, transferId, clearFields) {
+    const claimed = await Transaction.updateOne(
+        { _id: leg._id, owner: ownerId, transferId: null },
+        { $set: { transferAccount: payoutAccount, transferId, ...clearFields } }
+    ).exec();
+    return claimed.modifiedCount === 1;
+}
+
+// The bank-side deposit for a payout leg, already linked with its own transfer id and keyed by the leg's id. A second
+// call (or a second server) gets the existing row back.
+async function findOrCreatePayoutDeposit(connection, leg, amountCents, clearFields) {
+    const ownerId = connection.owner;
+    const syncKey = `${leg.importedId}:bank`;
+    const existing = () => Transaction.findOne({ owner: ownerId, syncKey }).exec();
+    let deposit = await existing();
+    if (!deposit) {
+        try {
+            const created = await transactionsDb.create({
+                owner: ownerId,
+                account: connection.payoutAccount,
+                date: leg.date,
+                amountCents,
+                cleared: 'cleared',
+                notes: 'Stripe payout',
+                transferAccount: connection.account,
+                transferId: new mongoose.Types.ObjectId(),
+                syncKey,
+                ...clearFields
+            });
+            deposit = await Transaction.findById(created._id).exec();
+        } catch (err) {
+            if (!isDuplicateKey(err)) throw err;
+            deposit = await existing();
+        }
+    }
+    return deposit;
+}
+
 async function reconcilePayouts(connection, warnings) {
     if (!connection.payoutAccount) return 0;
     // Pairing a payout needs a bank side that exists and is a different account: with the same account every payout
@@ -116,9 +167,9 @@ async function reconcilePayouts(connection, warnings) {
 
     let linked = 0;
     let waiting = 0;
+    const clearFields = { category: null, payee: null, tags: [], splits: [] };
     for (const leg of legs) {
         const amountCents = Math.abs(leg.amountCents);
-        let depositId;
 
         if (connection.bankDepositsImported) {
             const deposit = await Transaction.findOne({
@@ -140,30 +191,40 @@ async function reconcilePayouts(connection, warnings) {
                 }
                 continue;
             }
-            depositId = deposit._id;
+            // Claim the leg first, with a condition, so two runs can't both pair it; then the deposit, also with a
+            // condition. If someone else took the deposit meanwhile, the leg is released again.
+            const transferId = new mongoose.Types.ObjectId();
+            if (!(await claimLeg(leg, ownerId, connection.payoutAccount, transferId, clearFields))) continue;
+            const paired = await Transaction.updateOne(
+                { _id: deposit._id, owner: ownerId, transferId: null, transferAccount: null },
+                { $set: { transferAccount: connection.account, transferId, ...clearFields } }
+            ).exec();
+            if (paired.modifiedCount !== 1) {
+                await Transaction.updateOne({ _id: leg._id, owner: ownerId, transferId }, { $set: { transferAccount: null, transferId: null } }).exec();
+                continue;
+            }
+            linked++;
         } else {
-            const created = await transactionsDb.create({
-                owner: ownerId,
-                account: connection.payoutAccount,
-                date: leg.date,
-                amountCents,
-                cleared: 'cleared',
-                notes: 'Stripe payout'
-            });
-            depositId = created._id;
+            // The bank side is added here. Its syncKey comes from the payout's own id, so a retry (a run that stopped
+            // between the two writes, or one that raced this one) finds the same deposit instead of adding another.
+            const deposit = await findOrCreatePayoutDeposit(connection, leg, amountCents, clearFields);
+            if (await claimLeg(leg, ownerId, connection.payoutAccount, deposit.transferId, clearFields)) linked++;
         }
-
-        const transferId = new mongoose.Types.ObjectId();
-        const clearFields = { category: null, payee: null, tags: [], splits: [] };
-        await Transaction.updateOne({ _id: leg._id, owner: ownerId }, { $set: { transferAccount: connection.payoutAccount, transferId, ...clearFields } }).exec();
-        await Transaction.updateOne({ _id: depositId, owner: ownerId }, { $set: { transferAccount: connection.account, transferId, ...clearFields } }).exec();
-        linked++;
     }
     if (waiting) logger.info(`Stripe sync: ${waiting} payout(s) waiting for a matching bank deposit (connection ${connection._id}).`);
     return linked;
 }
 
-async function syncConnection(connection) {
+function syncConnection(connection) {
+    const key = String(connection._id);
+    const current = running.get(key);
+    if (current) return current;
+    const promise = Promise.resolve().then(() => syncConnectionNow(connection)).finally(() => running.delete(key));
+    running.set(key, promise);
+    return promise;
+}
+
+async function syncConnectionNow(connection) {
     const warnings = [];
     try {
         const key = connectionsDb.readKey(connection);

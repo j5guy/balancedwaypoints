@@ -44,9 +44,9 @@ const transactionSchema = new mongoose.Schema({
     // Dedup key for CSV/OFX re-import — OFX's FITID directly, or a hash of
     // account+date+amount+payee for CSV (see services/import/dedupe.js).
     importedId: { type: String, default: null },
-    // Copy of importedId written only by the SimpleFIN sync (services/simplefin/syncService.js). The unique partial
-    // index below keys on it, so two overlapping syncs (or two servers) can't both insert the same bank
-    // transaction. Kept separate from importedId because CSV fingerprints are legitimately repeated within one file
+    // Copy of importedId written only by the SimpleFIN and Stripe syncs (services/simplefin/syncService.js,
+    // services/stripe/syncService.js; the Stripe one also keys the bank-side deposit it adds for a payout). The unique
+    // partial index below keys on it, so two overlapping syncs (or two servers) can't both insert the same transaction. Kept separate from importedId because CSV fingerprints are legitimately repeated within one file
     // (two identical coffees on one day), so importedId itself can't be unique.
     syncKey: { type: String, default: null },
     // Set when this row was auto-entered by services/schedules/scheduler.js,

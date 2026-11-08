@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.2
+
+- **Stripe sync overlaps.** Clicking **Sync now** while a Stripe sync is already running (or two syncs starting together) no longer imports entries twice or adds a second bank deposit for a payout. Duplicates created before this update are not removed; delete the extra copies from the Stripe account register. See [Stripe](../business/stripe.md).
+
 ## v1.9.1
 
 - **Stripe payout accounts.** The payout account can no longer be the same as your Stripe account, even when you change only one of them. If the payout account is force-deleted, the connection clears it and shows "The payout account no longer exists" until you choose another one, instead of adding entries to a missing account. See [Stripe](../business/stripe.md).

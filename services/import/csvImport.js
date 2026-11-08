@@ -31,7 +31,7 @@ function parseAmountToCents(raw) {
         negative = true;
         str = str.slice(1, -1);
     }
-    str = str.replace(/[^0-9.\-]/g, '');
+    str = str.replace(/[^0-9.-]/g, '');
     const value = parseFloat(str);
     if (isNaN(value)) return null;
     const cents = Math.round(value * 100);

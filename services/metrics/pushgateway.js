@@ -1,4 +1,4 @@
-const client = require('prom-client');
+const client = require('@prometheus-io/client');
 const logger = require('../../utils/logger');
 const { register } = require('./registry');
 

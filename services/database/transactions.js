@@ -4,7 +4,6 @@ const Account = require('../../models/account');
 require('../../models/project'); // registers the model populateOpts' project paths refer to
 const { encryptNotes, decryptNotes, decryptSplitsInPlace, encryptSplitsForWrite } = require('./notesCrypto');
 const { decorate: decoratePayee } = require('./payees');
-const accountsDb = require('./accounts');
 const logger = require('../../utils/logger');
 
 const populateOpts = ['payee', 'category', 'tags', 'splits.category', 'project', 'splits.project'];

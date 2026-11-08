@@ -75,7 +75,7 @@ function encrypt(plaintext, ownerId) {
 
 function decrypt({ iv, ciphertext }, ownerId) {
     if (!iv || !ciphertext) return null;
-    let key = null;
+    let key;
     let rawIv = iv;
     if (iv.startsWith(V2)) {
         const keys = ownerId ? ownerKeys.keysFor(ownerId) : null;

@@ -21,7 +21,7 @@ async function summary({ from, to, accountId, ownerId }) {
     // param respectively), so both need an explicit cast or this silently
     // matches nothing.
     const ownerObjectId = new mongoose.Types.ObjectId(ownerId);
-    let accountFilter = {};
+    let accountFilter;
     if (accountId) {
         accountFilter = { account: new mongoose.Types.ObjectId(accountId) };
     } else {

@@ -107,7 +107,7 @@ async function reconcilePayouts(connection, warnings) {
     let waiting = 0;
     for (const leg of legs) {
         const amountCents = Math.abs(leg.amountCents);
-        let depositId = null;
+        let depositId;
 
         if (connection.bankDepositsImported) {
             const deposit = await Transaction.findOne({

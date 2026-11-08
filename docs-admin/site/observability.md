@@ -29,7 +29,7 @@ What the app logs by itself: start-up and DB connection, sign-ups, logins and lo
 
 ## Metrics
 
-`services/metrics/registry.js` creates a `prom-client` registry with the default Node.js collectors and a histogram `http_request_duration_seconds{method,route,status_code}`. `middleware/metrics.js` records every request (using the matched route pattern when there is one) regardless of whether metrics are exposed.
+`services/metrics/registry.js` creates a `@prometheus-io/client` registry with the default Node.js collectors and a histogram `http_request_duration_seconds{method,route,status_code}`. `middleware/metrics.js` records every request (using the matched route pattern when there is one) regardless of whether metrics are exposed.
 
 `GET /metrics` is mounted unconditionally; `routes/metrics.js` answers `404` unless **Enable /metrics endpoint** is on, and `401` when a bearer token is set and the request doesn't present it. Without a token the endpoint is public. The setting is read from the JSON store on every request, so toggling it needs no restart.
 

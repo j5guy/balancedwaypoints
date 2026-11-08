@@ -1,6 +1,5 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const mongoose = require('mongoose');
 
 global.appRoot = global.appRoot || require('path').join(__dirname, '..');
 process.env.sessionSecret = process.env.sessionSecret || 'test-session-secret';

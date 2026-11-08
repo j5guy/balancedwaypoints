@@ -25,7 +25,7 @@ sidebar_position: 3
 | Security headers | Helmet with a nonce-based Content Security Policy |
 | Scheduling | `node-cron` inside the web process |
 | Mail | Nodemailer |
-| Logging / metrics | Winston (+ Syslog/HTTP transports), Morgan, `prom-client` |
+| Logging / metrics | Winston (+ Syslog/HTTP transports), Morgan, `@prometheus-io/client` |
 | CSS | Sass compiled to `public/css/main.css` |
 | Browser code | Plain JavaScript files, one per page, no bundler or framework |
 

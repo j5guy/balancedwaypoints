@@ -7,7 +7,9 @@ Tests: test/recoveryRestore.test.js (secret swapped and data readable with no re
 Docs: Backup and restore (Restore onto a new server rewritten for the browser flow), First steps, Signing in, Persistent storage, Command-line tools, Troubleshooting, What's new, Backup internals, Routes, Security notes (first-run restore).
 Fixed: Mongoose warned on every run that the `new` option of findOneAndUpdate is deprecated. All 22 uses in services/database now pass `returnDocument: 'after'` (same result, no warning).
 Fixed: `npm run build-css` warned that Sass's global darken() is deprecated. public/scss/components/_cards.scss now uses color.adjust($gold, $lightness: -25%), which compiles to the same color.
-Upgrade: none. Run `npm run build-css`. Backups made before a recovery passphrase was set still need the original secret put in place first.
+Fixed: the six `npm run lint` warnings (an unused require in services/database/transactions.js and test/storedCredential.test.js, a needless escape in the CSV amount cleaner, and four values assigned and then overwritten in reports/summary.js, stripe/syncService.js and utils/secretCrypto.js). No behavior change.
+Changed: the metrics library prom-client is deprecated upstream (`npm install` warned about it); it is replaced by its official successor @prometheus-io/client 0.16.1 (services/metrics/registry.js and pushgateway.js; the Registry, Histogram, collectDefaultMetrics and Pushgateway calls are the same, and the /metrics output is unchanged). Docs: Architecture and Observability name the new package.
+Upgrade: run `npm install` (the lockfile changed). Run `npm run build-css`. Backups made before a recovery passphrase was set still need the original secret put in place first.
 
 v1.8.0
 ------

@@ -17,7 +17,7 @@ A payee is who a transaction was with. You rarely need to create them by hand: t
 
 ## Edit a payee
 
-Click **Edit** on its row. The form is titled with the payee's name. Change anything and click **Save**, or **Cancel**. Renaming a payee changes its name on every transaction that uses it.
+Click **Edit** on its row. The form is titled with the payee's name. Change anything and click **Save**, or **Cancel**. Renaming a payee changes its name on every transaction that uses it. The name can't be left blank ("name is required"), and a **Default category** must be one of your own ("Unknown category").
 
 ## Delete a payee
 

@@ -40,7 +40,7 @@ Found while documenting the code. See also [Security notes](security.md).
 | # | Where | Issue |
 |---|---|---|
 | 1 | `services/schedules/nextOccurrence.js` | Interval "months" uses `setUTCMonth`, so a schedule on Jan 31 lands on Mar 2 or 3 and continues from there. Day-of-month repeats avoid it. |
-| 2 | `models/payee.js` | `transferAccount` is stored but unused. |
+| 2 | `models/payee.js` | `transferAccount` is stored but unused (the API still requires it to be one of the owner's accounts, as it does `defaultCategory`). |
 | 3 | `services/simplefin/syncService.js` | `simplefinBalanceCents`/`simplefinBalanceDate` are saved but never shown; a pending transaction stays pending after the bank posts it (de-duplicated by id). |
 | 5 | `models/category.js` | `archived` has no UI. |
 | 6 | Tags and payees | Uniqueness is case-sensitive. |

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.11
+
+- **Payee checks.** Saving a payee now checks that its **Default category** (and transfer account, when set through the API) are yours, with a clear message when they are not. A payee can no longer be renamed to a blank name, which used to leave an empty row on the Payees page and an empty payee on its transactions. Payees saved before this update are not changed. See [Payees](../payees-tags/payees.md).
+
 ## v1.9.10
 
 - **Reminders that could not be sent.** An email reminder is now counted as sent only once the mail server has accepted it. Before, a refused message, or having no mail server yet, still used up that occurrence's reminder. A failed send is tried again about once an hour until the due date, and with no mail server set up the reminder goes out as soon as one is. Reminders missed before this update are not re-sent. See [Auto-enter vs. reminder](../schedules/auto-enter-and-reminders.md).

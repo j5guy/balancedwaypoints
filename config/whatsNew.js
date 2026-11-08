@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.11',
+        highlights: [
+            'Payees: a default category or account must be yours, and a payee can no longer be renamed to nothing'
+        ],
+        notes: [
+            {
+                title: 'Payee checks',
+                text: 'Saving a payee now checks that its default category and account really are yours, and answers with a clear message instead of an error or a confusing failure later in the register. A payee can also no longer be renamed to a blank name, which used to leave an empty row on the Payees page and an empty payee on its transactions. Payees saved before this update are not changed.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.10',
         highlights: [
             'Schedule email reminders are no longer lost when the mail server is down or not set up yet'

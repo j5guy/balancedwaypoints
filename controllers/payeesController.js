@@ -1,5 +1,8 @@
 const payees = require('../services/database/payees');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
+const refs = require('../services/database/refs');
+const Category = require('../models/category');
+const Account = require('../models/account');
 
 function serialize(payee) {
     return {
@@ -29,6 +32,15 @@ const payeeProblem = (b) => firstProblem(
     checkText('Account number', (b || {}).accountNumber, { max: LIMITS.name })
 );
 
+// The default category and transfer account saved on a payee must be this owner's own. Unchecked, a payee could point
+// at another household's category or account (the register then filled its Category box from it and the save failed
+// with "Unknown category"), and an id that isn't an ObjectId at all came back as a 500. Returns a message or null.
+async function unknownRef(ownerId, { defaultCategory, transferAccount }) {
+    if (!(await refs.allOwned(Category, [defaultCategory], ownerId))) return 'Unknown category';
+    if (!(await refs.allOwned(Account, [transferAccount], ownerId))) return 'Unknown account';
+    return null;
+}
+
 async function create(req, res) {
     const ctx = await resolveActingOwner(req, res, { write: true });
     if (!ctx) return;
@@ -37,6 +49,8 @@ async function create(req, res) {
     const badInput = payeeProblem(req.body);
     if (badInput) return res.status(400).json({ error: badInput });
     const { transferAccount, defaultCategory, address, phone, accountNumber } = req.body || {};
+    const badRef = await unknownRef(ctx.ownerId, { defaultCategory, transferAccount });
+    if (badRef) return res.status(400).json({ error: badRef });
 
     try {
         const payee = await payees.create({
@@ -61,8 +75,14 @@ async function update(req, res) {
     const { name, transferAccount, defaultCategory, address, phone, accountNumber } = req.body || {};
     const badInput = payeeProblem(req.body);
     if (badInput) return res.status(400).json({ error: badInput });
+    const badRef = await unknownRef(ctx.ownerId, { defaultCategory, transferAccount });
+    if (badRef) return res.status(400).json({ error: badRef });
     const data = {};
-    if (name !== undefined) data.name = String(name).trim();
+    if (name !== undefined) {
+        // Same rule as create(): a blank name would show as an empty row and take the one blank-name slot.
+        data.name = String(name).trim();
+        if (!data.name) return res.status(400).json({ error: 'name is required' });
+    }
     if (transferAccount !== undefined) data.transferAccount = transferAccount || null;
     if (defaultCategory !== undefined) data.defaultCategory = defaultCategory || null;
     if (address !== undefined) data.address = address;

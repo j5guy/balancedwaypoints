@@ -157,6 +157,11 @@ select {
     padding: 32px;
 }
 
+// The first-run restore page has a few more fields and longer hints.
+.auth-card-wide {
+    max-width: 520px;
+}
+
 .checkbox-row {
     display: flex;
     align-items: center;

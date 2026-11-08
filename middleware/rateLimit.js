@@ -11,6 +11,9 @@ const make = (opts) => rateLimit({
 const loginLimiter = make({ windowMs: 15 * 60 * 1000, limit: 10 });
 const signupLimiter = make({ windowMs: 60 * 60 * 1000, limit: 10 });
 
+// A first-run restore is heavy and only ever done once per install.
+const setupRestoreLimiter = make({ windowMs: 60 * 60 * 1000, limit: 20 });
+
 // Password reset: asking for a link sends mail, and using one is a password
 // guess surface (tokens are 256-bit, so this is about volume, not guessing).
 const forgotLimiter = make({ windowMs: 60 * 60 * 1000, limit: 5 });
@@ -29,4 +32,4 @@ const supportFormLimiter = (onLimit) => make({
     handler: onLimit
 });
 
-module.exports = { make, loginLimiter, signupLimiter, forgotLimiter, resetLimiter, apiBaselineLimiter, supportFormLimiter };
+module.exports = { make, loginLimiter, signupLimiter, setupRestoreLimiter, forgotLimiter, resetLimiter, apiBaselineLimiter, supportFormLimiter };

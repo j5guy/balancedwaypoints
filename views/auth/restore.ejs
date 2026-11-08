@@ -1,0 +1,46 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-auth">
+    <div class="auth-card auth-card-wide">
+        <h1>Restore from a backup</h1>
+        <p class="muted">
+            Moving to a new server? Bring everything back from a site backup: your accounts, budgets and users.
+            Afterwards, sign in with your existing account. Nothing needs to be typed on the server.
+        </p>
+
+        <div id="restore-error" class="form-error" hidden></div>
+        <div id="restore-success" class="form-success" hidden></div>
+
+        <form id="restore-form">
+            <div id="restore-server-files" class="form-group" hidden>
+                <label for="restore-server-select">Backups already on this server</label>
+                <select id="restore-server-select">
+                    <option value="">Choose one...</option>
+                </select>
+                <p class="form-hint">Found in the backups folder. Or upload a file below instead.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="restore-file">Backup file</label>
+                <input type="file" id="restore-file" accept=".gz">
+                <p class="form-hint">A <code>balancedwaypoints-backup-site-....json.gz</code> file, up to 250 MB.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="restore-passphrase">Recovery passphrase</label>
+                <input type="password" id="restore-passphrase" autocomplete="off" placeholder="The one you set under Admin > Backups > Disaster recovery">
+                <p class="form-hint">
+                    Needed on a new server: it unlocks the secret that your notes, payees and saved passwords are
+                    encrypted with. Leave it empty only if this server already has the original secret.
+                </p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="restore-submit">Restore</button>
+        </form>
+
+        <p class="form-hint">
+            Starting fresh instead? <a href="/auth/signup">Create the first account</a>.
+        </p>
+    </div>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/authRestore.js'] }) %>

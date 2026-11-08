@@ -94,4 +94,10 @@ async function start() {
     }
 }
 
-module.exports = { register, forget, has, keysFor, load, start, newSalt, idOf };
+// Forgets every derived key but keeps the salts. Needed when the session secret changes (a restore that brings the
+// original secret back), since each derived key was built from the old one.
+function clearDerived() {
+    derived.clear();
+}
+
+module.exports = { register, forget, has, keysFor, load, start, newSalt, idOf, clearDerived };

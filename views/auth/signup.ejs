@@ -23,6 +23,11 @@
         <p class="form-hint">
             Already have an account? <a href="/auth/login">Log in</a>
         </p>
+        <% if (locals.canRestore) { %>
+            <p class="form-hint">
+                Moving from another server? <a href="/auth/restore">Restore from a backup</a> instead.
+            </p>
+        <% } %>
     </div>
 </main>
 <%- include('../components/footer', { pageScripts: ['/js/auth.js'] }) %>

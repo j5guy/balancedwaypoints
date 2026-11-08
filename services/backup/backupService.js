@@ -308,9 +308,9 @@ async function restoreDump(ctx, dump, { trigger, triggeredBy = null, destination
     const startedAt = new Date();
     const recordFields = { action: 'restore', scope: ctx.scope, user: ctx.scope === 'user' ? ctx.userId : null, trigger, triggeredBy, destination };
 
-    async function fail(message) {
+    async function fail(message, extra = {}) {
         const run = await backupRunsDb.create({ ...recordFields, status: 'error', error: message, startedAt, finishedAt: new Date() });
-        return { status: 'error', error: message, run };
+        return { status: 'error', error: message, run, ...extra };
     }
 
     if (!dump || typeof dump !== 'object' || !dump.collections || typeof dump.collections !== 'object') {
@@ -329,6 +329,8 @@ async function restoreDump(ctx, dump, { trigger, triggeredBy = null, destination
     const EJSON = ejson();
     const targetModels = ctx.scope === 'user' ? ownerScopedModels() : registeredModels();
     const ownerFilter = ctx.scope === 'user' ? { owner: new mongoose.Types.ObjectId(ctx.userId) } : {};
+
+    const recoverable = isEnvelope(dump.meta && dump.meta.recovery);
 
     // Everything is read and checked before the first delete, so a bad file
     // changes nothing.
@@ -366,11 +368,17 @@ async function restoreDump(ctx, dump, { trigger, triggeredBy = null, destination
         // A site restore brings back the users' key salts, and nothing else loads them until the
         // once-a-minute refresh; until then every encrypted field would fail to open.
         if (ctx.scope === 'site') await ownerKeys.load();
-        if (nothingReadable(prepared)) throw new Error(isEnvelope(dump.meta && dump.meta.recovery) ? UNREADABLE_RECOVERABLE : UNREADABLE);
+        if (nothingReadable(prepared)) {
+            const mismatch = new Error(recoverable ? UNREADABLE_RECOVERABLE : UNREADABLE);
+            mismatch.secretMismatch = true;
+            throw mismatch;
+        }
     } catch (err) {
         const message = await rollBack(touched, before, ownerFilter, err);
         if (ctx.scope === 'site') await ownerKeys.load().catch((loadErr) => logger.error(`Owner key reload after a failed restore: ${loadErr.message}`));
-        return fail(message);
+        // `secretMismatch`: the file is fine but was made with another session secret. `needsPassphrase`: the file carries a
+        // recovery envelope, so entering the recovery passphrase would get that secret back (recoveryRestore.js).
+        return fail(message, err.secretMismatch ? { secretMismatch: true, needsPassphrase: recoverable } : {});
     }
 
     const run = await backupRunsDb.create({ ...recordFields, status: 'success', startedAt, finishedAt: new Date() });
@@ -387,10 +395,10 @@ async function insertInBatches(collection, docs) {
 }
 
 // Shown when the restored data is encrypted under a different session secret (see restoreReadable.js).
-const UNREADABLE = "This backup can't be read by this install: it was made with a different session secret. Put the original secret in place (copy .secrets/session-secret from the old server, or set the sessionSecret environment variable), restart, and restore again";
+const UNREADABLE = "This backup can't be read by this install: it was made with a different session secret, and it has no recovery envelope to get that secret back from. Put the original secret in place (copy .secrets/session-secret from the old server, or set the sessionSecret environment variable), restart, and restore again";
 
 // Same, for a file that carries a recovery envelope: the secret can be got back from the file itself.
-const UNREADABLE_RECOVERABLE = "This backup can't be read by this install: it was made with a different session secret. It includes a recovery envelope, so with your recovery passphrase you can get that secret back from the backup file itself: run scripts/recoverSecret.js on this machine (see Restore onto a new server in the documentation), restart, and restore again";
+const UNREADABLE_RECOVERABLE = "This backup can't be read by this install: it was made with a different session secret. It includes a recovery envelope, so enter your recovery passphrase and restore again: the secret is taken back out of the backup file itself";
 
 // A standalone MongoDB (the default compose file) has no transactions, so a
 // failed restore is undone by hand: each collection it reached is emptied of
@@ -423,11 +431,16 @@ async function restoreFromBuffer(ctx, gzippedBuffer, opts) {
     return restoreDump(ctx, dump, opts);
 }
 
-async function restoreFromFile(ctx, name, opts) {
+// A listed backup file's contents, with the folder it came from.
+async function readBackupFile(ctx, name) {
     if (!patternForScope(ctx).test(name)) throw new Error('Invalid backup filename');
     const destPath = await resolveDestination(ctx);
-    const buffer = await fs.promises.readFile(path.join(destPath, name));
-    return restoreFromBuffer(ctx, buffer, { ...opts, destination: destPath });
+    return { buffer: await fs.promises.readFile(path.join(destPath, name)), destination: destPath };
+}
+
+async function restoreFromFile(ctx, name, opts) {
+    const { buffer, destination } = await readBackupFile(ctx, name);
+    return restoreFromBuffer(ctx, buffer, { ...opts, destination });
 }
 
 // Shared request-body validation for both Admin > Backups (site) and My
@@ -461,6 +474,6 @@ module.exports = {
     patternForScope,
     resolveDestination, checkDestination, runBackup,
     listBackupFiles, deleteBackupFile, recoveryStatus, setRecoveryPassphrase,
-    restoreFromBuffer, restoreFromFile,
+    restoreFromBuffer, restoreFromFile, readBackupFile,
     parseBackupSettingsInput
 };

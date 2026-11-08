@@ -161,7 +161,7 @@ test('disaster recovery: a new machine refuses the backup, recovers the secret f
     const refused = await backupService.restoreFromBuffer({ scope: 'site' }, buffer, { trigger: 'manual' });
     assert.equal(refused.status, 'error');
     assert.match(refused.error, /recovery envelope/);
-    assert.match(refused.error, /recoverSecret\.js/);
+    assert.match(refused.error, /recovery passphrase/);
     assert.equal(await Payee.collection.countDocuments({}), 0);
 
     // Recover the secret from the backup file with the passphrase, then "restart" with it in place.

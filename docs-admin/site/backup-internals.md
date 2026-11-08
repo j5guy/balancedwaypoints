@@ -67,7 +67,22 @@ File names are locked to a pattern, and the folder is fixed: `DEFAULT_DIR` (`<ap
 - A site restore replaces `users` and `settings` too.
 - A `BackupRun` is recorded for the restore.
 - After the inserts, a site restore calls `ownerKeys.load()` so the restored people's key salts are usable at once (nothing else loads them until the once-a-minute refresh, and every encrypted field fails without its key). `nothingReadable` (`restoreReadable.js`) then tries up to 25 top-level `<name>Iv`/`<name>Ciphertext` values from the file with this install's keys; if some were encrypted and none opened, the file was written under a different `sessionSecret`, so `rollBack` puts everything back and the restore fails with the "different session secret" message. One unreadable value is not enough (a deleted person's leftovers), and a file with nothing encrypted passes. Nested values (split notes, a user's `smtp`) aren't sampled.
-- Nothing else refreshes in-memory state afterward: backup cron tasks, cached timezone and link address aren't re-read until restart.
+- `restoreDump` itself refreshes nothing else; `recoveryRestore.restoreSite` (below) reloads the backup cron tasks, cached timezone and link address afterward. Other callers of `restoreFromBuffer` do not.
+- A mismatch failure carries `secretMismatch: true` and `needsPassphrase` (true when the file has a recovery envelope), so the caller can ask for the passphrase.
+
+### Restoring with the secret (`services/backup/recoveryRestore.js`)
+
+`restoreSite(buffer, { passphrase, trigger, triggeredBy, destination })` is what both the first-run page and Admin > Backups call; it replaces running `scripts/recoverSecret.js` and restarting. With a passphrase and a file that carries an envelope it:
+
+1. opens the envelope (`unwrapSecret`; a wrong passphrase answers `wrongPassphrase` and changes nothing);
+2. if the secret differs from the one in use (`fingerprint`), checks `secretChangeProblem()`: refuses when `process.env.sessionSecret` is set and doesn't match `<SECRETS_DIR>/session-secret` (it comes from the environment, which the app can't edit and which would win at the next start), or when the secrets folder isn't writable;
+3. `saveSecret`: copies the old file to `session-secret.replaced-<time>`, writes the new one (mode 0600), then `applySecret`: sets `process.env.sessionSecret`, `ownerKeys.clearDerived()` (derived keys were built from the old secret) and `middleware/session.setSecret()` (express-session reads its secret only when created, so the session middleware is a thin wrapper that rebuilds it; this also drops every session, which were signed with the old secret). CSRF and the other secret uses already read `process.env` per call;
+4. runs `backupService.restoreFromBuffer`; on any error it calls the undo from step 3, which puts the file and the running secret back;
+5. on success reloads the backup schedule, default timezone and email link address.
+
+`secretRestored: true` in the result tells the page that every session has ended. One restore runs at a time (a module flag). `SECRETS_DIR` is read on every call so tests can point it at a temporary folder.
+
+**First-run page.** `controllers/setupRestoreController.js`: `GET /auth/restore` (page) and `GET /api/auth/setup-restore/files`, `POST /api/auth/setup-restore/upload` (multipart, `backupUpload`, 250 MB), `POST /api/auth/setup-restore/file` (`{ name, passphrase }`, a file in `/app/backups`). Every one answers 403 unless `usersDb.count() === 0` and demo mode is off, which is the same moment the first sign-up becomes the administrator, so it opens nothing a visitor could not already do. They are CSRF-checked like the rest of `/api` and limited to 20 an hour per address (`setupRestoreLimiter`). The landing and sign-up pages show the link only while the install is empty.
 
 ## Scheduling
 

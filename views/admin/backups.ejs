@@ -112,6 +112,15 @@
         <div class="form-group">
             <input type="file" id="restore-upload-input" accept=".gz">
         </div>
+        <div class="form-group" id="restore-passphrase-row" hidden>
+            <label for="restore-passphrase">Recovery passphrase</label>
+            <input type="password" id="restore-passphrase" autocomplete="off">
+            <p class="form-hint">
+                This backup was made with a different session secret. Enter the recovery passphrase set under
+                Disaster recovery on the server that made it, and Balanced takes the secret out of the backup
+                itself. Then click Restore again (this works for the Restore buttons in the list above too).
+            </p>
+        </div>
         <div class="btn-row">
             <button type="button" class="btn btn-danger" id="restore-upload-btn">Restore from upload</button>
         </div>

@@ -9,6 +9,7 @@ const { DIFFERENT_SERVER, DIFFERENT_LDAP_SERVER, sameSmtpServer, sameLdapServer 
 const settingsDb = require('../services/database/settings');
 const backupRunsDb = require('../services/database/backupRuns');
 const backupService = require('../services/backup/backupService');
+const recoveryRestore = require('../services/backup/recoveryRestore');
 const { checkPassphrase } = require('../services/backup/recoveryEnvelope');
 const backupScheduler = require('../services/backup/backupScheduler');
 const { checkForUpdates, getUpdateStatus } = require('../services/updates/checkForUpdates');
@@ -477,22 +478,31 @@ async function deleteBackupFile(req, res) {
 // see backupService.restoreDump) — the confirmation lives client-side
 // (public/js/backupPanel.js), same convention as every other dangerous
 // action in this app (e.g. deleting a user).
+// With a recovery passphrase the backup's own session secret is taken out of the file first (see
+// services/backup/recoveryRestore.js); `secretRestored` tells the page that everyone, this admin too, has to sign in again.
+function sendRestore(res, result) {
+    if (result.status === 'error') {
+        return res.status(422).json({ error: result.error, needsPassphrase: !!result.needsPassphrase, wrongPassphrase: !!result.wrongPassphrase });
+    }
+    res.json({ restoredCollections: result.restoredCollections, secretRestored: !!result.secretRestored });
+}
+
 async function restoreFromUpload(req, res) {
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-    const result = await backupService.restoreFromBuffer(SITE_CTX, req.file.buffer, { trigger: 'manual', triggeredBy: req.session.userId });
-    if (result.status === 'error') return res.status(422).json({ error: result.error });
-    res.json(result);
+    const passphrase = String((req.body || {}).passphrase || '');
+    sendRestore(res, await recoveryRestore.restoreSite(req.file.buffer, { passphrase, trigger: 'manual', triggeredBy: req.session.userId }));
 }
 
 async function restoreFromFile(req, res) {
     const { name } = req.params;
+    const passphrase = String((req.body || {}).passphrase || '');
+    let read;
     try {
-        const result = await backupService.restoreFromFile(SITE_CTX, name, { trigger: 'manual', triggeredBy: req.session.userId });
-        if (result.status === 'error') return res.status(422).json({ error: result.error });
-        res.json(result);
+        read = await backupService.readBackupFile(SITE_CTX, name);
     } catch (err) {
-        res.status(400).json({ error: err.message });
+        return res.status(400).json({ error: err.message });
     }
+    sendRestore(res, await recoveryRestore.restoreSite(read.buffer, { passphrase, trigger: 'manual', triggeredBy: req.session.userId, destination: read.destination }));
 }
 
 // ── Updates (Admin > Updates) — see services/updates/checkForUpdates.js.

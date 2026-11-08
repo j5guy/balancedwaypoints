@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.0
+
+- **Restore a whole server from the browser.** On a brand-new install, click **Restore from a backup** on the welcome or Sign up page, choose your backup file, type your recovery passphrase, and you're done: your session secret and all your data come back, and you sign in with your existing account. No commands, no scripts. **Admin > Backups** asks for the passphrase the same way when a backup needs it. See [Restore onto a new server](../administering/backup-and-restore.md#restore-onto-a-new-server).
+
 ## v1.8.0
 
 - **Disaster recovery.** Set a recovery passphrase under **Admin > Backups > Disaster recovery** and every site backup carries your session secret, locked with it. After losing the server, a brand-new machine can get the secret back from any backup file with `scripts/recoverSecret.js` and the passphrase, then restore normally. Write the passphrase down away from the server: it isn't stored and can't be recovered. Run a backup after setting it; older backups don't carry the secret. See [Disaster recovery passphrase](../administering/backup-and-restore.md#disaster-recovery-passphrase) and [Restore onto a new server](../administering/backup-and-restore.md#restore-onto-a-new-server).

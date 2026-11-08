@@ -41,6 +41,7 @@ sidebar_position: 4
 | `GET /business`, `/business/setup`, `/business/stripe`, `/business/customers`, `/business/invoices`, `/business/invoices/new`, `/business/invoices/:id`, `/business/invoices/:id/print`, `/business/reports`, `/business/projects` | `requireAuth` + `requireBusiness` | The print page is rendered server-side by `invoicesController.printPage`. |
 | `GET /account`, `/account/general`, `/notifications`, `/mail-server`, `/api-access`, `/appearance`, `/backups`, `/bank-sync` | `requireAuth` | `/account/*` pages. |
 | `GET /auth/login`, `/signup`, `/forgot-password`, `/reset-password` | none (redirect home if signed in) | |
+| `GET /auth/restore` | none, only while no user exists (else redirect to login) | First-run "Restore from a backup" page; see [Backup internals](backup-internals.md). |
 | `GET /admin`, `/users`, `/mail`, `/ldap`, `/backups`, `/settings`, `/updates` | `requireAdmin` | |
 | `POST /admin/settings/tls`, `POST /admin/settings/tls/disable` | `requireAdmin` | Multipart and plain form posts with a hidden `_csrf` field, checked by `doubleCsrfProtection` (after multer for the upload); see [Auth and sessions](auth-and-sessions.md#csrf). |
 | `GET /help`, `POST /help` | none | POST forwards a ticket to the support service. |

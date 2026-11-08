@@ -23,3 +23,10 @@
     gap: 12px;
     margin-top: 24px;
 }
+
+// Shown only on an install with no users yet (views/index.ejs).
+.hero-restore {
+    margin-top: 16px;
+    font-size: 0.9rem;
+    color: $text-muted;
+}

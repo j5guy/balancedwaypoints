@@ -11,6 +11,19 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.0',
+        highlights: [
+            'Restore a whole server from the browser: no commands, no scripts',
+            'On a new install, click Restore from a backup, choose your file, enter your recovery passphrase, and sign in as before'
+        ],
+        notes: [
+            {
+                title: 'Restore without the command line',
+                text: 'Moving to a new server used to mean copying the backup in and running a script. Now a brand-new install shows Restore from a backup on the welcome and Sign up pages. Choose your backup file (or one already in the backups folder), type the recovery passphrase you set under Admin > Backups > Disaster recovery, and Balanced brings back your data and the secret that unlocks your notes and payees. Then sign in with your existing account. Admin > Backups asks for the passphrase the same way when a backup needs it, and signs everyone out afterward because the secret changed. If anything goes wrong, nothing is changed. You still need to set the recovery passphrase and run a backup on your current server before you need it.'
+            }
+        ]
+    },
+    {
         version: 'v1.8.0',
         highlights: [
             'Disaster recovery: a recovery passphrase lets a brand-new machine read your backups with nothing from the old server',

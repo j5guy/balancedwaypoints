@@ -2,13 +2,14 @@ const express = require('express');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const { requireBusiness } = require('../middleware/business');
+const { openForRestore } = require('../controllers/setupRestoreController');
 const invoicesController = require('../controllers/invoicesController');
 
 const HOME_REDIRECTS = { accounts: '/accounts', dashboard: '/dashboard' };
 
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
     if (req.session.userId) return res.redirect(HOME_REDIRECTS[req.session.homeDashboard] || '/budget');
-    res.render('index', { title: 'Welcome' });
+    res.render('index', { title: 'Welcome', canRestore: await openForRestore() });
 });
 
 // Needs no login.

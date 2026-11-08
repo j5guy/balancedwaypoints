@@ -13,6 +13,9 @@
             <% if (!locals.signupDisabled) { %><a href="/auth/signup" class="btn btn-primary">Get started</a><% } %>
             <a href="/auth/login" class="btn btn-secondary">Log in</a>
         </div>
+        <% if (locals.canRestore) { %>
+            <p class="hero-restore">Moving from another server? <a href="/auth/restore">Restore from a backup</a>.</p>
+        <% } %>
     </section>
 </main>
 <%- include('components/footer') %>

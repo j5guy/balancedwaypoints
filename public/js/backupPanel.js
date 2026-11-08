@@ -102,6 +102,31 @@
             }
         });
 
+        // Admin > Backups only: the recovery passphrase, shown once a backup turns out to need it (a backup from
+        // another server is read with the secret locked inside it). Personal backups have no such field.
+        const passphraseRow = document.getElementById('restore-passphrase-row');
+        const passphraseInput = document.getElementById('restore-passphrase');
+        const passphrase = () => (passphraseInput ? passphraseInput.value : '');
+
+        function restoreDone(result, what) {
+            if (passphraseInput) passphraseInput.value = '';
+            if (result.secretRestored) {
+                // Everyone's session ended with the secret change, this one too.
+                showSuccess(`Restored ${result.restoredCollections} collection(s) from ${what}, including the original session secret. Taking you to the login page: sign in with your existing account.`);
+                setTimeout(() => { window.location.href = '/auth/login'; }, 2500);
+                return;
+            }
+            showSuccess(`Restored ${result.restoredCollections} collection(s) from ${what}.`);
+        }
+
+        function restoreFailed(err) {
+            if (passphraseRow && err.data && (err.data.needsPassphrase || err.data.wrongPassphrase)) {
+                passphraseRow.hidden = false;
+                passphraseInput.focus();
+            }
+            showError(err);
+        }
+
         function fileRow(file) {
             const tr = document.createElement('tr');
             tr.innerHTML = `
@@ -117,11 +142,11 @@
             tr.querySelector('[data-restore]').addEventListener('click', async () => {
                 if (!confirm(`Restore from "${file.name}"? This replaces ${options.scopeLabel} and can't be undone.`)) return;
                 try {
-                    const result = await window.BWApi.apiFetch(`${apiPrefix}/backup/files/${encodeURIComponent(file.name)}/restore`, { method: 'POST' });
-                    showSuccess(`Restored ${result.restoredCollections} collection(s) from ${file.name}.`);
+                    const result = await window.BWApi.apiFetch(`${apiPrefix}/backup/files/${encodeURIComponent(file.name)}/restore`, { method: 'POST', body: { passphrase: passphrase() } });
+                    restoreDone(result, file.name);
                     await loadRuns();
                 } catch (err) {
-                    showError(err);
+                    restoreFailed(err);
                 }
             });
             tr.querySelector('[data-delete]').addEventListener('click', async () => {
@@ -178,14 +203,15 @@
             if (!confirm(`Restore from this file? This replaces ${options.scopeLabel} and can't be undone.`)) return;
 
             const formData = new FormData();
+            formData.append('passphrase', passphrase());
             formData.append('file', input.files[0]);
             try {
                 const result = await window.BWApi.apiUpload(`${apiPrefix}/backup/restore-upload`, formData);
-                showSuccess(`Restored ${result.restoredCollections} collection(s) from the uploaded file.`);
+                restoreDone(result, 'the uploaded file');
                 input.value = '';
                 await loadRuns();
             } catch (err) {
-                showError(err);
+                restoreFailed(err);
             }
         });
 

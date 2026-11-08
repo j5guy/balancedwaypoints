@@ -1,12 +1,18 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../../controllers/authController');
-const { loginLimiter, signupLimiter, forgotLimiter, resetLimiter } = require('../../middleware/rateLimit');
+const setupRestoreController = require('../../controllers/setupRestoreController');
+const backupUpload = require('../../config/backupUpload');
+const { loginLimiter, signupLimiter, setupRestoreLimiter, forgotLimiter, resetLimiter } = require('../../middleware/rateLimit');
 const { csrfTokenRoute } = require('../../middleware/csrf');
 const { requireApiAuth } = require('../../middleware/auth');
 
 router.get('/csrf-token', csrfTokenRoute);
 router.post('/signup', signupLimiter, authController.signup);
+// First-run restore: open only while the install has no users (controllers/setupRestoreController.js).
+router.get('/setup-restore/files', setupRestoreLimiter, setupRestoreController.listFiles);
+router.post('/setup-restore/upload', setupRestoreLimiter, backupUpload.single('file'), setupRestoreController.restoreUpload);
+router.post('/setup-restore/file', setupRestoreLimiter, setupRestoreController.restoreFile);
 router.post('/login', loginLimiter, authController.login);
 router.post('/login-ldap', loginLimiter, authController.loginLdap);
 router.get('/ldap-status', authController.ldapStatus);

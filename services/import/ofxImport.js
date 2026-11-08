@@ -4,6 +4,12 @@
 // TRNAMT is already signed (negative=outflow, positive=inflow) per the OFX
 // spec, matching this app's amountCents convention directly — no debit/
 // credit-column guessing needed the way CSV import has to do.
+const { ofxFallbackImportedId, ofxFitidImportedId } = require('./dedupe');
+
+// Same limits csvImport.js applies, so an oversized MEMO is cut instead of the row failing the check at commit.
+const MAX_PAYEE = 150;
+const MAX_NOTES = 2000;
+
 function extractTag(block, tag) {
     const match = new RegExp(`<${tag}>([^<\\r\\n]*)`, 'i').exec(block);
     return match ? match[1].trim() : null;
@@ -28,6 +34,7 @@ function parseOfx(buffer, accountId) {
     }
 
     const rows = [];
+    const fromContent = new Set(); // rows whose id was derived because the file gave no FITID
     blocks.forEach((block, i) => {
         const dtposted = extractTag(block, 'DTPOSTED');
         const trnamt = extractTag(block, 'TRNAMT');
@@ -43,17 +50,30 @@ function parseOfx(buffer, accountId) {
             return;
         }
 
-        rows.push({
+        const payeeName = (name || '').trim().slice(0, MAX_PAYEE);
+        const row = {
             date: date.toISOString(),
-            payeeName: (name || '').trim(),
+            payeeName,
             amountCents,
-            notes: (memo || '').trim(),
+            notes: (memo || '').trim().slice(0, MAX_NOTES),
             // FITID is the bank's own stable transaction id — used directly
             // as the dedup key, prefixed per-account since FITIDs are only
             // guaranteed unique within a single account's statement.
-            importedId: fitid ? `ofx:${accountId}:${fitid}` : null
-        });
+            // FITID is optional in practice (some exports leave it out or blank): then the id comes from the row's content.
+            importedId: fitid ? ofxFitidImportedId(accountId, fitid) : ofxFallbackImportedId(accountId, { date: date.toISOString(), amountCents, payeeName })
+        };
+        if (!fitid) fromContent.add(row);
+        rows.push(row);
     });
+
+    // Repeats of an identical content-derived id get a number, so two real identical purchases are both kept.
+    const seen = new Map();
+    for (const row of rows) {
+        if (!fromContent.has(row)) continue;
+        const n = (seen.get(row.importedId) || 0) + 1;
+        seen.set(row.importedId, n);
+        if (n > 1) row.importedId = `${row.importedId}:${n}`;
+    }
 
     return { rows, errors };
 }

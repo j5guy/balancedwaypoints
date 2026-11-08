@@ -38,7 +38,7 @@ Date,Description,Amount,Category,Category Group
 
 ## OFX / QFX
 
-Balanced reads each `<STMTTRN>` block and uses `DTPOSTED` (date), `TRNAMT` (signed amount, negative is money out), `FITID` (the bank's own id, used to detect duplicates), `NAME` or `PAYEE`, and `MEMO`. OFX 1.x files without closing tags are fine. If no `<STMTTRN>` blocks are found the page says it isn't a valid OFX/QFX file.
+Balanced reads each `<STMTTRN>` block and uses `DTPOSTED` (date), `TRNAMT` (signed amount, negative is money out), `FITID` (the bank's own id, used to detect duplicates; when a row has none, one is made from its account, date, amount and payee), `NAME` or `PAYEE`, and `MEMO`. OFX 1.x files without closing tags are fine. If no `<STMTTRN>` blocks are found the page says it isn't a valid OFX/QFX file.
 
 ## Limits
 

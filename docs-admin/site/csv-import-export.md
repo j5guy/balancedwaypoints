@@ -27,7 +27,7 @@ then reuse the same de-duplication (`services/import/dedupe.js`) and rules engin
 | Source | Parser | `importedId` |
 |---|---|---|
 | CSV | `services/import/csvImport.js` | SHA-1 of `accountId|date|amountCents|lowercase payee` |
-| OFX/QFX | `services/import/ofxImport.js` | `ofx:<accountId>:<FITID>` (null if the file has no FITID, which disables de-duplication for that row) |
+| OFX/QFX | `services/import/ofxImport.js` | `ofx:<accountId>:<FITID>`; with no (or a blank) FITID, `ofx:<accountId>:nofitid:<sha1 of date|amountCents|lowercase payee>`, repeats within the file numbered `:2`, `:3` (so identical purchases are both kept); a FITID that would make the id longer than 150 characters becomes `ofx:<accountId>:fitid-sha1:<sha1>` |
 | SimpleFIN | `services/import/simplefinImport.js` | `simplefin:<accountId>:<txn id>` |
 | Stripe | `services/stripe/mapping.js` | `stripe:<balance transaction id>[:fee|:payout]` |
 

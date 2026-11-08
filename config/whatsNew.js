@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.6',
+        highlights: [
+            'OFX/QFX import: files without transaction ids are now checked for duplicates too'
+        ],
+        notes: [
+            {
+                title: 'Re-importing a bank file without ids',
+                text: 'Some banks leave the transaction id (FITID) out of their OFX/QFX files, and Balanced then had nothing to compare, so importing the same statement again added every transaction a second time. It now recognizes a transaction by its account, date, amount and payee, so a repeat import (or an overlapping date range) skips what you already have. Two identical purchases on the same day are both kept. The first re-import after this update will add the transactions from such a file once more, because the earlier copies were saved without ids; delete that extra copy. Very long payee names and memos are shortened instead of causing the row to fail.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.5',
         highlights: [
             'Schedules: "This and the next N occurrences" now accepts a whole number from 1 to 1000, and a huge number no longer freezes the server'

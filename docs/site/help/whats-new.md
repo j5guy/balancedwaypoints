@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.6
+
+- **OFX/QFX files without transaction ids.** Importing the same bank file twice no longer adds everything twice when the bank left the transaction id (FITID) out: a transaction is now recognized by its account, date, amount and payee. Two identical purchases on one day are both kept. Because earlier copies were saved without ids, the first re-import after updating adds that file's transactions once more; delete the extra copy. See [Duplicates and rules](../import-sync/duplicates-and-rules.md).
+
 ## v1.9.5
 
 - **Editing the next N occurrences.** N must now be a whole number from 1 to 1000. A very large or fractional number used to be accepted and could make the server stop responding; it is now refused with a clear message. See [Edit one occurrence](../schedules/edit-one-occurrence.md).

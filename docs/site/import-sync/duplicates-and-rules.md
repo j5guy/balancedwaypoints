@@ -10,13 +10,13 @@ order: 83
 
 Every imported row gets an **import id**:
 
-- **OFX/QFX**: the bank's own `FITID`, prefixed with the account.
+- **OFX/QFX**: the bank's own `FITID`, prefixed with the account. If the file has no `FITID` for a row (or it is blank), a fingerprint of the account, date, amount and lowercase payee is used instead, like CSV.
 - **CSV**: a fingerprint of the account, date, amount and lowercase payee.
 - **Bank sync**: SimpleFIN's own transaction id. Two syncs that run at the same time (or on two servers) can't both store a row: the database refuses the second copy, and each bank account can be linked to only one account of yours.
 
-A row whose id already exists in your data is skipped and counted as a duplicate in the preview, so re-importing an overlapping date range is safe. The check runs again when you click **Import**, so a double-click or a retry after an error never adds a row twice (the result says how many were skipped). A file with no ids at all, such as an OFX file without FITID values, can't be checked this way. An import takes at most 5,000 rows; split a larger file.
+A row whose id already exists in your data is skipped and counted as a duplicate in the preview, so re-importing an overlapping date range is safe. The check runs again when you click **Import**, so a double-click or a retry after an error never adds a row twice (the result says how many were skipped).  An import takes at most 5,000 rows; split a larger file.
 
-CSV fingerprints can't tell two genuinely identical purchases apart (two $5.00 coffees at the same shop on the same day). Both import the first time, but if you import the same file again both are treated as duplicates, which is what you want. A transaction you typed by hand has no import id, so an imported copy of it **isn't** detected as a duplicate; either delete one or import only dates after your manual entries.
+Fingerprints can't tell two genuinely identical purchases apart (two $5.00 coffees at the same shop on the same day). Both import the first time, but if you import the same file again both are treated as duplicates, which is what you want. A transaction you typed by hand has no import id, so an imported copy of it **isn't** detected as a duplicate; either delete one or import only dates after your manual entries.
 
 ## How rules apply
 

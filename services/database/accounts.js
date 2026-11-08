@@ -3,6 +3,7 @@ const Account = require('../../models/account');
 const Transaction = require('../../models/transaction');
 const Schedule = require('../../models/schedule');
 const Payee = require('../../models/payee');
+const StripeConnection = require('../../models/stripeConnection');
 const { encryptNotes, decryptNotes } = require('./notesCrypto');
 
 // notes is encrypted at rest (AES-256-GCM, see utils/secretCrypto.js and
@@ -78,6 +79,10 @@ const forceRemove = async (id, ownerId) => {
     // not owned by the account — clear the dangling reference instead of
     // deleting the payee itself, which may still be used elsewhere.
     await Payee.updateMany({ owner: ownerId, transferAccount: id }, { transferAccount: null }).exec();
+
+    // Same for a Stripe connection's payout account: the connection stays, its payouts just stop being paired until
+    // another account is chosen (services/stripe/syncService.js).
+    await StripeConnection.updateMany({ owner: ownerId, payoutAccount: id }, { payoutAccount: null }).exec();
 
     return Account.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 };

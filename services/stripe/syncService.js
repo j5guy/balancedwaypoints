@@ -98,6 +98,17 @@ async function importEntries(connection, balanceTransactions, warnings) {
 // side itself. Only touches the transfer fields of existing rows.
 async function reconcilePayouts(connection, warnings) {
     if (!connection.payoutAccount) return 0;
+    // Pairing a payout needs a bank side that exists and is a different account: with the same account every payout
+    // would become a transfer inside it, and with a deleted one the deposit (or the leg's transferAccount) would point
+    // at nothing. Say so on the connection instead of writing orphan rows on every sync.
+    if (String(connection.payoutAccount) === String(connection.account)) {
+        warnings.push('The payout account is the same as the Stripe account, so payouts were not paired. Choose a different payout account.');
+        return 0;
+    }
+    if (!(await accountsDb.findById(connection.payoutAccount, connection.owner))) {
+        warnings.push('The payout account no longer exists, so payouts were not paired. Choose another one.');
+        return 0;
+    }
     const ownerId = connection.owner;
     const legs = await Transaction.find({
         owner: ownerId, account: connection.account, importedId: /^stripe:.+:payout$/, transferId: null

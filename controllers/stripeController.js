@@ -86,9 +86,12 @@ async function parseSettings(req, { partial, existing }) {
         else if (!isId(b.payoutAccount) || !(await accountsDb.findById(b.payoutAccount, ownerId))) return { error: 'Unknown payout account' };
         else data.payoutAccount = b.payoutAccount;
     }
-    // A new account replaces the connection's current one, and can't be the payout account since it doesn't exist yet.
+    // Compared after merging with what is saved, so changing only the Stripe account to the one already used for payouts
+    // (or only the payout account to the Stripe account) is caught too. A new account replaces the connection's current
+    // one, and can't be the payout account since it doesn't exist yet.
     const stripeAccount = newAccount ? null : (data.account || (existing && existing.account));
-    if (data.payoutAccount && String(data.payoutAccount) === String(stripeAccount)) {
+    const payoutAccount = data.payoutAccount !== undefined ? data.payoutAccount : (existing && existing.payoutAccount);
+    if (payoutAccount && stripeAccount && String(payoutAccount) === String(stripeAccount)) {
         return { error: 'The payout account must be a different account from the Stripe account' };
     }
 

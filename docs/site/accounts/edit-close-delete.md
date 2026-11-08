@@ -34,7 +34,7 @@ If you really want an account and all of its history gone:
 2. Click **🗑**, type the account's name.
 3. Because the account is closed, the window also shows **Force delete — remove account and all its records**. Click it.
 
-This **permanently** removes the account, **every transaction posted to it** (including the other half of any transfer, so balances in your other accounts change) and every schedule tied to it. It cannot be undone, so [download your data](../account/backups.md#download-my-data) or take a backup first.
+This **permanently** removes the account, **every transaction posted to it** (including the other half of any transfer, so balances in your other accounts change) and every schedule tied to it. A Stripe connection that sends payouts to the account keeps working but loses its payout account until you choose another one. It cannot be undone, so [download your data](../account/backups.md#download-my-data) or take a backup first.
 
 :::warning Check transfers first
 Transfers are stored as a pair. Force-deleting an account removes the matching entry in the other account, so that account's balance changes too.

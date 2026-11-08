@@ -23,11 +23,13 @@ Only **USD** is supported; anything else is skipped with a warning.
 2. In Balanced open **Business > Stripe** and click **Connect Stripe**.
 3. Paste the **Restricted API key** (it starts `rk_live_` or `rk_test_`). A full secret key (`sk_...`) is refused, and the key is checked with Stripe before it is saved. It is stored encrypted.
 4. Choose a **Name** and the **Account that mirrors your Stripe balance** (an existing one, or **Create a new account for it** with a **New account name**; new ones are created off budget). Optionally set an **Entity** for a new account.
-5. Choose **Payouts go to (your bank account)**, and optional **Category for sales** and **Category for Stripe fees** (your rules still win).
+5. Choose **Payouts go to (your bank account)**, which must be a different account from the one that mirrors your Stripe balance (Balanced refuses to save the same account for both), and optional **Category for sales** and **Category for Stripe fees** (your rules still win).
 6. Tick or untick **My bank account's deposits are imported separately (bank sync, CSV or typed in)**:
    - Ticked: each payout waits for the matching deposit already in your bank account (same amount, within a day before to a week after the payout) and the two are paired as a transfer.
    - Unticked: nothing else records the deposit, so the sync adds the bank-side deposit itself.
 7. Click **Save**.
+
+If you later delete the account that payouts go to, the connection's payout account is cleared and its sync message reads "The payout account no longer exists, so payouts were not paired. Choose another one." Pick a new one under **Payouts go to** and the waiting payouts are paired on the next sync.
 
 ## Syncing
 

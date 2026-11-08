@@ -11,6 +11,19 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.1',
+        highlights: [
+            'Stripe: the payout account can no longer be set to the same account as your Stripe account',
+            'Stripe: if the payout account is deleted, the connection says so instead of writing stray entries'
+        ],
+        notes: [
+            {
+                title: 'Stripe payout accounts',
+                text: 'Changing only the Stripe account on a connection to the account already used for payouts is now refused, so payouts can no longer turn into transfers inside a single account. If you delete (force-delete) the account your payouts go to, the Stripe connection now clears it and shows "The payout account no longer exists" until you choose another one, instead of adding entries to an account that is gone.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.0',
         highlights: [
             'Restore a whole server from the browser: no commands, no scripts',

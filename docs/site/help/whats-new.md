@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.1
+
+- **Stripe payout accounts.** The payout account can no longer be the same as your Stripe account, even when you change only one of them. If the payout account is force-deleted, the connection clears it and shows "The payout account no longer exists" until you choose another one, instead of adding entries to a missing account. See [Stripe](../business/stripe.md).
+
 ## v1.9.0
 
 - **Restore a whole server from the browser.** On a brand-new install, click **Restore from a backup** on the welcome or Sign up page, choose your backup file, type your recovery passphrase, and you're done: your session secret and all your data come back, and you sign in with your existing account. No commands, no scripts. **Admin > Backups** asks for the passphrase the same way when a backup needs it. See [Restore onto a new server](../administering/backup-and-restore.md#restore-onto-a-new-server).

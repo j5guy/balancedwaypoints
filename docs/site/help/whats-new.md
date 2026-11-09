@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.16
+
+- **Deleting a category into another.** When you deleted a category and chose another one to move its transactions to, the money assigned to the deleted category was thrown away, so the other category looked overspent and Ready to Assign went up although no money had moved. Deleting now works like Clean up categories: assigned amounts move to the other category month by month, along with payee defaults, rules, schedules and dashboard charts. Choosing no category still removes the assigned amounts. Budgets changed by an earlier delete are not restored. See [Category groups and categories](../budget/groups-and-categories.md).
+
 ## v1.9.15
 
 - **Category groups.** Creating or moving a category now checks that the group is one of yours, and answers with a clear message otherwise. Before, a category could be put into someone else's group through the API or while managing another person's budget, where it would show that group's name in Clean up categories and hold budget money that appeared nowhere on your Budget page. A category can also no longer be renamed to a blank name. Categories already in the wrong group are not changed; move them into one of yours. See [Category groups and categories](../budget/groups-and-categories.md).

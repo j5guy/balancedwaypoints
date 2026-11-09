@@ -1,7 +1,7 @@
 const Category = require('../../models/category');
 const Transaction = require('../../models/transaction');
 const CategoryBudget = require('../../models/categoryBudget');
-const { repointOtherReferences } = require('./categoryCleanup');
+const { repointOtherReferences, mergeCategories } = require('./categoryCleanup');
 
 const list = (ownerId, { includeArchived = false } = {}) => {
     const query = { owner: ownerId, ...(includeArchived ? {} : { archived: false }) };
@@ -44,20 +44,24 @@ const hasSplitReferences = (id, ownerId) => Transaction.exists({ owner: ownerId,
 // Moves every transaction off this category (to `toCategoryId`, or to no
 // category at all if that's null and nothing blocks it — see
 // hasSplitReferences, which the caller is expected to have already checked),
-// drops its per-month assigned-amount history (that history is meaningless
-// once the category is gone), then deletes it. Mechanical only — the
-// controller validates toCategoryId actually exists / the split conflict
-// above before calling this, same division of labor as the rest of this app.
+// then deletes it. Mechanical only — the controller validates toCategoryId
+// actually exists / the split conflict above before calling this, same division
+// of labor as the rest of this app.
+//
+// With a replacement this is exactly the Clean up categories merge: the transactions, the other references AND the
+// per-month assigned amounts all move to the replacement. Dropping the assigned amounts while the spending moved left
+// the replacement short by everything the old category had spent and Ready to Assign higher by everything it had been
+// given, though no money had moved. With no replacement the assigned history goes with the category (the spending is
+// then uncategorized, so the leftover returns to Ready to Assign).
 const reassignAndRemove = async (id, toCategoryId, ownerId) => {
-    await Transaction.updateMany({ owner: ownerId, category: id }, { category: toCategoryId || null }).exec();
     if (toCategoryId) {
-        await Transaction.updateMany(
-            { owner: ownerId, 'splits.category': id },
-            { $set: { 'splits.$[elem].category': toCategoryId } },
-            { arrayFilters: [{ 'elem.category': id }] }
-        ).exec();
+        const existing = await Category.findOne({ _id: id, owner: ownerId }).exec();
+        if (!existing) return null;
+        await mergeCategories([id], toCategoryId, ownerId);
+        return existing;
     }
-    await repointOtherReferences(id, toCategoryId, ownerId);
+    await Transaction.updateMany({ owner: ownerId, category: id }, { category: null }).exec();
+    await repointOtherReferences(id, null, ownerId);
     await CategoryBudget.deleteMany({ owner: ownerId, category: id }).exec();
     return Category.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 };

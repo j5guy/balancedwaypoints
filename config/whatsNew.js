@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.16',
+        highlights: [
+            'Deleting a category into another now moves its budget amounts too'
+        ],
+        notes: [
+            {
+                title: 'Deleting a category and moving its transactions',
+                text: 'When you deleted a category and chose another one to move its transactions to, the money you had assigned to the deleted category was thrown away. The category you moved to then looked overspent by everything the old one had spent, and Ready to Assign went up by everything that had been assigned to it, although no money had moved. Deleting now works like Clean up categories: assigned amounts move to the other category month by month (added to its own), along with payee defaults, rules, schedules and dashboard charts, so your budget stays the same. Choosing no category still removes the assigned amounts. Budgets changed by an earlier delete are not restored.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.15',
         highlights: [
             'Categories can only be placed in your own category groups'

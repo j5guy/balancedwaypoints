@@ -35,9 +35,8 @@ Drag a category (or a whole group) by its **⠿** handle. The order saves automa
 Notes:
 
 - Transactions that use the category in a **split** can't be left without a category. If any exist and you chose "no category", you'll see the message to pick a replacement category.
-- The category's assigned amounts for every month are deleted with it.
-- Payee defaults and rules that pointed at the category are not changed by this dialog. If you want those cleaned up automatically, use [Clean up categories](clean-up-categories.md) instead.
-- Schedules that used the category are not updated automatically; review them afterward.
+- When you move the transactions to another category, the assigned amounts move with them: each month's amount is added to the other category's own, so Ready to Assign and your total budget don't change. Payee defaults, rules, schedules, Stripe categories, invoice lines and dashboard chart selections that pointed at the category are switched to the other category too. This is the same as merging in [Clean up categories](clean-up-categories.md).
+- If you choose **— no category —**, the category's assigned amounts are deleted with it (the money left in it goes back to Ready to Assign), and payee defaults and rules that pointed at it are cleared.
 
 ## Delete a group
 
@@ -45,7 +44,7 @@ Click **🗑** on the group heading and confirm. A group can only be deleted whe
 
 ## Rename
 
-Balanced has no rename button for groups or categories. To rename a category, create a new one with the right name, delete the old one while moving its transactions to the new one, and re-enter the assigned amounts (or use [Clean up categories](clean-up-categories.md) to merge the old one into the new one, which also carries budget amounts, payee defaults and rules).
+Balanced has no rename button for groups or categories. To rename a category, create a new one with the right name, delete the old one while moving its transactions to the new one (the assigned amounts, payee defaults and rules move with them), or use [Clean up categories](clean-up-categories.md) to merge the old one into the new one.
 
 ## Archived categories
 

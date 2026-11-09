@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.19
+
+- Security: on a server that is already set up, the first-run restore address now refuses an upload straight away instead of reading the whole file into memory first. Nothing changes for a new, empty install.
+
 ## v1.9.18
 
 - **LDAP Test connection checks the search base.** On **Admin > LDAP**, Test connection only checked that the server could be reached and the service account could sign in. A mistake in the search base, easy to make with Active Directory, still showed as a success and then nobody could sign in. It now also looks up the search base and tells you if it is not there. If the service account may not read the base itself, you get a warning instead of a failure, since sign-in can still work. See [LDAP sign-in](../administering/ldap-sign-in.md).

@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.19',
+        highlights: [
+            'The first-run restore page can no longer be used to make a set-up server hold large uploads in memory'
+        ]
+    },
+    {
         version: 'v1.9.18',
         highlights: [
             'LDAP: Test connection now checks the search base'

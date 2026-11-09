@@ -11,7 +11,8 @@ router.get('/csrf-token', csrfTokenRoute);
 router.post('/signup', signupLimiter, authController.signup);
 // First-run restore: open only while the install has no users (controllers/setupRestoreController.js).
 router.get('/setup-restore/files', setupRestoreLimiter, setupRestoreController.listFiles);
-router.post('/setup-restore/upload', setupRestoreLimiter, backupUpload.single('file'), setupRestoreController.restoreUpload);
+// requireOpen must stay ahead of the upload parser: multer buffers the whole body (up to 250 MB) before any handler runs.
+router.post('/setup-restore/upload', setupRestoreLimiter, setupRestoreController.requireOpen, setupRestoreController.oneUploadAtATime, backupUpload.single('file'), setupRestoreController.restoreUpload);
 router.post('/setup-restore/file', setupRestoreLimiter, setupRestoreController.restoreFile);
 router.post('/login', loginLimiter, authController.login);
 router.post('/login-ldap', loginLimiter, authController.loginLdap);

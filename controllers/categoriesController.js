@@ -1,6 +1,8 @@
 const categories = require('../services/database/categories');
 const categoryCleanup = require('../services/database/categoryCleanup');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
+const refs = require('../services/database/refs');
+const CategoryGroup = require('../models/categoryGroup');
 
 const MAX_TAX_LINE_LENGTH = 80;
 
@@ -31,6 +33,7 @@ async function create(req, res) {
     const { group, sortOrder } = req.body || {};
     if (!name) return res.status(400).json({ error: 'name is required' });
     if (!group) return res.status(400).json({ error: 'group is required' });
+    if (!(await refs.allOwned(CategoryGroup, [group], ctx.ownerId))) return res.status(400).json({ error: 'Unknown category group' });
 
     try {
         const category = await categories.create({ owner: ctx.ownerId, name, group, sortOrder: Number(sortOrder) || 0 });
@@ -54,8 +57,17 @@ async function update(req, res) {
             data[field] = trimmed;
         }
     }
-    if (name !== undefined) data.name = String(name).trim();
-    if (group !== undefined) data.group = group;
+    if (name !== undefined) {
+        data.name = String(name).trim();
+        if (!data.name) return res.status(400).json({ error: 'name is required' });
+    }
+    if (group !== undefined) {
+        // The group must be one of this owner's. Unchecked, a category could be moved into another household's group:
+        // the cleanup report then showed that group's name and the budget treated the category by its income flag, with
+        // no heading on the page to show it under. An id that isn't an ObjectId at all used to be a 500.
+        if (!group || !(await refs.allOwned(CategoryGroup, [group], ctx.ownerId))) return res.status(400).json({ error: 'Unknown category group' });
+        data.group = group;
+    }
     if (sortOrder !== undefined) data.sortOrder = Number(sortOrder) || 0;
     if (archived !== undefined) data.archived = !!archived;
 

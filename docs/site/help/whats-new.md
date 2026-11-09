@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.15
+
+- **Category groups.** Creating or moving a category now checks that the group is one of yours, and answers with a clear message otherwise. Before, a category could be put into someone else's group through the API or while managing another person's budget, where it would show that group's name in Clean up categories and hold budget money that appeared nowhere on your Budget page. A category can also no longer be renamed to a blank name. Categories already in the wrong group are not changed; move them into one of yours. See [Category groups and categories](../budget/groups-and-categories.md).
+
 ## v1.9.14
 
 - **Deleting payees and tags used by schedules.** A payee that only a schedule used (a new recurring bill that hasn't posted yet, say) could be deleted without a warning, and the schedule then lost its payee. Balanced now refuses, as it does for a payee used by transactions. Deleting a tag now removes it from your schedules too, instead of leaving them to put a tag that no longer exists on every new transaction. If a schedule already has a payee or tag that was deleted earlier, the transactions it posts now leave it out. See [Payees](../payees-tags/payees.md) and [Tags](../payees-tags/tags.md).

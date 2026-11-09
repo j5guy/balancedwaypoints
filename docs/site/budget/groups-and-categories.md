@@ -20,7 +20,7 @@ A **category group** is a heading (Bills, Everyday, Savings goals). A **category
 1. On the group's heading click **+ category**.
 2. Type the category name in the prompt and confirm.
 
-The new category appears at the bottom of the group. Categories can also be created on the fly from the register, the Schedules form or a CSV import (see the pages for those features); they land in the group you pick there.
+The new category appears at the bottom of the group. A category can only belong to one of your own groups, and its name can't be blank. Categories can also be created on the fly from the register, the Schedules form or a CSV import (see the pages for those features); they land in the group you pick there.
 
 ## Reorder
 

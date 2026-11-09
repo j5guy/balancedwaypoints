@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.15',
+        highlights: [
+            'Categories can only be placed in your own category groups'
+        ],
+        notes: [
+            {
+                title: 'Category groups',
+                text: 'Creating or moving a category now checks that the group is one of yours, and answers with a clear message otherwise. Before, a category could be put into someone else\'s group through the API or while managing another person\'s budget, where it would show that group\'s name in Clean up categories and hold budget money that appeared nowhere on your Budget page. A category can also no longer be renamed to a blank name. Categories already in the wrong group are not changed; move them into one of yours.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.14',
         highlights: [
             'Payees and tags used by a schedule are now protected from deletion mix-ups'

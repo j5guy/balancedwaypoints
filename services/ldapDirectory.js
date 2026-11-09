@@ -20,7 +20,7 @@
 // copied into the other apps. The project supplies the settings in `config`:
 //   { url, bindDN, bindPassword, searchBase, searchFilter, tlsVerify }
 // tlsVerify (default true) says whether an ldaps:// certificate is checked.
-const { Client, InvalidCredentialsError, ConstraintViolationError, NoSuchObjectError, SizeLimitExceededError, ResultCodeError } = require('ldapts');
+const { Client, InvalidCredentialsError, ConstraintViolationError, NoSuchObjectError, SizeLimitExceededError, InsufficientAccessError, ResultCodeError } = require('ldapts');
 
 const TIMEOUT_MS = 10000;
 
@@ -135,6 +135,11 @@ async function testConnection(config, { newClient = createClient } = {}) {
                 // The size limit of 1 is only there to keep the answer small; a server may report it as an error even though the base exists
                 if (isA(err, SizeLimitExceededError, 'SizeLimitExceededError')) {
                     return { ok: true, message: 'Connected, the service account signed in and the search base was found.' };
+                }
+                // Some directories don't let the service account read the base entry itself while still letting it search below it,
+                // so this is a warning, not a failure: sign-in may work, and a base that really is wrong is NoSuchObject (below).
+                if (isA(err, InsufficientAccessError, 'InsufficientAccessError')) {
+                    return { ok: true, warning: true, message: 'Signed in, but the service account could not read the search base itself (access denied). Sign-in can still work if it may search below it; try a real sign-in to be sure.' };
                 }
                 return err instanceof ResultCodeError
                     ? { ok: false, message: 'Signed in, but the search base was not found or not readable: ' + err.message }

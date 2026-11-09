@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.18',
+        highlights: [
+            'LDAP: Test connection now checks the search base'
+        ],
+        notes: [
+            {
+                title: 'LDAP Test connection',
+                text: 'On Admin > LDAP, Test connection only checked that the server could be reached and the service account could sign in. A mistake in the search base, easy to make with Active Directory, still showed as a success and then nobody could sign in. It now also looks up the search base and tells you if it is not there. If the service account may not read the base itself, you get a warning instead of a failure, since sign-in can still work.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.17',
         highlights: [
             'Email reminders and weekly summaries are more reliable: one problem no longer stops everyone else\'s emails'

@@ -22,7 +22,7 @@ Open **Admin > LDAP**.
 | **Search filter** | Must contain `{{username}}`, e.g. `(sAMAccountName={{username}})` for Active Directory or `(uid={{username}})` for OpenLDAP |
 | **Verify the directory's certificate (ldaps://)** | On by default. Untick it only for a directory with a self-signed certificate you can't install on this server. Takes effect on the next login. Only matters for `ldaps://` addresses |
 
-Click **Save**. **Test connection** checks that the server is reachable and the service account's bind works (it doesn't test a particular user's login); you can test before saving. **Disable & clear** removes the saved configuration.
+Click **Save**. **Test connection** checks that the server is reachable, the service account's bind works and the **Search base** exists, so a typo in it shows up here (it doesn't test a particular user's login). A ⚠ warning means the service account signed in but may not read the search base entry itself; sign-in can still work, so try a real one; you can test before saving. **Disable & clear** removes the saved configuration.
 
 When enabled, the login page shows the **Log in with LDAP** form (**Username**, **Password**) with a link to switch to email login.
 

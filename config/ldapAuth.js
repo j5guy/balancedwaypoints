@@ -66,11 +66,13 @@ async function authenticateLdap(config, username, password) {
     return result.entry;
 }
 
-// Verifies just the service-account bind (host reachable + bindDN/bindPassword) —
-// the admin "Test connection" button. Resolves { ok, message? } as before.
+// The admin "Test connection" button: the host is reachable, the service account can bind AND the search base exists (a typo in
+// it, common with Active Directory DNs, otherwise passes here and then refuses every user). A person's own password is not
+// tested. Resolves { ok, message, warning? }; `warning` marks a pass with a caveat, e.g. a service account that may not read
+// the base entry itself.
 async function testBind(config) {
-    const result = await ldapDirectory.testConnection({ ...config, searchBase: '', tlsVerify: ldapTlsState(config).verify });
-    return result.ok ? { ok: true } : { ok: false, message: result.message };
+    const result = await ldapDirectory.testConnection({ ...config, tlsVerify: ldapTlsState(config).verify });
+    return { ok: !!result.ok, message: result.message, ...(result.warning ? { warning: true } : {}) };
 }
 
 module.exports = { resolveLdapConfig, authenticateLdap, testBind, ldapTlsState };

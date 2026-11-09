@@ -65,7 +65,9 @@
         statusEl.textContent = 'Testing…';
         try {
             const result = await window.BWApi.apiFetch('/api/admin/settings/ldap/test', { method: 'POST', body: readForm() });
-            statusEl.textContent = result.ok ? '✓ Connected and bound successfully.' : `✗ ${result.message || 'Connection failed'}`;
+            statusEl.textContent = result.ok
+                ? `${result.warning ? '⚠' : '✓'} ${result.message || 'Connected and bound successfully.'}`
+                : `✗ ${result.message || 'Connection failed'}`;
         } catch (err) {
             statusEl.textContent = `✗ ${err.message || 'Connection failed'}`;
         }

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.18
+
+- **LDAP Test connection checks the search base.** On **Admin > LDAP**, Test connection only checked that the server could be reached and the service account could sign in. A mistake in the search base, easy to make with Active Directory, still showed as a success and then nobody could sign in. It now also looks up the search base and tells you if it is not there. If the service account may not read the base itself, you get a warning instead of a failure, since sign-in can still work. See [LDAP sign-in](../administering/ldap-sign-in.md).
+
 ## v1.9.17
 
 - **Reliable reminder and summary emails.** If something went wrong while preparing one person's email, the people after them in the list could miss theirs, and a schedule with a problem could keep blocking the reminders behind it. Each email is now handled on its own and the problem is written to the log. When a mail server was slow or not answering, Balanced could wait for minutes and then start a second round that sent the same reminders again; it now gives up on an unresponsive server after about ten seconds and never runs two rounds at once. See [Auto-enter vs. reminder](../schedules/auto-enter-and-reminders.md).

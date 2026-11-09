@@ -371,8 +371,8 @@ async function resetLdapSettings(req, res) {
 
 // Tests either the not-yet-saved values in the request body, or (if the
 // body is empty) whatever config is currently active — checks the service
-// account bind only (host reachable + credentials valid), not a specific
-// user's login.
+// account bind and the search base (host reachable, credentials valid, base
+// exists), not a specific user's login.
 async function testLdapSettings(req, res) {
     const hasBody = req.body && Object.keys(req.body).length > 0;
     let cfg;

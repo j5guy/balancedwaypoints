@@ -15,7 +15,7 @@
 const nodemailer = require('nodemailer');
 const settingsDb = require('../database/settings');
 const logger = require('../../utils/logger');
-const { pinTransportOptions, requireTls } = require('./safeTransport');
+const { pinTransportOptions, requireTls, SEND_TIMEOUTS } = require('./safeTransport');
 
 function fromEnv() {
     const host = (process.env.SMTP_HOST || '').trim();
@@ -45,6 +45,7 @@ const transportOptions = (cfg) => ({
     host: cfg.host,
     port: cfg.port,
     secure: !!cfg.secure,
+    ...SEND_TIMEOUTS,
     ...(cfg.source === 'env' || !cfg.user ? {} : { requireTLS: requireTls({ port: cfg.port, secure: !!cfg.secure }) }),
     auth: cfg.user ? { user: cfg.user, pass: cfg.pass || '' } : undefined
 });

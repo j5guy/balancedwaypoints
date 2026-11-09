@@ -7,7 +7,7 @@ const nodemailer = require('nodemailer');
 const logger = require('../../utils/logger');
 const { decrypt } = require('../../utils/secretCrypto');
 const systemMailer = require('./systemMailer');
-const { pinTransportOptions, requireTls } = require('./safeTransport');
+const { pinTransportOptions, requireTls, SEND_TIMEOUTS } = require('./safeTransport');
 
 function buildTransporterOptions({ host, port, secure, user, pass }) {
     const effectivePort = Number(port) || 587;
@@ -17,6 +17,7 @@ function buildTransporterOptions({ host, port, secure, user, pass }) {
         port: effectivePort,
         secure: implicitTls,
         requireTLS: requireTls({ port: effectivePort, secure: implicitTls }),
+        ...SEND_TIMEOUTS,
         auth: { user, pass }
     };
 }

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.17
+
+- **Reliable reminder and summary emails.** If something went wrong while preparing one person's email, the people after them in the list could miss theirs, and a schedule with a problem could keep blocking the reminders behind it. Each email is now handled on its own and the problem is written to the log. When a mail server was slow or not answering, Balanced could wait for minutes and then start a second round that sent the same reminders again; it now gives up on an unresponsive server after about ten seconds and never runs two rounds at once. See [Auto-enter vs. reminder](../schedules/auto-enter-and-reminders.md).
+
 ## v1.9.16
 
 - **Deleting a category into another.** When you deleted a category and chose another one to move its transactions to, the money assigned to the deleted category was thrown away, so the other category looked overspent and Ready to Assign went up although no money had moved. Deleting now works like Clean up categories: assigned amounts move to the other category month by month, along with payee defaults, rules, schedules and dashboard charts. Choosing no category still removes the assigned amounts. Budgets changed by an earlier delete are not restored. See [Category groups and categories](../budget/groups-and-categories.md).

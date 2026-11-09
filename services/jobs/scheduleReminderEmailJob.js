@@ -28,7 +28,21 @@ function logOnce(schedule, key, message) {
     logger.warn(message);
 }
 
+// A pass that is still running when the next tick comes (a slow mail server) would read the same unrecorded schedules and
+// email them again, so the later one is skipped, like the auto-enter job does.
+let running = false;
+
 async function runScheduleReminderEmails(now = new Date()) {
+    if (running) return;
+    running = true;
+    try {
+        await runOnce(now);
+    } finally {
+        running = false;
+    }
+}
+
+async function runOnce(now) {
     const candidates = await schedulesDb.findNotifiable(now);
     // lastNotifiedForDate dedups by exact nextDate value — once nextDate
     // itself advances (auto-enter) or is edited, this naturally re-arms.
@@ -41,25 +55,36 @@ async function runScheduleReminderEmails(now = new Date()) {
     if (due.length === 0) return;
 
     for (const schedule of due) {
-        const owner = await usersDb.findById(schedule.owner);
-        // An occurrence that was deleted ("skip" override) is not coming due, so there is nothing to remind about.
-        const skipped = effectiveOccurrence(schedule, schedule.nextDate).skip;
-        if (!owner || skipped) {
-            await schedulesDb.update(schedule._id, { lastNotifiedForDate: schedule.nextDate }, schedule.owner);
-            continue;
+        // One schedule's failure (an unreadable user, a bad stored value) must not stop the ones behind it, and being
+        // first in line again at every pass would keep it from ever getting past.
+        try {
+            await remindAbout(schedule, now);
+        } catch (err) {
+            logger.error(`Schedule reminder for "${schedule.name}" (${schedule._id}) failed: ${err.message}`);
+            await schedulesDb.update(schedule._id, { lastNotifyAttemptAt: now }, schedule.owner).catch(() => {});
         }
+    }
+}
 
-        const { subject, html } = scheduleReminderEmail(schedule, appUrl.resolveBaseUrl(owner.preferences && owner.preferences.appBaseUrl));
-        const result = await userMailer.sendMailAsUserDetailed(owner, { subject, html, allowSystem: true });
-        if (result.ok) {
-            logger.info(`Schedule reminder for "${schedule.name}": sent for owner ${owner.email}.`);
-            await schedulesDb.update(schedule._id, { lastNotifiedForDate: schedule.nextDate, lastNotifyAttemptAt: null }, schedule.owner);
-        } else if (result.transient) {
-            logger.warn(`Schedule reminder for "${schedule.name}" could not be sent to ${owner.email}: ${result.reason}. Will try again within the hour.`);
-            await schedulesDb.update(schedule._id, { lastNotifyAttemptAt: now }, schedule.owner);
-        } else {
-            logOnce(schedule, 'unsendable', `Schedule reminder for "${schedule.name}" not sent for owner ${owner.email}: ${result.reason} It will be sent once that is fixed.`);
-        }
+async function remindAbout(schedule, now) {
+    const owner = await usersDb.findById(schedule.owner);
+    // An occurrence that was deleted ("skip" override) is not coming due, so there is nothing to remind about.
+    const skipped = effectiveOccurrence(schedule, schedule.nextDate).skip;
+    if (!owner || skipped) {
+        await schedulesDb.update(schedule._id, { lastNotifiedForDate: schedule.nextDate }, schedule.owner);
+        return;
+    }
+
+    const { subject, html } = scheduleReminderEmail(schedule, appUrl.resolveBaseUrl(owner.preferences && owner.preferences.appBaseUrl));
+    const result = await userMailer.sendMailAsUserDetailed(owner, { subject, html, allowSystem: true });
+    if (result.ok) {
+        logger.info(`Schedule reminder for "${schedule.name}": sent for owner ${owner.email}.`);
+        await schedulesDb.update(schedule._id, { lastNotifiedForDate: schedule.nextDate, lastNotifyAttemptAt: null }, schedule.owner);
+    } else if (result.transient) {
+        logger.warn(`Schedule reminder for "${schedule.name}" could not be sent to ${owner.email}: ${result.reason}. Will try again within the hour.`);
+        await schedulesDb.update(schedule._id, { lastNotifyAttemptAt: now }, schedule.owner);
+    } else {
+        logOnce(schedule, 'unsendable', `Schedule reminder for "${schedule.name}" not sent for owner ${owner.email}: ${result.reason} It will be sent once that is fixed.`);
     }
 }
 

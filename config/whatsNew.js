@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.17',
+        highlights: [
+            'Email reminders and weekly summaries are more reliable: one problem no longer stops everyone else\'s emails'
+        ],
+        notes: [
+            {
+                title: 'Reliable reminder and summary emails',
+                text: 'If something went wrong while preparing one person\'s email, the people after them in the list could miss theirs, and a schedule with a problem could keep blocking the reminders behind it. Each email is now handled on its own and the problem is written to the log. When a mail server was slow or not answering, Balanced could wait for minutes and then start a second round that sent the same reminders again; it now gives up on an unresponsive server after about ten seconds and never runs two rounds at once.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.16',
         highlights: [
             'Deleting a category into another now moves its budget amounts too'

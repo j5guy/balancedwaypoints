@@ -28,4 +28,9 @@ function requireTls({ port, secure }) {
     return process.env.ALLOW_PRIVATE_OUTBOUND !== 'true';
 }
 
-module.exports = { checkMailHost, pinTransportOptions, requireTls };
+// How long a real send may wait on a mail server. nodemailer's defaults are 2 minutes to connect and 10 minutes of silence
+// on the socket, so one unreachable server could hold a whole reminder or weekly-report pass for longer than the 15 minutes
+// between passes. (The Test buttons use shorter limits of their own.)
+const SEND_TIMEOUTS = { connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 30000 };
+
+module.exports = { checkMailHost, pinTransportOptions, requireTls, SEND_TIMEOUTS };

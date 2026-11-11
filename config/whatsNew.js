@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.23',
+        highlights: [
+            'CSV import: two identical purchases are no longer lost when you import overlapping files'
+        ],
+        notes: [
+            {
+                title: 'Identical purchases in CSV imports',
+                text: 'Two genuinely identical rows, such as two $5.00 coffees at the same shop on the same day, were both imported the first time. But if you had imported a file taken before the second one posted, a later overlapping file made Balanced think both were already there, and the second purchase was never imported, leaving the account off from the bank by that amount. Balanced now tells repeated rows in a file apart (as it already did for OFX), so the missing one is imported and nothing is added twice. The first import of such an overlapping file after this update will add the purchase that was missed.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.22',
         highlights: [
             'Import: changing the account after a preview can no longer send the transactions to the wrong place or hide duplicates'

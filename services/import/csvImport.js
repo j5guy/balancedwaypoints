@@ -3,7 +3,7 @@
 // columns, so this sniffs the header row for the first match of each field
 // rather than requiring an exact, fixed set of column names.
 const { parseCsvBuffer } = require('../csv/csvUtils');
-const { csvImportedId } = require('./dedupe');
+const { csvImportedId, numberRepeatedIds } = require('./dedupe');
 
 const DATE_HEADERS = ['date', 'transaction date', 'posted date', 'post date', 'posting date', 'effective date'];
 const PAYEE_HEADERS = ['payee', 'description', 'name', 'merchant', 'transaction'];
@@ -100,6 +100,10 @@ function parseCsv(buffer, accountId) {
             importedId: csvImportedId(accountId, { date: isoDate, amountCents, payeeName })
         });
     });
+
+    // A CSV has no bank id, so two identical rows (two $5.00 coffees, same shop, same day) would share one: the second of
+    // them would then be taken for a duplicate of the first by every overlapping export imported later. Repeats get a number.
+    numberRepeatedIds(rows);
 
     return { rows, errors };
 }

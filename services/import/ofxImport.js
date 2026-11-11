@@ -4,7 +4,7 @@
 // TRNAMT is already signed (negative=outflow, positive=inflow) per the OFX
 // spec, matching this app's amountCents convention directly — no debit/
 // credit-column guessing needed the way CSV import has to do.
-const { ofxFallbackImportedId, ofxFitidImportedId } = require('./dedupe');
+const { ofxFallbackImportedId, ofxFitidImportedId, numberRepeatedIds } = require('./dedupe');
 
 // Same limits csvImport.js applies, so an oversized MEMO is cut instead of the row failing the check at commit.
 const MAX_PAYEE = 150;
@@ -67,13 +67,7 @@ function parseOfx(buffer, accountId) {
     });
 
     // Repeats of an identical content-derived id get a number, so two real identical purchases are both kept.
-    const seen = new Map();
-    for (const row of rows) {
-        if (!fromContent.has(row)) continue;
-        const n = (seen.get(row.importedId) || 0) + 1;
-        seen.set(row.importedId, n);
-        if (n > 1) row.importedId = `${row.importedId}:${n}`;
-    }
+    numberRepeatedIds(rows, (row) => fromContent.has(row));
 
     return { rows, errors };
 }

@@ -18,7 +18,7 @@ These ids are per account, so the check looks only at the account you are import
 
 A row whose id already exists in your data is skipped and counted as a duplicate in the preview, so re-importing an overlapping date range is safe. The check runs again when you click **Import**, so a double-click or a retry after an error never adds a row twice (the result says how many were skipped).  An import takes at most 5,000 rows; split a larger file.
 
-Fingerprints can't tell two genuinely identical purchases apart (two $5.00 coffees at the same shop on the same day). Both import the first time, but if you import the same file again both are treated as duplicates, which is what you want. A transaction you typed by hand has no import id, so an imported copy of it **isn't** detected as a duplicate; either delete one or import only dates after your manual entries.
+Fingerprints can't tell two genuinely identical purchases apart (two $5.00 coffees at the same shop on the same day), so Balanced numbers repeats within a file: the first keeps the fingerprint and the others get a number, for CSV and OFX alike. Both import the first time; importing the same file again treats both as duplicates; and a later, overlapping export that now has the second coffee (the first export was taken before it posted) adds only that second one. (Before 1.9.23 the second was wrongly skipped as a duplicate in that case.) A transaction you typed by hand has no import id, so an imported copy of it **isn't** detected as a duplicate; either delete one or import only dates after your manual entries.
 
 ## How rules apply
 

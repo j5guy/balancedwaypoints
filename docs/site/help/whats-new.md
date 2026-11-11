@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.23
+
+- **Identical purchases in CSV imports.** Two genuinely identical rows, such as two $5.00 coffees at the same shop on the same day, were both imported the first time. But if you had imported a file taken before the second one posted, a later overlapping file made Balanced think both were already there, and the second purchase was never imported, leaving the account off from the bank by that amount. Balanced now tells repeated rows in a file apart, as it already did for OFX, so the missing one is imported and nothing is added twice. The first import of such an overlapping file after this update adds the purchase that was missed. See [Duplicates and rules](../import-sync/duplicates-and-rules.md).
+
 ## v1.9.22
 
 - **Importing into the right account.** If you previewed a file for one account, then switched the **Account** drop-down to another before clicking **Import**, the preview stayed on screen but its duplicate check was for the first account, and the transactions were saved with markers belonging to it. Importing the same file into the first account later then looked as if everything was already there, and importing it into the second added a second copy. Changing the account, the file type or the file now clears the preview so you preview again, and Balanced checks this on the server too. Transactions already imported this way are not changed; if you find them in the wrong account, delete them there and import the file again. See [Import a CSV or OFX file](../import-sync/import-csv-or-ofx.md).

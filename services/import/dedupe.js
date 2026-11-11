@@ -39,7 +39,7 @@ function ofxFitidImportedId(accountId, fitid) {
 //    account instead (importController's previewAccountId);
 //  - anything else is not an id a preview produces (a client could send a SimpleFIN or Stripe id to make a sync skip a real
 //    transaction), so the row is imported without one.
-const CSV_ID = /^[0-9a-f]{40}$/;
+const CSV_ID = /^[0-9a-f]{40}(:\d+)?$/; // the hash, plus `:n` on the nth identical row of a file (numberRepeatedIds)
 const OFX_ID = /^ofx:[^:]+:([\s\S]*)$/;
 function importedIdForAccount(accountId, importedId) {
     if (importedId === undefined || importedId === null || importedId === '') return null;
@@ -52,6 +52,22 @@ function importedIdForAccount(accountId, importedId) {
 
 // accountId (optional) limits the lookup to that account: an id found on another account's row must not make an import into
 // this one skip a row (and an id the row's own account lacks is not a duplicate).
+// Two real purchases can be identical in everything an id is built from (two $5.00 coffees at one shop on one day). The first
+// keeps the plain id and each repeat within the file gets `:2`, `:3`..., so every one is kept the first time and a later
+// overlapping export (one taken before the second coffee posted, or ending that day) matches the stored first one but not the
+// new second one. Ids already stored stay valid: the first occurrence is unchanged. `eligible(row)` limits it to rows whose id
+// was derived from their content (an OFX row with a bank FITID has an id that is already unique).
+function numberRepeatedIds(rows, eligible = () => true) {
+    const seen = new Map();
+    for (const row of rows) {
+        if (!row.importedId || !eligible(row)) continue;
+        const n = (seen.get(row.importedId) || 0) + 1;
+        seen.set(row.importedId, n);
+        if (n > 1) row.importedId = `${row.importedId}:${n}`;
+    }
+    return rows;
+}
+
 async function partitionNewRows(rows, transactionsDb, ownerId, accountId = null) {
     const ids = rows.map(r => r.importedId).filter(Boolean);
     const existing = await transactionsDb.findByImportedIds(ids, ownerId, accountId);
@@ -62,4 +78,4 @@ async function partitionNewRows(rows, transactionsDb, ownerId, accountId = null)
     };
 }
 
-module.exports = { csvImportedId, ofxFallbackImportedId, ofxFitidImportedId, importedIdForAccount, partitionNewRows };
+module.exports = { csvImportedId, ofxFallbackImportedId, ofxFitidImportedId, importedIdForAccount, numberRepeatedIds, partitionNewRows };

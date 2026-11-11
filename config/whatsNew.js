@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.20',
+        highlights: [
+            'Security: signing up with the ADMIN_EMAIL address no longer makes someone an administrator once one exists'
+        ],
+        notes: [
+            {
+                title: 'Administrator sign-up',
+                text: 'Setting ADMIN_EMAIL used to make whoever signed up with that address an administrator, even though sign-up never checks that the address is theirs. That is now only honored while the server has no administrator at all, so it cannot be claimed after the administrator changes their email, or alongside a directory account, or before the operator has signed up. The administrator account that is created at start-up from ADMIN_EMAIL and ADMIN_PASSWORD is unchanged, and it is no longer made an administrator again at every restart if you demoted it on purpose. Two people signing up at the same moment on a new server can no longer both become administrators. If you relied on signing up with ADMIN_EMAIL on a server that already has an administrator, set ADMIN_PASSWORD too, or tick Admin for that person in Admin > Users.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.19',
         highlights: [
             'The first-run restore page can no longer be used to make a set-up server hold large uploads in memory'

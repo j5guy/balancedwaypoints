@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const usersDb = require('../services/database/users');
+const { provisionUser } = require('../services/auth/provisionUser');
 const { adminEmail, signupDisabled } = require('../config/config');
 const { resolveLdapConfig, authenticateLdap } = require('../config/ldapAuth');
 const passwordResetsDb = require('../services/database/passwordResets');
@@ -78,19 +79,29 @@ async function signup(req, res) {
     const existing = await usersDb.findByEmail(email);
     if (existing) return res.status(409).json({ error: 'An account with that email already exists' });
 
-    const userCount = await usersDb.count();
-    if (signupDisabled && userCount > 0) return res.status(403).json({ error: 'Sign-up is turned off on this server. Ask an administrator for an account.' });
-    const isAdmin = userCount === 0 || email === adminEmail;
+    // Refused before the (slow) password hash when sign-up is closed; provisionUser checks again for the race.
+    if (signupDisabled && (await usersDb.count()) > 0) return res.status(403).json({ error: 'Sign-up is turned off on this server. Ask an administrator for an account.' });
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-    const user = await usersDb.create({
-        email, displayName, passwordHash, isAdmin, lastLoginAt: new Date(),
-        // Defaults the notify-email used by schedule/weekly-report emails
-        // (see models/user.js) to the login email — editable later from My
-        // Account. LDAP accounts don't get this default (no guaranteed email
-        // from the directory); see loginLdap below.
-        notifyEmail: email
-    });
+    // Whether this is the administrator (the first account, atomically; ADMIN_EMAIL only while no administrator exists) and
+    // whether sign-up is closed are decided in provisionUser, so two sign-ups at once can't both be first.
+    let provisioned;
+    try {
+        provisioned = await provisionUser({
+            email, displayName, passwordHash, lastLoginAt: new Date(),
+            // Defaults the notify-email used by schedule/weekly-report emails
+            // (see models/user.js) to the login email — editable later from My
+            // Account. LDAP accounts don't get this default (no guaranteed email
+            // from the directory); see loginLdap below.
+            notifyEmail: email
+        }, { adminEmail, refuseIfSignupClosed: signupDisabled });
+    } catch (err) {
+        if (err.code === 11000) return res.status(409).json({ error: 'An account with that email already exists' });
+        throw err;
+    }
+    if (provisioned.closed) return res.status(403).json({ error: 'Sign-up is turned off on this server. Ask an administrator for an account.' });
+    const { user } = provisioned;
+    const isAdmin = user.isAdmin;
     await regenerateSession(req);
     establishSession(req, user);
     logger.info(`New signup: ${email}${isAdmin ? ' (admin)' : ''}`);
@@ -200,11 +211,17 @@ async function loginLdap(req, res) {
             return res.status(409).json({ error: 'An account with this email already exists — ask an admin to resolve this' });
         }
 
-        const userCount = await usersDb.count();
-        const isAdmin = userCount === 0 || email === adminEmail;
-        user = await usersDb.create({
-            email, displayName, isAdmin, authSource: 'ldap', ldapUsername, lastLoginAt: new Date()
-        });
+        // Same rules as sign-up (first account atomically; ADMIN_EMAIL only while no administrator exists). Directory accounts
+        // are provisioned even when local sign-up is closed.
+        try {
+            ({ user } = await provisionUser({
+                email, displayName, authSource: 'ldap', ldapUsername, lastLoginAt: new Date()
+            }, { adminEmail }));
+        } catch (err) {
+            if (err.code === 11000) return res.status(409).json({ error: 'An account with this email already exists — ask an admin to resolve this' });
+            throw err;
+        }
+        const isAdmin = user.isAdmin;
         logger.info(`New LDAP-provisioned account: ${ldapUsername}${isAdmin ? ' (admin)' : ''}`);
     } else {
         // Self-heal: LDAP is the source of truth for these two fields. A

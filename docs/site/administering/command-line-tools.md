@@ -25,7 +25,7 @@ docker compose exec app sh -c 'sessionSecret="$(cat /app/.secrets/session-secret
 | Script | What it does |
 |---|---|
 | `createUser.js <email> --password <pw> [--admin]` | Creates a local account, or promotes an existing one with `--admin`. Handy before anyone can reach the sign-up page, or to recover admin access. |
-| `bootstrapAdmin.js` | Run automatically at every start: creates or promotes the `ADMIN_EMAIL` account when both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set. |
+| `bootstrapAdmin.js` | Run automatically at every start: creates the `ADMIN_EMAIL` account when both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set. An existing account is not changed (so an administrator you demoted stays demoted); it is promoted, with a warning in the log, only if the server has no administrator at all. |
 | `encryptExistingData.js` | One-time: encrypts notes and payee details written before field encryption existed. Safe to re-run. |
 | `migrateToOwnerKeys.js [--apply]` | Moves data from the shared encryption key to per-person keys. Dry run without `--apply`. **Stop the app first** when applying. |
 | `migrateToOwnership.js <owner-email>` | One-time, for installs that predate per-person data: assigns every existing document to one user. |

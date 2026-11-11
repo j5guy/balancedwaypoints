@@ -21,7 +21,7 @@ Code: `controllers/authController.js`, `middleware/session.js`, `middleware/csrf
 | `local` | `POST /api/auth/signup`, `scripts/createUser.js`, the `ADMIN_EMAIL`/`ADMIN_PASSWORD` bootstrap, or demo mode | bcrypt hash (12 rounds), minimum 8 characters |
 | `ldap` | First successful LDAP login | none stored; the directory is asked every time |
 
-**Sign-up is open by default.** There is no invitation flow; `DISABLE_SIGNUP=true` allows only the very first account.
+**Sign-up is open by default.** There is no invitation flow; `DISABLE_SIGNUP=true` allows only the very first account. Both sign-up and first directory sign-in go through `services/auth/provisionUser.js`: the first account is the administrator and takes the slot atomically (`firstUserClaim` with a unique partial index, so racing first sign-ups yield one account, or one admission with sign-up closed), and `ADMIN_EMAIL` grants admin only while `usersDb.adminExists()` is false, since an address typed at sign-up proves nothing. The `ADMIN_EMAIL` + `ADMIN_PASSWORD` bootstrap never re-promotes an existing account unless there is no administrator.
 
 ## Login flow
 

@@ -45,6 +45,10 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    // Set to true on the account that took the empty install's first-user slot (services/auth/provisionUser.js). The
+    // unique partial index below lets only one account ever hold it, so two sign-ups racing on an empty database can't
+    // both become administrators. Absent on every other account.
+    firstUserClaim: { type: Boolean, default: undefined },
     // Only ever true for an account created through /demo — marks it as
     // fair game for the nightly demo reset (services/demo/reset.js). Never
     // gates permissions itself; a demo account is an ordinary user in every
@@ -343,6 +347,7 @@ const userSchema = new mongoose.Schema({
 // actually have one, and is what makes requireApiKeyOrAuth's per-request
 // lookup (find the user by this exact hash) an indexed O(1) query.
 userSchema.index({ 'apiKey.hash': 1 }, { sparse: true });
+userSchema.index({ firstUserClaim: 1 }, { unique: true, partialFilterExpression: { firstUserClaim: true } });
 
 // A newly created user's key is usable straight away on this instance (other
 // instances pick it up within a minute — see utils/ownerKeys.js).

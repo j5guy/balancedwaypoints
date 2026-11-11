@@ -109,7 +109,7 @@ networks:
 
 - **`WEB_FQDN`** and **`WEB_PROTOCOL`**: the hostname or IP, and the scheme, that people use. They set the address printed in the log and the links in emails. A container can't discover its own LAN address, so set `WEB_FQDN` to something your other devices can reach. See [Reverse proxy and HTTPS](reverse-proxy-and-https.md).
 - **`APP_BASE_URL`**: the full public address (for example `https://budget.example.com`). Overrides the two above for email links.
-- **`ADMIN_EMAIL`** / **`ADMIN_PASSWORD`**: set both to have an administrator account created at startup. Leave either blank and nothing is created.
+- **`ADMIN_EMAIL`** / **`ADMIN_PASSWORD`**: set both to have an administrator account created at startup. Leave either blank and nothing is created. `ADMIN_EMAIL` alone is not safe with open sign-up: it makes that address an administrator when it signs up, but only while the server has no administrator, and anyone can type an address. Prefer setting both.
 - **`sessionSecret`**: the master secret behind encryption and sessions. A unique one is generated on first start; back up the `.secrets` volume, or set your own value. See [Data encryption](data-encryption.md#where-the-keys-come-from).
 - **`mongo*`** / **`MONGO_URI`**: point at the bundled MongoDB (default) or your own. The bundled one has no password and is only reachable inside the Docker network.
 - **`SMTP_*`** and **`MAIL_FROM`**: a site mail server. See [Email and password resets](email-and-password-resets.md).

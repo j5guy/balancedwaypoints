@@ -32,7 +32,7 @@ You can also configure LDAP with the `LDAP_*` variables in the compose file. Onc
 
 1. Balanced binds as the service account and searches for the entered username with your filter.
 2. It then tries to bind as the user's own DN with the entered password. Success logs them in.
-3. On the **first** login an account is created automatically: the email comes from the directory's `mail` attribute (or `username@ldap.local` if there is none) and the display name from `displayName`, `cn` or the username. The first account created on the server (or an email equal to `ADMIN_EMAIL`) becomes an admin.
+3. On the **first** login an account is created automatically: the email comes from the directory's `mail` attribute (or `username@ldap.local` if there is none) and the display name from `displayName`, `cn` or the username. The first account created on the server becomes an admin; so does an email equal to `ADMIN_EMAIL`, but only while the server has no administrator yet.
 4. On every later login the email and display name are refreshed from the directory.
 
 Things to know:

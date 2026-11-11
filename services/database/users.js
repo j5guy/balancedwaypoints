@@ -1,6 +1,7 @@
 const User = require('../../models/user');
 
 const count = () => User.countDocuments().exec();
+const adminExists = async () => !!(await User.exists({ isAdmin: true }));
 const findByEmail = (email) => User.findOne({ email: email.toLowerCase().trim() }).exec();
 const findByEmailWithPassword = (email) => User.findOne({ email: email.toLowerCase().trim() }).select('+passwordHash').exec();
 const findById = (id) => User.findById(id).exec();
@@ -23,7 +24,7 @@ const clearApiKey = (id) => User.findByIdAndUpdate(id, {
 const touchApiKeyLastUsed = (id) => User.updateOne({ _id: id }, { $set: { 'apiKey.lastUsedAt': new Date() } }).exec().catch(() => {});
 
 module.exports = {
-    count, findByEmail, findByEmailWithPassword, findById, findByLdapUsername,
+    count, adminExists, findByEmail, findByEmailWithPassword, findById, findByLdapUsername,
     list, create, update, remove,
     findByApiKeyHash, setApiKey, clearApiKey, touchApiKeyLastUsed
 };

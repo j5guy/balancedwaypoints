@@ -2,8 +2,8 @@ const bcrypt = require('bcrypt');
 const usersDb = require('../database/users');
 const logger = require('../../utils/logger');
 
-// Creates a persistent local admin account from ADMIN_EMAIL/ADMIN_PASSWORD,
-// or no-ops if either is unset or an admin already exists. Only meaningful
+// Creates a persistent local admin account from ADMIN_EMAIL/ADMIN_PASSWORD, or no-ops if either is unset.
+// An existing ADMIN_EMAIL account is left as it is (see below). Only meaningful
 // in demo mode: a normal install's admin comes from the first real signup
 // (see controllers/authController.js's signup), but a demo box's database
 // gets dropped nightly (services/demo/reset.js), which would otherwise
@@ -19,7 +19,13 @@ async function createInitialAdmin() {
     const email = ADMIN_EMAIL.toLowerCase().trim();
     const existing = await usersDb.findByEmail(email);
     if (existing) {
-        if (!existing.isAdmin) await usersDb.update(existing._id, { isAdmin: true });
+        // Never re-promote: an administrator who demoted this account on purpose (Admin > Users) would otherwise see it
+        // made an admin again at every restart or upgrade. It is only promoted when nobody at all is an administrator,
+        // which is the one state that locks everyone out.
+        if (!existing.isAdmin && !(await usersDb.adminExists())) {
+            await usersDb.update(existing._id, { isAdmin: true });
+            logger.warn(`No administrator existed, so "${email}" (ADMIN_EMAIL) was made one.`);
+        }
         return;
     }
 

@@ -64,6 +64,7 @@ The in-memory store can't be searched by user, so sessions are ended by comparis
 | `POST /api/account/sign-out-everywhere` | `accountController.signOutEverywhere` | yes |
 | `POST /api/admin/users/:id/sign-out` | `adminController.signOutUser` | only for the admin's own account |
 | `PUT /api/admin/users/:id/password` | `resetUserPassword` | only for the admin's own account |
+| `PUT /api/admin/users/:id` (only when the email changes) | `updateUser`, which also deletes the account's reset tokens (`passwordResetsDb.removeForUser`) so a link mailed to the old address dies | only for the admin's own account |
 | `PUT /api/admin/users/:id/admin` | `setAdmin` (the old admin flag lives in their sessions) | only for the admin's own account |
 | Password reset by email link | `authController.resetPassword` | n/a (not signed in) |
 | `DELETE /api/admin/users/:id` | none needed: the guard ends sessions of a missing user | n/a |

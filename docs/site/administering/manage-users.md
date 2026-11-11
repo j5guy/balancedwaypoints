@@ -14,7 +14,7 @@ Tick or untick the **Admin** checkbox. It saves immediately. You can't remove yo
 
 ## Edit a user
 
-Click **Edit**. In **Edit user** you can change the **Email** and **Display name** and click **Save** (or **Cancel**). The email must be valid and not used by another account. For an LDAP account a note warns that logging in again with a real mail and name set in the directory will overwrite what you save here.
+Click **Edit**. In **Edit user** you can change the **Email** and **Display name** and click **Save** (or **Cancel**). The email must be valid and not used by another account. Changing the email ends the account's pending password reset links and signs the person out everywhere (so a link already mailed to the old address can't be used); changing only the display name does not. You stay signed in when you change your own. For an LDAP account a note warns that logging in again with a real mail and name set in the directory will overwrite what you save here.
 
 ## Set a password directly
 

@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.21',
+        highlights: [
+            'Security: changing someone\'s email now cancels their pending password reset links and signs them out'
+        ],
+        notes: [
+            {
+                title: 'Changing a login email',
+                text: 'People often get their email changed because they no longer control the old mailbox. A Forgot your password link already sent to that old address kept working for up to an hour, so whoever could read it could set a new password and take over the account. Changing a user\'s email in Admin > Users now cancels their pending reset links and signs them out everywhere, so they sign in again with the new address. Changing only the display name does not.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.20',
         highlights: [
             'Security: signing up with the ADMIN_EMAIL address no longer makes someone an administrator once one exists'

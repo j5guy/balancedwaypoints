@@ -108,8 +108,25 @@ async function updateUser(req, res) {
         return res.status(409).json({ error: 'An account with that email already exists' });
     }
 
+    const before = await usersDb.findById(req.params.id);
+    if (!before) return res.status(404).json({ error: 'Not found' });
     const user = await usersDb.update(req.params.id, { email, displayName });
     if (!user) return res.status(404).json({ error: 'Not found' });
+
+    if (before.email !== user.email) {
+        // The usual reason to change a login email is that the old mailbox is lost or no longer theirs. A reset link already
+        // mailed there (the forgot-password form is public, so anyone can have one sent just beforehand) would stay valid for up
+        // to an hour and let whoever reads that mailbox set a new password. End it, and end the sessions that carry the old
+        // address (shown by /api/auth/me and printed in the admin log lines) so the person signs in again under the new one.
+        await passwordResetsDb.removeForUser(user._id);
+        await revokeSessions(user._id, req);
+        logger.info(`Email for account ${user._id} changed from ${before.email} to ${user.email} by ${req.session.email}; its password reset links and sessions were ended`);
+    }
+    // An admin editing their own account keeps their session, so keep what it shows in step.
+    if (String(user._id) === String(req.session.userId)) {
+        req.session.email = user.email;
+        req.session.displayName = user.displayName;
+    }
     res.json(serializeUser(user));
 }
 

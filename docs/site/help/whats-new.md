@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.21
+
+- **Changing a login email (security).** People often get their email changed because they no longer control the old mailbox. A **Forgot your password?** link already sent to that old address kept working for up to an hour, so whoever could read it could set a new password and take over the account. Changing a user's email in **Admin > Users** now cancels their pending reset links and signs them out everywhere, so they sign in again with the new address. Changing only the display name does not. See [Manage users](../administering/manage-users.md).
+
 ## v1.9.20
 
 - **Administrator sign-up (security).** `ADMIN_EMAIL` used to make whoever signed up with that address an administrator, though sign-up never checks that the address is theirs. It is now only honored while the server has no administrator at all, so it can't be claimed after the administrator changes their email, alongside a directory account, or before the operator has signed up. The account created at start-up from `ADMIN_EMAIL` and `ADMIN_PASSWORD` is unchanged, and it is no longer made an administrator again at every restart if you demoted it on purpose. Two people signing up at the same moment on a new server can no longer both become administrators. If you relied on signing up with `ADMIN_EMAIL` on a server that already has an administrator, set `ADMIN_PASSWORD` too, or tick **Admin** for that person in **Admin > Users**. See [Environment variables](../administering/environment-variables.md).

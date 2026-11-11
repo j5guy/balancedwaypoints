@@ -75,7 +75,8 @@ const findById = async (id, ownerId) => decorate(await Transaction.findOne({ _id
 // isn't the transaction's `owner`, so the owner-scoped findById above can't
 // be used until access — and the real owner — is known).
 const findByIdRaw = async (id) => decorate(await Transaction.findById(id).populate(populateOpts).exec());
-const findByImportedIds = (importedIds, ownerId) => Transaction.find({ owner: ownerId, importedId: { $in: importedIds } }).exec();
+// accountId (optional): only that account's rows. The CSV/OFX imports pass it (their ids are per account); the bank syncs don't.
+const findByImportedIds = (importedIds, ownerId, accountId = null) => Transaction.find({ owner: ownerId, ...(accountId ? { account: accountId } : {}), importedId: { $in: importedIds } }).exec();
 // For services/simplefin/syncService.js's first-sync starting-balance
 // reconciliation — needs to know whether an account had any activity at all
 // before this sync's own imports land, so it can't just check the post-

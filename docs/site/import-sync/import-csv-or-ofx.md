@@ -14,7 +14,7 @@ Most banks let you download transactions as CSV, OFX or QFX. Balanced reads the 
 2. Choose the **Account** the transactions belong to. Pick **+ Create a new account…** to make one on the spot: enter **New account name**, choose a **Type**, click **Create** (or **Cancel**).
 3. Choose the **Format**: **CSV (bank export)** or **OFX / QFX**.
 4. Click **File** and choose the file (up to 10 MB). The **Preview** button turns on once a file and an account are chosen.
-5. Click **Preview**. A line above the table says how many new transactions were found, how many duplicates were skipped and how many rows had problems.
+5. Click **Preview**. A line above the table says how many new transactions were found, how many duplicates were skipped and how many rows had problems. The preview belongs to the account, format and file you chose: change any of them and the preview is cleared, and you click **Preview** again. (The duplicate check is made against that account, so the import always goes into the account you previewed.)
 6. In the preview table, untick any row you don't want. For each row you can change the **Category** (the drop-down starts at the category suggested by your rules, or "— none —").
 7. Click **Import selected**. A message tells you how many were imported, and lists any payees or categories that couldn't be created.
 

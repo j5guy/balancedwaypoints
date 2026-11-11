@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.22',
+        highlights: [
+            'Import: changing the account after a preview can no longer send the transactions to the wrong place or hide duplicates'
+        ],
+        notes: [
+            {
+                title: 'Importing into the right account',
+                text: 'If you previewed a file for one account, then switched the Account drop-down to another before clicking Import, the preview stayed on screen but its duplicate check was for the first account, and the transactions were saved with markers belonging to it. Importing the same file into the first account later then looked as if everything was already there, and importing it into the second added a second copy. Changing the account, the file type or the file now clears the preview so you have to preview again, and Balanced checks this on the server too. Transactions already imported this way are not changed; if you find them in the wrong account, delete them there and import the file again.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.21',
         highlights: [
             'Security: changing someone\'s email now cancels their pending password reset links and signs them out'

@@ -4,6 +4,17 @@
     const errorBox = document.getElementById('import-error');
     let categories = [];
     let previewRows = [];
+    // The account the file was previewed for. Its rows carry import ids built for that account, so the commit has to go
+    // into the same one: changing the account, the format or the file after a preview throws the preview away.
+    let previewAccountId = null;
+
+    function discardPreview() {
+        previewRows = [];
+        previewAccountId = null;
+        document.getElementById('preview-section').hidden = true;
+        document.getElementById('preview-summary').textContent = '';
+        document.getElementById('preview-tbody').innerHTML = '';
+    }
 
     function showError(err) {
         errorBox.textContent = err.message || 'Something went wrong';
@@ -123,13 +134,19 @@
     // uses (see public/js/accounts.js's resetForm); anything more specific
     // can still be edited from the Accounts page afterward.
     document.getElementById('import-account').addEventListener('change', (e) => {
+        discardPreview();
         const isNew = e.target.value === NEW_ACCOUNT_VALUE;
         document.getElementById('new-account-form').hidden = !isNew;
         if (isNew) document.getElementById('new-account-name').focus();
         updatePreviewButtonState();
     });
-    document.getElementById('import-file').addEventListener('change', updatePreviewButtonState);
+    document.getElementById('import-file').addEventListener('change', () => {
+        discardPreview();
+        updatePreviewButtonState();
+    });
+    document.getElementById('import-format').addEventListener('change', discardPreview);
     document.getElementById('new-account-cancel-btn').addEventListener('click', () => {
+        discardPreview();
         document.getElementById('new-account-form').hidden = true;
         document.getElementById('new-account-name').value = '';
         selectFirstRealAccount();
@@ -144,6 +161,7 @@
                 body: { name, type: document.getElementById('new-account-type').value, startingBalanceCents: 0, onBudget: true }
             });
             await loadAccounts();
+            discardPreview();
             document.getElementById('import-account').value = created.id;
             document.getElementById('new-account-form').hidden = true;
             document.getElementById('new-account-name').value = '';
@@ -170,6 +188,7 @@
         try {
             const result = await window.BWApi.apiUpload('/api/imports/preview', formData);
             previewRows = result.rows;
+            previewAccountId = document.getElementById('import-account').value;
             document.getElementById('preview-summary').textContent =
                 `${result.rows.length} new transaction(s) found` +
                 (result.duplicateCount ? `, ${result.duplicateCount} duplicate(s) skipped` : '') +
@@ -186,6 +205,10 @@
     const commitBtn = document.getElementById('commit-btn');
     commitBtn.addEventListener('click', async () => {
         if (commitBtn.disabled) return;
+        if (!previewAccountId || document.getElementById('import-account').value !== previewAccountId) {
+            discardPreview();
+            return showError(new Error('The account changed after the preview. Preview the file again.'));
+        }
         const rows = [];
         document.querySelectorAll('#preview-tbody tr').forEach(tr => {
             if (!tr.querySelector('[data-include]').checked) return;
@@ -211,7 +234,7 @@
         try {
             const result = await window.BWApi.apiFetch('/api/imports/commit', {
                 method: 'POST',
-                body: { accountId: document.getElementById('import-account').value, rows }
+                body: { accountId: previewAccountId, previewAccountId, rows }
             });
             document.getElementById('preview-section').hidden = true;
             document.getElementById('preview-summary').textContent = '';

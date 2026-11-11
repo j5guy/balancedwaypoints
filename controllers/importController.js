@@ -1,6 +1,6 @@
 const { parseCsv } = require('../services/import/csvImport');
 const { parseOfx } = require('../services/import/ofxImport');
-const { partitionNewRows } = require('../services/import/dedupe');
+const { partitionNewRows, importedIdForAccount } = require('../services/import/dedupe');
 const transactionsDb = require('../services/database/transactions');
 const rulesDb = require('../services/database/rules');
 const payeesDb = require('../services/database/payees');
@@ -32,7 +32,7 @@ async function preview(req, res) {
     const { rows, errors } = parser(req.file.buffer, accountId);
     if (rows.length === 0) return res.status(400).json({ error: 'No usable rows found', details: errors });
 
-    const { newRows, duplicateCount } = await partitionNewRows(rows, transactionsDb, req.session.userId);
+    const { newRows, duplicateCount } = await partitionNewRows(rows, transactionsDb, req.session.userId, accountId);
     const activeRules = await rulesDb.findActive(req.session.userId);
     const allCategories = await categoriesDb.list(req.session.userId, { includeArchived: true });
 
@@ -54,10 +54,15 @@ async function preview(req, res) {
 // Always answers { created, duplicates, warnings, errors }: a row that can't be saved is reported in `errors`
 // and the rest still import, so the client always learns what was written. Rows whose importedId is already
 // saved (a retry of the same file) are skipped and counted in `duplicates`.
-// Body: { accountId, rows: [{ date, payeeName, amountCents, notes, importedId, categoryId, categoryName, categoryGroupName, tagNames }] }
+// Body: { accountId, previewAccountId, rows: [{ date, payeeName, amountCents, notes, importedId, categoryId, categoryName, categoryGroupName, tagNames }] }
+// previewAccountId is the account the file was previewed for; the import ids in `rows` were built for it, so a commit into a
+// different account is refused (see importedIdForAccount in services/import/dedupe.js).
 async function commit(req, res) {
-    const { accountId, rows } = req.body || {};
+    const { accountId, rows, previewAccountId } = req.body || {};
     if (!accountId) return res.status(400).json({ error: 'accountId is required' });
+    if (previewAccountId && String(previewAccountId) !== String(accountId)) {
+        return res.status(400).json({ error: 'This preview was made for a different account than the one you are importing into. Preview the file again.' });
+    }
     if (!Array.isArray(rows) || rows.length === 0) return res.status(400).json({ error: 'rows must be a non-empty array' });
     if (rows.length > MAX_COMMIT_ROWS) return res.status(400).json({ error: `Import at most ${MAX_COMMIT_ROWS} rows at a time` });
 
@@ -75,7 +80,11 @@ async function commit(req, res) {
 }
 
 async function commitRows(res, ownerId, accountId, allRows) {
-    const { newRows: rows, duplicateCount } = await partitionNewRows(allRows.filter((r) => r && typeof r === 'object' && (r.importedId === undefined || r.importedId === null || typeof r.importedId === 'string')), transactionsDb, ownerId);
+    // Every row's import id is made to belong to the account the rows go into, and duplicates are looked up in that account only.
+    const valid = allRows
+        .filter((r) => r && typeof r === 'object' && (r.importedId === undefined || r.importedId === null || typeof r.importedId === 'string'))
+        .map((r) => ({ ...r, importedId: importedIdForAccount(accountId, r.importedId) }));
+    const { newRows: rows, duplicateCount } = await partitionNewRows(valid, transactionsDb, ownerId, accountId);
 
     // Every imported row would otherwise get the schema's default sortOrder
     // (Date.now() at the moment it's created) — since this loop creates rows

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.22
+
+- **Importing into the right account.** If you previewed a file for one account, then switched the **Account** drop-down to another before clicking **Import**, the preview stayed on screen but its duplicate check was for the first account, and the transactions were saved with markers belonging to it. Importing the same file into the first account later then looked as if everything was already there, and importing it into the second added a second copy. Changing the account, the file type or the file now clears the preview so you preview again, and Balanced checks this on the server too. Transactions already imported this way are not changed; if you find them in the wrong account, delete them there and import the file again. See [Import a CSV or OFX file](../import-sync/import-csv-or-ofx.md).
+
 ## v1.9.21
 
 - **Changing a login email (security).** People often get their email changed because they no longer control the old mailbox. A **Forgot your password?** link already sent to that old address kept working for up to an hour, so whoever could read it could set a new password and take over the account. Changing a user's email in **Admin > Users** now cancels their pending reset links and signs them out everywhere, so they sign in again with the new address. Changing only the display name does not. See [Manage users](../administering/manage-users.md).

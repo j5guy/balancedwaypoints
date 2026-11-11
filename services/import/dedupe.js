@@ -29,9 +29,32 @@ function ofxFitidImportedId(accountId, fitid) {
     return `ofx:${accountId}:fitid-sha1:${crypto.createHash('sha1').update(String(fitid)).digest('hex')}`;
 }
 
-async function partitionNewRows(rows, transactionsDb, ownerId) {
+// The import id a row may carry when it is committed into `accountId`. A preview builds ids that embed the account it was run
+// for, and the commit is a separate request, so an id can arrive for a different account than the rows go into (the account
+// picker changed after the preview). Left alone, the rows were saved under the other account's id: a later import into that
+// account then saw every row as "already imported" (the lookup was owner-wide), and one into this account added a second copy.
+//  - an OFX id is rebuilt for this account (its account segment is swapped; the rest, the FITID or content hash and any
+//    repeat number, is the row's own);
+//  - a CSV id is a hash of the account and the row, so it can't be re-keyed here: the commit refuses a preview made for another
+//    account instead (importController's previewAccountId);
+//  - anything else is not an id a preview produces (a client could send a SimpleFIN or Stripe id to make a sync skip a real
+//    transaction), so the row is imported without one.
+const CSV_ID = /^[0-9a-f]{40}$/;
+const OFX_ID = /^ofx:[^:]+:([\s\S]*)$/;
+function importedIdForAccount(accountId, importedId) {
+    if (importedId === undefined || importedId === null || importedId === '') return null;
+    const id = String(importedId);
+    if (CSV_ID.test(id)) return id;
+    const ofx = OFX_ID.exec(id);
+    if (ofx) return `ofx:${accountId}:${ofx[1]}`;
+    return null;
+}
+
+// accountId (optional) limits the lookup to that account: an id found on another account's row must not make an import into
+// this one skip a row (and an id the row's own account lacks is not a duplicate).
+async function partitionNewRows(rows, transactionsDb, ownerId, accountId = null) {
     const ids = rows.map(r => r.importedId).filter(Boolean);
-    const existing = await transactionsDb.findByImportedIds(ids, ownerId);
+    const existing = await transactionsDb.findByImportedIds(ids, ownerId, accountId);
     const existingIds = new Set(existing.map(t => t.importedId));
     return {
         newRows: rows.filter(r => !existingIds.has(r.importedId)),
@@ -39,4 +62,4 @@ async function partitionNewRows(rows, transactionsDb, ownerId) {
     };
 }
 
-module.exports = { csvImportedId, ofxFallbackImportedId, ofxFitidImportedId, partitionNewRows };
+module.exports = { csvImportedId, ofxFallbackImportedId, ofxFitidImportedId, importedIdForAccount, partitionNewRows };

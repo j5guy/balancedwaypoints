@@ -414,6 +414,31 @@ table.register-table {
     position: relative;
 }
 
+// The account's warning color (Account settings > Warning color) arrives as --forecast-threshold, set on this element
+// by public/js/register.js through the DOM. It is never written into the chart's markup: a style attribute built from
+// the stored value would be injectable, and the page's CSP does not allow inline styles in inserted markup anyway.
+#register-forecast-chart {
+    --forecast-threshold: #{$red};
+
+    .forecast-danger-zone {
+        fill: var(--forecast-threshold);
+        fill-opacity: 0.2;
+    }
+
+    .forecast-threshold-line {
+        stroke: var(--forecast-threshold);
+        stroke-opacity: 0.7;
+    }
+
+    .forecast-threshold-marker {
+        fill: var(--forecast-threshold);
+    }
+
+    .forecast-warning {
+        color: var(--forecast-threshold);
+    }
+}
+
 #register-forecast-chart svg {
     width: 100%;
     height: auto;

@@ -1483,7 +1483,8 @@
     // much wider virtual canvas (full register width instead of one grid
     // cell) and an explicit "today" line — at this size the solid/dashed
     // line-style change alone is easy to miss as the past/projected
-    // boundary. thresholdCents/thresholdColor come from the account itself
+    // boundary. thresholdCents comes from the account itself (its warning color is applied separately, see
+    // loadForecastChart: never as text in this markup)
     // (models/account.js's forecastThresholdCents/Color, see
     // loadReferenceData) rather than a per-widget-instance setting — one
     // persistent value per account. thresholdCents is null when no warning
@@ -1491,7 +1492,7 @@
     // negative balance is normal (see loadForecastChart's
     // SUPPRESS_WARNING_TYPES check) — either way, the chart just shows the
     // balance line with no danger zone/line/crossing warnings.
-    function buildRegisterForecastSvg(rows, thresholdCents, thresholdColor, maxCents = null) {
+    function buildRegisterForecastSvg(rows, thresholdCents, maxCents = null) {
         if (rows.length < 2) return { html: '<div class="empty-state">Not enough data yet.</div>', columns: [] };
         const width = 1400, height = 280;
         const padLeft = 72, padRight = 12, padTop = 16, padBottom = 28;
@@ -1554,15 +1555,15 @@
         // full day-by-day list. Both skipped entirely when there's no
         // active threshold.
         const crossings = thresholdCents != null ? findThresholdCrossings(rows, thresholdCents) : [];
-        const markers = crossings.map(c => `<circle class="forecast-threshold-marker" cx="${xAt(c.index)}" cy="${yAt(c.balanceCents)}" r="5" style="fill:${thresholdColor};"></circle>`).join('');
+        const markers = crossings.map(c => `<circle class="forecast-threshold-marker" cx="${xAt(c.index)}" cy="${yAt(c.balanceCents)}" r="5"></circle>`).join('');
         const belowDays = thresholdCents != null ? findThresholdDays(rows, thresholdCents) : [];
-        const callouts = belowDays.map(d => `<div class="forecast-warning" style="color:${thresholdColor};">⚠ Below ${window.BWMoney.formatCents(thresholdCents)} on ${window.BWDate.formatDate(d.date)} — projected balance ${window.BWMoney.formatCents(d.balanceCents)}</div>`).join('');
+        const callouts = belowDays.map(d => `<div class="forecast-warning">⚠ Below ${window.BWMoney.formatCents(thresholdCents)} on ${window.BWDate.formatDate(d.date)} — projected balance ${window.BWMoney.formatCents(d.balanceCents)}</div>`).join('');
 
         const html = `
             <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Account forecast">
                 ${gridLines.join('')}
-                ${dangerHeight > 0 ? `<rect class="forecast-danger-zone" x="${padLeft}" y="${thresholdY}" width="${chartW}" height="${dangerHeight}" style="fill:${thresholdColor};fill-opacity:0.2;"></rect>` : ''}
-                ${dangerHeight > 0 ? `<line class="forecast-threshold-line" x1="${padLeft}" y1="${thresholdY}" x2="${width - padRight}" y2="${thresholdY}" style="stroke:${thresholdColor};stroke-opacity:0.7;"></line>` : ''}
+                ${dangerHeight > 0 ? `<rect class="forecast-danger-zone" x="${padLeft}" y="${thresholdY}" width="${chartW}" height="${dangerHeight}"></rect>` : ''}
+                ${dangerHeight > 0 ? `<line class="forecast-threshold-line" x1="${padLeft}" y1="${thresholdY}" x2="${width - padRight}" y2="${thresholdY}"></line>` : ''}
                 ${hasProjection ? `<line class="forecast-today-line" x1="${todayX}" y1="${padTop}" x2="${todayX}" y2="${dangerBottom}"></line>` : ''}
                 ${hasProjection ? `<text class="trend-axis-label" x="${todayX}" y="${padTop - 4}" text-anchor="middle">Today</text>` : ''}
                 <polyline class="forecast-line" points="${pastCoords.join(' ')}"></polyline>
@@ -1619,8 +1620,11 @@
                 ({ rows } = await window.BWApi.apiFetch(`/api/reports/forecast?${params.toString()}`));
             }
             const effectiveThresholdCents = SUPPRESS_WARNING_TYPES.includes(accountType) ? null : forecastThresholdCents;
-            const { html, columns, bounds } = buildRegisterForecastSvg(rows, effectiveThresholdCents, forecastThresholdColor, forecastMaxCents);
+            const { html, columns, bounds } = buildRegisterForecastSvg(rows, effectiveThresholdCents, forecastMaxCents);
             chartEl.innerHTML = html;
+            // The warning color reaches the chart as a CSS custom property set through the DOM, never as text inside
+            // the markup (see #register-forecast-chart in _tables.scss), and only if it is a plain #rrggbb.
+            chartEl.style.setProperty('--forecast-threshold', /^#[0-9a-fA-F]{6}$/.test(forecastThresholdColor) ? forecastThresholdColor : '#B5433A');
             // #register-forecast-chart is a static element from the EJS
             // (always in the DOM), unlike the Dashboard's widgets — no need
             // to defer this past an append step.

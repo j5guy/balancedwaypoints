@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const buildMongoUri = require('./mongoUri');
 const { checkScheduledTransactionIndex } = require('../services/health/scheduledIndexCheck');
 const { checkSimplefinLinkIndex } = require('../services/health/simplefinLinkIndexCheck');
+const { HEX_COLOR_RE, DEFAULT_FORECAST_COLOR } = require('../utils/hexColor');
 
 // Run the schema validators (name lengths, whole-number cents, enums) on update queries too, not only on save(): most
 // of this app writes through findOneAndUpdate, which skips them by default.
@@ -45,6 +46,20 @@ async function repairLegacyDashboardWidgets() {
     }
 }
 
+// An account's forecast warning color is drawn into the register's chart, so it must be a plain '#rrggbb'. Before 1.9.24
+// any string was stored; anything else (from an old request, a script or a restored file) goes back to the default.
+// Raw collection: the schema's own check would hide the rows this is looking for.
+async function repairForecastThresholdColors() {
+    const result = await mongoose.connection.collection('accounts').updateMany(
+        { forecastThresholdColor: { $exists: true, $not: HEX_COLOR_RE } },
+        { $set: { forecastThresholdColor: DEFAULT_FORECAST_COLOR } }
+    );
+    if (result.modifiedCount > 0) {
+        console.log(`✅ Reset the forecast warning color on ${result.modifiedCount} account(s) that held something other than a #rrggbb color`);
+    }
+    return result.modifiedCount;
+}
+
 // One-time-per-start cleanup: shares whose account was deleted before deleting an account removed its shares. They no
 // longer grant access (services/database/accountShares.js only counts shares with a live account), but they would sit
 // in the database forever with nothing on screen to remove them. Raw collections: no schema in the way.
@@ -83,6 +98,12 @@ const mongooseConnect = async () => {
         console.error(`⚠️  Orphaned account share cleanup failed: ${err.message}`);
     }
 
+    try {
+        await repairForecastThresholdColors();
+    } catch (err) {
+        console.error(`⚠️  Forecast warning color repair failed: ${err.message}`);
+    }
+
     // Builds the unique index that stops a schedule occurrence being posted twice. If the database already holds
     // duplicates it can't be built; the app still starts, and admins are shown what to run (a banner, plus the log).
     await checkScheduledTransactionIndex();
@@ -92,3 +113,4 @@ const mongooseConnect = async () => {
 
 module.exports = mongooseConnect;
 module.exports.repairOrphanedAccountShares = repairOrphanedAccountShares;
+module.exports.repairForecastThresholdColors = repairForecastThresholdColors;

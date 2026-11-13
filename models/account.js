@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { HEX_COLOR_RE, DEFAULT_FORECAST_COLOR } = require('../utils/hexColor');
 
 const ACCOUNT_TYPES = ['checking', 'savings', 'credit', 'cash', 'investment', 'loan', 'home', 'vehicle', 'other'];
 
@@ -30,7 +31,8 @@ const accountSchema = new mongoose.Schema({
     // are drawn clipped at the top edge (tooltips still show the real value),
     // so one unusually large month doesn't flatten the low end of the graph.
     forecastMaxCents: { type: Number, default: null },
-    forecastThresholdColor: { type: String, trim: true, default: '#B5433A' },
+    // Only '#rrggbb' (what <input type="color"> sends), see utils/hexColor.js: it is drawn into the register's chart.
+    forecastThresholdColor: { type: String, trim: true, default: DEFAULT_FORECAST_COLOR, match: [HEX_COLOR_RE, 'Warning color must be a color like #b5433a'] },
     // Whether the register's Forecast chart starts expanded or collapsed on
     // page load (see public/js/register.js's forecastExpanded) — purely a
     // per-account display preference, never affects the projection itself,

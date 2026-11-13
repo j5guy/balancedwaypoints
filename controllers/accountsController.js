@@ -7,6 +7,7 @@ const { syncAccount } = require('../services/simplefin/syncService');
 const { ACCOUNT_TYPES } = require('../models/account');
 const { PERMISSIONS } = require('../models/accountShare');
 const { LIMITS, firstProblem, checkInt, checkText } = require('../utils/validate');
+const { HEX_COLOR_RE, DEFAULT_FORECAST_COLOR, checkHexColor } = require('../utils/hexColor');
 
 // Server-side shape checks for the account form (the schema caps the name; notes are stored encrypted, so
 // they're capped here, along with the optional address and vehicle text fields and the whole-number cents).
@@ -19,7 +20,8 @@ function inputProblem(body) {
         ...ACCOUNT_TEXT_FIELDS.map((f) => checkText(f, b[f], { max: LIMITS.name })),
         checkInt('startingBalanceCents', b.startingBalanceCents === '' ? undefined : b.startingBalanceCents, { required: false }),
         checkInt('forecastThresholdCents', b.forecastThresholdCents === '' ? undefined : b.forecastThresholdCents, { required: false }),
-        checkInt('forecastMaxCents', b.forecastMaxCents === '' ? undefined : b.forecastMaxCents, { required: false })
+        checkInt('forecastMaxCents', b.forecastMaxCents === '' ? undefined : b.forecastMaxCents, { required: false }),
+        checkHexColor('forecastThresholdColor', b.forecastThresholdColor)
     );
 }
 
@@ -74,7 +76,8 @@ function serialize({ account, balanceCents, role, ownerName, ownerId, shareId })
         startingBalanceCents: account.startingBalanceCents,
         forecastThresholdCents: account.forecastThresholdCents != null ? account.forecastThresholdCents : null,
         forecastMaxCents: account.forecastMaxCents != null ? account.forecastMaxCents : null,
-        forecastThresholdColor: account.forecastThresholdColor || '#B5433A',
+        // Whatever is stored, only a plain #rrggbb ever leaves the server (a bad value from an old bug or a restored file).
+        forecastThresholdColor: HEX_COLOR_RE.test(account.forecastThresholdColor || '') ? account.forecastThresholdColor : DEFAULT_FORECAST_COLOR,
         forecastExpandedByDefault: account.forecastExpandedByDefault !== false,
         lastReconciledDate: account.lastReconciledDate || null,
         lastReconciledBalanceCents: account.lastReconciledBalanceCents != null ? account.lastReconciledBalanceCents : null,
@@ -178,7 +181,7 @@ async function create(req, res) {
         startingBalanceCents: Number(startingBalanceCents) || 0,
         forecastThresholdCents: forecastThresholdCents != null && forecastThresholdCents !== '' ? Number(forecastThresholdCents) : null,
         forecastMaxCents: forecastMaxCents != null && forecastMaxCents !== '' ? Number(forecastMaxCents) : null,
-        forecastThresholdColor: forecastThresholdColor || '#B5433A',
+        forecastThresholdColor: forecastThresholdColor || DEFAULT_FORECAST_COLOR,
         forecastExpandedByDefault: forecastExpandedByDefault !== false,
         notes: notes || '',
         group: groupId || null,
@@ -226,7 +229,7 @@ async function update(req, res) {
     if (startingBalanceCents !== undefined) data.startingBalanceCents = Number(startingBalanceCents) || 0;
     if (forecastThresholdCents !== undefined) data.forecastThresholdCents = forecastThresholdCents != null && forecastThresholdCents !== '' ? Number(forecastThresholdCents) : null;
     if (forecastMaxCents !== undefined) data.forecastMaxCents = forecastMaxCents != null && forecastMaxCents !== '' ? Number(forecastMaxCents) : null;
-    if (forecastThresholdColor !== undefined) data.forecastThresholdColor = forecastThresholdColor || '#B5433A';
+    if (forecastThresholdColor !== undefined) data.forecastThresholdColor = forecastThresholdColor || DEFAULT_FORECAST_COLOR;
     if (forecastExpandedByDefault !== undefined) data.forecastExpandedByDefault = !!forecastExpandedByDefault;
     if (closed !== undefined) data.closed = !!closed;
     if (notes !== undefined) data.notes = notes;

@@ -11,6 +11,13 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.24',
+        highlights: [
+            'An account\'s forecast warning color is now restricted to a plain color, closing a way to put content on a shared person\'s register page',
+            'The forecast chart\'s warning color no longer depends on inline styles'
+        ]
+    },
+    {
         version: 'v1.9.23',
         highlights: [
             'CSV import: two identical purchases are no longer lost when you import overlapping files'

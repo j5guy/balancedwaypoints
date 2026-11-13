@@ -19,7 +19,7 @@ The **Forecast** card on a register draws the account's balance over time: a sol
 In the account's edit form (**✎ Account settings**):
 
 - **Warning threshold (optional)**: when the projected balance would fall below this, the chart shades the area below the threshold, drops a marker where it first dips below, and lists each day as `⚠ Below $X on DATE — projected balance $Y`. Leave blank for no warning. Zero is a valid threshold, distinct from blank.
-- **Warning color**: the color of the shading, markers and messages.
+- **Warning color**: the color of the shading, markers and messages. Pick it with the color picker; only a plain `#rrggbb` color is accepted.
 - **Forecast chart maximum (optional)**: caps the top of the chart so one large balance doesn't squash the rest. Points above the cap are drawn at the top edge, a note says how many were clipped, and hover still shows the real balance.
 - **Show the Forecast chart expanded by default on this account's register**: whether it starts open.
 

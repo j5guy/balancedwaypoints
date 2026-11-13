@@ -8,6 +8,11 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.25
+
+- An invoice due today is no longer shown as **Overdue** in the evening. Overdue is now decided by the calendar day in your time zone ([Invoices](../business/invoices.md)), so it turns overdue the day after its due date. The Overdue filter and the print page agree.
+- Invoice dates that don't exist (such as `2026-02-30`) are refused instead of being saved as another day.
+
 ## v1.9.24
 
 - Security: an account's **Warning color** (Accounts > edit an account) is now limited to a plain `#rrggbb` color. Before, anything could be saved there and it was shown to everyone the account is shared with. Any existing account with something else in that field is reset to the default red at the next start; colors picked with the color picker are unaffected. The forecast chart's warning color is also applied in a way the page's content security policy can't block.

@@ -11,6 +11,8 @@ const { sendMailAsUser } = require('../services/mail/userMailer');
 const invoiceEmail = require('../services/mail/invoiceEmail');
 const { PAYMENT_METHODS } = require('../models/invoice');
 const { lineTotalCents, totalCents, paidCents, balanceCents, derivedStatus } = require('../utils/invoiceMath');
+const { todayInZone, toCalendarDate } = require('../utils/timezone');
+const timezoneSettings = require('../services/settings/timezone');
 
 const MAX_LINES = 100;
 const MAX_DESCRIPTION = 200;
@@ -22,11 +24,27 @@ const CHANGED = 'This invoice was changed by another request while you were work
 
 const refOf = (doc) => (doc && doc._id ? { id: doc._id, name: doc.name } : null);
 
-function serialize(inv) {
+// Today's calendar day for the person making the request: their own time zone if they set one, else the instance's.
+// A due date is a bare day, so "overdue" has to be decided by what day it is where they are, not by the UTC clock
+// (which is already tomorrow for a US household in the evening). Looked up once per request.
+async function todayFor(req) {
+    if (!req.invoiceToday) {
+        let user = null;
+        try {
+            user = await usersDb.findById(req.session.userId);
+        } catch (err) {
+            // an unreadable user just means the instance default applies
+        }
+        req.invoiceToday = todayInZone(timezoneSettings.resolveTimezone(user && user.preferences && user.preferences.timezone));
+    }
+    return req.invoiceToday;
+}
+
+function serialize(inv, today) {
     return {
         id: inv._id,
         number: inv.number,
-        status: derivedStatus(inv),
+        status: derivedStatus(inv, today),
         storedStatus: inv.status,
         entity: refOf(inv.entity),
         customer: inv.customer && inv.customer._id
@@ -62,10 +80,11 @@ function serialize(inv) {
     };
 }
 
+// YYYY-MM-DD only, and a day that exists: new Date('2026-02-30') is March 2 in V8, so a typo would silently be
+// stored as a different day. toCalendarDate round-trips the string and refuses it.
 function parseDate(value) {
     if (typeof value !== 'string' || !DATE_RE.test(value)) return null;
-    const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? null : d;
+    return toCalendarDate(value);
 }
 
 // Validates the editable fields of an invoice. Returns { data } holding only
@@ -133,7 +152,8 @@ async function list(req, res) {
         entity: isId(entity) ? entity : undefined,
         customer: isId(customer) ? customer : undefined
     });
-    const serialized = items.map(serialize).filter((i) => !status || i.status === status);
+    const today = await todayFor(req);
+    const serialized = items.map((inv) => serialize(inv, today)).filter((i) => !status || i.status === status);
     res.json({ invoices: serialized });
 }
 
@@ -141,7 +161,7 @@ async function get(req, res) {
     if (!isId(req.params.id)) return res.status(404).json({ error: 'Not found' });
     const invoice = await invoicesDb.findById(req.params.id, req.session.userId);
     if (!invoice) return res.status(404).json({ error: 'Not found' });
-    res.json(serialize(invoice));
+    res.json(serialize(invoice, await todayFor(req)));
 }
 
 async function nextNumber(req, res) {
@@ -162,7 +182,7 @@ async function create(req, res) {
         const number = customNumber || await invoicesDb.nextNumber(ownerId);
         try {
             const invoice = await invoicesDb.create({ owner: ownerId, number, status: 'draft', ...parsed.data });
-            return res.status(201).json(serialize(invoice));
+            return res.status(201).json(serialize(invoice, await todayFor(req)));
         } catch (err) {
             if (err.code !== 11000) throw err;
             if (customNumber) return res.status(409).json({ error: 'An invoice with that number already exists' });
@@ -200,7 +220,7 @@ async function update(req, res) {
     try {
         const invoice = await invoicesDb.update(req.params.id, data, ownerId, billing ? { ifRev: existing.rev } : {});
         if (!invoice) return res.status(409).json({ error: CHANGED });
-        res.json(serialize(invoice));
+        res.json(serialize(invoice, await todayFor(req)));
     } catch (err) {
         if (err.code === 11000) return res.status(409).json({ error: 'An invoice with that number already exists' });
         throw err;
@@ -237,7 +257,7 @@ async function send(req, res) {
             if (!emailed) emailError = 'The email could not be sent. Check your outgoing mail server under My Account.';
         }
     }
-    res.json({ invoice: serialize(invoice), emailed, emailError });
+    res.json({ invoice: serialize(invoice, await todayFor(req)), emailed, emailError });
 }
 
 async function voidInvoice(req, res) {
@@ -249,7 +269,7 @@ async function voidInvoice(req, res) {
     // Conditional on no payment having arrived since the read above.
     const updated = await invoicesDb.update(invoice._id, { status: 'void' }, ownerId, { ifRev: invoice.rev });
     if (!updated) return res.status(409).json({ error: CHANGED });
-    res.json(serialize(updated));
+    res.json(serialize(updated, await todayFor(req)));
 }
 
 // Only a draft (never sent) or a void invoice with no payments can be deleted;
@@ -293,7 +313,7 @@ async function duplicate(req, res) {
                     project: l.project ? l.project._id : null
                 }))
             });
-            return res.status(201).json(serialize(invoice));
+            return res.status(201).json(serialize(invoice, await todayFor(req)));
         } catch (err) {
             if (err.code !== 11000) throw err;
         }
@@ -393,7 +413,7 @@ async function addPayment(req, res) {
             await invoicesDb.removePayment(invoice._id, payment._id, ownerId);
             return res.status(400).json({ error: 'That is more than is left on that deposit' });
         }
-        return res.status(201).json(serialize(updated));
+        return res.status(201).json(serialize(updated, await todayFor(req)));
     }
     res.status(409).json({ error: CHANGED });
 }
@@ -404,7 +424,7 @@ async function removePayment(req, res) {
     const invoice = await invoicesDb.findById(req.params.id, ownerId);
     if (!invoice) return res.status(404).json({ error: 'Not found' });
     const updated = await invoicesDb.removePayment(invoice._id, req.params.paymentId, ownerId);
-    res.json(serialize(updated));
+    res.json(serialize(updated, await todayFor(req)));
 }
 
 // A clean, print-friendly page (use the browser's Save as PDF). A page route
@@ -417,7 +437,7 @@ async function printPage(req, res) {
     const user = await usersDb.findById(ownerId);
     res.render('business/invoicePrint', {
         title: `Invoice ${invoice.number}`,
-        invoice: serialize(invoice),
+        invoice: serialize(invoice, todayInZone(timezoneSettings.resolveTimezone(user && user.preferences && user.preferences.timezone))),
         fromName: (invoice.entity && invoice.entity.name) || (user && (user.displayName || user.email)) || ''
     });
 }

@@ -26,7 +26,7 @@ Open **Business > Invoices**. The list has filters for **Entity** (**All entitie
 
 ## Status
 
-An invoice's status is worked out for you: **Draft**, **Sent**, **Partly paid** (some payments), **Paid** (payments cover the total), **Overdue** (sent or partly paid and past its due date) or **Void**.
+An invoice's status is worked out for you: **Draft**, **Sent**, **Partly paid** (some payments), **Paid** (payments cover the total), **Overdue** (sent or partly paid and past its due date) or **Void**. An invoice is overdue from the day **after** its due date, by the calendar in your time zone (**My Account > General**, or the site's default): one due today is not overdue until the day is over where you are. Dates must be real days; `2026-02-30` is refused.
 
 ## Duplicate, void, delete
 

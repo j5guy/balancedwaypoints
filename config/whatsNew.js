@@ -11,6 +11,13 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.25',
+        highlights: [
+            'An invoice due today is no longer shown as overdue in the evening: overdue is judged by your own time zone',
+            'Invoice dates that don\'t exist, such as February 30, are refused instead of saved as another day'
+        ]
+    },
+    {
         version: 'v1.9.24',
         highlights: [
             'An account\'s forecast warning color is now restricted to a plain color, closing a way to put content on a shared person\'s register page',

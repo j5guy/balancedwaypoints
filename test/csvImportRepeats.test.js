@@ -122,3 +122,71 @@ test('the same identical rows in another account are not duplicates', async () =
 
     assert.equal(there.created, 2);
 });
+
+// Before 1.9.23 nothing numbered the repeats: a pair imported then was stored as two rows carrying the same plain id and
+// none with `:2`. These start from that stored shape, written directly, not through the current import code.
+async function storePreNumberingPair(owner, account, line = COFFEE) {
+    const { rows } = parseCsv(csv(line), String(account._id));
+    const plain = rows[0].importedId;
+    await Transaction.collection.insertMany([0, 1].map(() => ({
+        _id: new (require('mongoose').Types.ObjectId)(), owner, account: account._id, date: new Date(rows[0].date),
+        amountCents: rows[0].amountCents, importedId: plain, cleared: 'cleared', createdAt: new Date(), updatedAt: new Date()
+    })));
+    return plain;
+}
+
+test('a pair stored before the repeats were numbered is not imported again from the same file', async () => {
+    const { owner, account } = await world();
+    const plain = await storePreNumberingPair(owner, account);
+
+    const again = await importFile(owner, account, csv(COFFEE, COFFEE));
+
+    assert.equal(again.created, 0);
+    assert.equal(again.duplicates, 2);
+    assert.equal(await stored(account), 2);
+    assert.equal(await Transaction.countDocuments({ account: account._id, importedId: plain }), 2, 'stored rows are left as they were');
+});
+
+test('a pre-numbering pair plus something new in an overlapping file adds only the new row', async () => {
+    const { owner, account } = await world();
+    await storePreNumberingPair(owner, account);
+
+    const next = await importFile(owner, account, csv(COFFEE, COFFEE, BOOKS));
+
+    assert.equal(next.created, 1);
+    assert.equal(next.duplicates, 2);
+    assert.equal(await stored(account), 3);
+});
+
+test('a pre-numbering pair and a genuine third identical purchase adds the third, once', async () => {
+    const { owner, account } = await world();
+    await storePreNumberingPair(owner, account);
+
+    const next = await importFile(owner, account, csv(COFFEE, COFFEE, COFFEE));
+    assert.equal(next.created, 1);
+    assert.equal(await stored(account), 3);
+
+    const again = await importFile(owner, account, csv(COFFEE, COFFEE, COFFEE));
+    assert.equal(again.created, 0);
+    assert.equal(await stored(account), 3);
+});
+
+test('a single row stored before the numbering still makes a pair add exactly one', async () => {
+    const { owner, account } = await world();
+    await importFile(owner, account, csv(COFFEE));
+
+    const next = await importFile(owner, account, csv(COFFEE, COFFEE));
+
+    assert.equal(next.created, 1);
+    assert.equal(await stored(account), 2);
+});
+
+test('the same hash in another account does not count toward this one', async () => {
+    const { owner, account } = await world();
+    const other = await Account.create({ owner, name: 'Savings' });
+    await storePreNumberingPair(owner, other);
+
+    const here = await importFile(owner, account, csv(COFFEE, COFFEE));
+
+    assert.equal(here.created, 2);
+});

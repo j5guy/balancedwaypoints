@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.26
+
+- Importing the same CSV again no longer adds a third copy of two identical purchases (two $5.00 coffees on one day) that you had imported before version 1.9.23. If you already re-imported such a file after updating, one extra copy was added; delete it by hand. See [Duplicates and rules](../import-sync/duplicates-and-rules.md).
+
 ## v1.9.25
 
 - An invoice due today is no longer shown as **Overdue** in the evening. Overdue is now decided by the calendar day in your time zone ([Invoices](../business/invoices.md)), so it turns overdue the day after its due date. The Overdue filter and the print page agree.

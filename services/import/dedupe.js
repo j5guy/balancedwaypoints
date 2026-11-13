@@ -55,7 +55,8 @@ function importedIdForAccount(accountId, importedId) {
 // Two real purchases can be identical in everything an id is built from (two $5.00 coffees at one shop on one day). The first
 // keeps the plain id and each repeat within the file gets `:2`, `:3`..., so every one is kept the first time and a later
 // overlapping export (one taken before the second coffee posted, or ending that day) matches the stored first one but not the
-// new second one. Ids already stored stay valid: the first occurrence is unchanged. `eligible(row)` limits it to rows whose id
+// new second one. Ids already stored stay valid: the first occurrence is unchanged, and partitionNewRows below also
+// recognizes the repeats of a pair stored before the numbering existed. `eligible(row)` limits it to rows whose id
 // was derived from their content (an OFX row with a bank FITID has an id that is already unique).
 function numberRepeatedIds(rows, eligible = () => true) {
     const seen = new Map();
@@ -68,14 +69,43 @@ function numberRepeatedIds(rows, eligible = () => true) {
     return rows;
 }
 
+// A CSV id: the hash, plus `:n` on the nth identical row of a file.
+const CSV_REPEAT = /^([0-9a-f]{40})(?::(\d+))?$/;
+
+// Before 1.9.23 nothing numbered the repeats: two identical coffees in one file were both stored with the plain hash `X`
+// and none with `X:2`. Importing that file again now builds `X` and `X:2`, and `X:2` matches nothing stored, so it would be
+// added a third time. So a numbered CSV id counts as already imported when the account holds at least that many rows that
+// carry the hash, plain or numbered: `X:2` is existing once two such rows are stored, whichever way they got their ids.
+// Stored data is left as it is; this is the same answer for ids stored before and after the numbering.
 async function partitionNewRows(rows, transactionsDb, ownerId, accountId = null) {
-    const ids = rows.map(r => r.importedId).filter(Boolean);
-    const existing = await transactionsDb.findByImportedIds(ids, ownerId, accountId);
+    const wanted = new Set();
+    const highestRepeat = new Map(); // CSV hash -> the highest repeat number this file has for it
+    for (const row of rows) {
+        if (!row.importedId) continue;
+        wanted.add(row.importedId);
+        const csv = CSV_REPEAT.exec(row.importedId);
+        if (csv) highestRepeat.set(csv[1], Math.max(highestRepeat.get(csv[1]) || 1, Number(csv[2] || 1)));
+    }
+    for (const [hash, highest] of highestRepeat) {
+        wanted.add(hash);
+        for (let n = 2; n <= highest; n++) wanted.add(`${hash}:${n}`);
+    }
+
+    const existing = await transactionsDb.findByImportedIds([...wanted], ownerId, accountId);
     const existingIds = new Set(existing.map(t => t.importedId));
-    return {
-        newRows: rows.filter(r => !existingIds.has(r.importedId)),
-        duplicateCount: rows.length - rows.filter(r => !existingIds.has(r.importedId)).length
+    const storedWithHash = new Map();
+    for (const t of existing) {
+        const csv = CSV_REPEAT.exec(t.importedId || '');
+        if (csv) storedWithHash.set(csv[1], (storedWithHash.get(csv[1]) || 0) + 1);
+    }
+    const alreadyImported = (row) => {
+        if (existingIds.has(row.importedId)) return true;
+        const csv = CSV_REPEAT.exec(row.importedId || '');
+        return !!csv && Number(csv[2] || 1) <= (storedWithHash.get(csv[1]) || 0);
     };
+
+    const newRows = rows.filter(r => !alreadyImported(r));
+    return { newRows, duplicateCount: rows.length - newRows.length };
 }
 
 module.exports = { csvImportedId, ofxFallbackImportedId, ofxFitidImportedId, importedIdForAccount, numberRepeatedIds, partitionNewRows };

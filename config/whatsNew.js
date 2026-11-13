@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.26',
+        highlights: [
+            'CSV import: a pair of identical purchases you imported before 1.9.23 is no longer imported a third time'
+        ]
+    },
+    {
         version: 'v1.9.25',
         highlights: [
             'An invoice due today is no longer shown as overdue in the evening: overdue is judged by your own time zone',

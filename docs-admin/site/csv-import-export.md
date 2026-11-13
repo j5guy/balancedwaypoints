@@ -26,7 +26,7 @@ then reuse the same de-duplication (`services/import/dedupe.js`) and rules engin
 
 | Source | Parser | `importedId` |
 |---|---|---|
-| CSV | `services/import/csvImport.js` | SHA-1 of `accountId|date|amountCents|lowercase payee`; the nth identical row of a file gets `:n` (the first keeps the plain hash), via `numberRepeatedIds` in `services/import/dedupe.js`, which OFX shares |
+| CSV | `services/import/csvImport.js` | SHA-1 of `accountId|date|amountCents|lowercase payee`; the nth identical row of a file gets `:n` (the first keeps the plain hash), via `numberRepeatedIds` in `services/import/dedupe.js`, which OFX shares. `partitionNewRows` treats `X:n` as already imported once the account holds at least n rows carrying the hash `X` (plain or numbered), so a pair stored before 1.9.23 (two rows with the plain hash, none with `:2`) isn't imported again; stored ids are never rewritten |
 | OFX/QFX | `services/import/ofxImport.js` | `ofx:<accountId>:<FITID>`; with no (or a blank) FITID, `ofx:<accountId>:nofitid:<sha1 of date|amountCents|lowercase payee>`, repeats within the file numbered `:2`, `:3` (so identical purchases are both kept); a FITID that would make the id longer than 150 characters becomes `ofx:<accountId>:fitid-sha1:<sha1>` |
 | SimpleFIN | `services/import/simplefinImport.js` | `simplefin:<accountId>:<txn id>` |
 | Stripe | `services/stripe/mapping.js` | `stripe:<balance transaction id>[:fee|:payout]` |

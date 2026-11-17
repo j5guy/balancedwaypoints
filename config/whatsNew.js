@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.30',
+        highlights: [
+            'A business that has invoices can no longer be deleted; archive it instead'
+        ],
+        notes: [
+            {
+                title: 'Deleting a business',
+                text: 'Deleting a business (entity) used to leave its invoices without an issuer. An invoice that had already been sent could then show your own name instead of the business name when you printed or sent it again, and it no longer appeared under that business. Balanced now refuses to delete a business that has invoices, the same way it does for a customer, and suggests archiving it. A business without invoices can still be deleted. Deleting a project now also clears it from invoice lines that used it.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.29',
         highlights: [
             'Autopay bills: changing the amount now keeps the split lines in step'

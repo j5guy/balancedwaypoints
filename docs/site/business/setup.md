@@ -15,7 +15,7 @@ An **entity** is a separate set of books: a company or a rental property. Report
 1. Under **Entities** enter a **Name** and choose the **Kind**: **Business** or **Rental property** (pick rental so the entity uses the rental tax lines below).
 2. Click **Add entity**.
 
-Each row has **Rename**, **Archive** / **Unarchive** and **Delete**. Deleting an entity makes its accounts personal again; no transactions are removed. Names must be unique.
+Each row has **Rename**, **Archive** / **Unarchive** and **Delete**. Deleting an entity makes its accounts personal again; no transactions are removed. An entity that has [invoices](invoices.md) (even a draft or void one) can't be deleted: "This business has invoices. Archive it instead of deleting." Archive it to retire it; the invoices keep the business they were issued under. Names must be unique.
 
 ## Accounts
 

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.30
+
+- **Deleting a business.** Deleting a business (entity) used to leave its invoices without an issuer. An invoice that had already been sent could then show your own name instead of the business name when you printed or sent it again, and it no longer appeared under that business. Balanced now refuses to delete a business that has invoices, the same way it does for a customer, and suggests archiving it. A business without invoices can still be deleted. Deleting a project now also clears it from invoice lines that used it. See [Entities, accounts and tax lines](../business/setup.md).
+
 ## v1.9.29
 
 - **Autopay bills and split lines.** If an autopay bill (a schedule drafted from another account) was split between categories and you changed its amount because the real bill was different, both account balances changed but the split lines kept the old total. Your budget and Ready to Assign then drifted from the real balance, and the lines could not be fixed. Changing the amount now rescales the split lines in the same proportions, to the cent, so they always add up. Bills already edited this way are not repaired; edit the amount once more to bring the lines back in step. See [Autopay](../schedules/autopay.md).

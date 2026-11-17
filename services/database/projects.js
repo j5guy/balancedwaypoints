@@ -2,6 +2,7 @@ const Project = require('../../models/project');
 const Transaction = require('../../models/transaction');
 const Schedule = require('../../models/schedule');
 const Rule = require('../../models/rule');
+const Invoice = require('../../models/invoice');
 
 const list = (ownerId, { includeArchived = true } = {}) => {
     const query = { owner: ownerId };
@@ -45,6 +46,12 @@ const remove = async (id, ownerId) => {
             { owner: ownerId, 'occurrenceOverrides.splits.project': id },
             { $set: { 'occurrenceOverrides.$[].splits.$[s].project': null } },
             { arrayFilters: [{ 's.project': deleted._id }] }
+        ).exec();
+        // Invoice lines carry a project as a bookkeeping hint too.
+        await Invoice.updateMany(
+            { owner: ownerId, 'lines.project': id },
+            { $set: { 'lines.$[l].project': null } },
+            { arrayFilters: [{ 'l.project': deleted._id }] }
         ).exec();
     }
     return deleted;

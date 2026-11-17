@@ -57,6 +57,7 @@ async function update(req, res) {
 
 async function remove(req, res) {
     const entity = await entities.remove(req.params.id, req.session.userId);
+    if (entity === 'in-use') return res.status(409).json({ error: 'This business has invoices. Archive it instead of deleting.' });
     if (!entity) return res.status(404).json({ error: 'Not found' });
     res.status(204).end();
 }

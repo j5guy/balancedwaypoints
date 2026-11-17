@@ -13,7 +13,7 @@ A **project** is anything you want to attribute income or spending to: a product
 1. Open **Business > Projects** and click **Add project**.
 2. Enter a **Name** and click **Save** (or **Cancel**).
 
-Each row shows the **Name** and **Status** (Active or Archived) with the buttons **Rename**, **Archive** / **Unarchive** (hides it from pickers but keeps it on existing transactions) and **Delete**. Deleting asks `Delete "X"? Transactions that used it stay, but lose this project.` and also clears the project from schedules and rule actions that used it. Names must be unique.
+Each row shows the **Name** and **Status** (Active or Archived) with the buttons **Rename**, **Archive** / **Unarchive** (hides it from pickers but keeps it on existing transactions) and **Delete**. Deleting asks `Delete "X"? Transactions that used it stay, but lose this project.` and also clears the project from schedules, rule actions and invoice lines that used it. Names must be unique.
 
 ## Use a project
 

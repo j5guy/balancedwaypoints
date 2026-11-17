@@ -1,7 +1,7 @@
 const tags = require('../services/database/tags');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 
-const MAX_NAME_LENGTH = 40;
+const { MAX_NAME_LENGTH } = require('../models/tag');
 
 function serialize(tag) {
     return { id: tag._id, name: tag.name };

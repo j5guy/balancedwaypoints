@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.28
+
+- **Rules and tags.** A rule's **Add tag** name can now be at most 40 characters, like tags made on the Tags page. Before, a longer one could be saved, and then every bank sync or import that matched the rule failed to save the transaction, over and over, so it never reached your register. Balanced now saves such a transaction anyway (without the tag, with a warning) and skips tag names that cannot work. Also, rules remember tags by their name, so deleting a tag or renaming it used to leave the rule creating the old tag again at the next sync. Renaming a tag now renames it in your rules too, and deleting a tag removes the rule actions that add it. See [Conditions and actions](../rules/conditions-and-actions.md).
+
 ## v1.9.27
 
 - **Split schedules.** If you changed the amount of a split schedule without changing its split lines, Balanced saved it, and every transaction the schedule posted afterwards had an amount that did not match its split lines. The account balance followed the amount while your budget and reports followed the lines, so part of each payment went missing from category spending. Saving a schedule now refuses amounts and split lines that do not add up, and says how much is left. A schedule that was already saved that way no longer posts by itself: it becomes a reminder until you fix its split lines or amount, and posting one by hand is refused with a message. Transactions that were already posted keep what was posted. **Remind days before** must now be a whole number from 0 to 365. See [Split schedules](../schedules/split-schedules.md).

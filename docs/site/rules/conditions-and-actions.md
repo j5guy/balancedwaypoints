@@ -36,7 +36,7 @@ To match "spending over $100", the condition is **Amount (cents)** **less than**
 |---|---|---|
 | **Set category to** | Pick a category | Suggests that category. It must be one of your own categories, or the rule is refused when you save it. |
 | **Rename payee to** | Type a name | Replaces the payee with that name (created if new). |
-| **Add tag** | Type a tag name | Adds the tag (created if new). |
+| **Add tag** | Type a tag name (at most 40 characters) | Adds the tag (created if new). Renaming that tag on the Tags page renames it here too; deleting the tag removes this action. |
 | **Set project to** | Pick a project | Business mode only. Suggests that project. |
 
 Several actions can be on one rule. If more than one rule sets a category or a payee, the last matching rule wins; see [How rules work](how-rules-work.md#priority).

@@ -78,6 +78,10 @@
             categorySelect.hidden = !isCategory;
             projectSelect.hidden = !isProject;
             textInput.hidden = isCategory || isProject;
+            // A tag name is at most 40 characters, as on the Tags page (the server refuses a longer one).
+            textInput.placeholder = typeSelect.value === 'addTag' ? 'tag name' : 'value';
+            if (typeSelect.value === 'addTag') textInput.maxLength = 40;
+            else textInput.removeAttribute('maxlength');
         }
         typeSelect.addEventListener('change', syncVisibility);
         if (type) typeSelect.value = type;

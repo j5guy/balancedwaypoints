@@ -24,6 +24,8 @@ Type part of a tag name into the **Tags** filter box under the register's headin
 
 Deleting a tag removes it from every transaction and every schedule (including single-occurrence edits of a schedule) that carried it.
 
+Renaming or deleting a tag also updates the [rules](../rules/conditions-and-actions.md) that add it: a rename changes the name in the rule, and deleting the tag removes the rule's **Add tag** action, so the old tag is not created again by the next import or bank sync.
+
 ## Tags from rules, schedules and imports
 
 - A rule action **Add tag** adds a tag to matching transactions during import, bank sync or **Apply rules**. See [Conditions and actions](../rules/conditions-and-actions.md).

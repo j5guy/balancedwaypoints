@@ -64,6 +64,7 @@ async function importEntries(connection, balanceTransactions, warnings) {
         try {
             const isFee = entry.kind === 'fee';
             const suggestion = await applyRulesResolved(activeRules, { payee: isFee ? 'Stripe' : '', notes: entry.notes, amountCents: entry.amountCents }, ownerId);
+            warnings.push(...suggestion.problems.map((p) => `${p}; the transaction was saved without it`));
             let payeeId = suggestion.payee ? suggestion.payee._id : null;
             if (!payeeId && isFee) {
                 if (!stripePayeeId) stripePayeeId = (await payeesDb.findOrCreateByName('Stripe', ownerId))._id;

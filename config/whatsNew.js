@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.28',
+        highlights: [
+            'Rules: a bad "Add tag" value no longer makes bank transactions disappear, and renaming or deleting a tag updates your rules'
+        ],
+        notes: [
+            {
+                title: 'Rules and tags',
+                text: 'A rule\'s Add tag name can now be at most 40 characters, like tags made on the Tags page. Before, a longer one could be saved, and then every bank sync or import that matched the rule failed to save the transaction, over and over, so it never reached your register. Balanced now saves such a transaction anyway (without the tag, with a warning) and skips tag names that cannot work. Also, rules remember tags by their name, so deleting a tag or renaming it used to leave the rule creating the old tag again at the next sync. Renaming a tag now renames it in your rules too, and deleting a tag removes the rule actions that add it.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.27',
         highlights: [
             'Split schedules: the lines must add up to the amount when you edit one, and an out-of-step schedule no longer posts skewed transactions'

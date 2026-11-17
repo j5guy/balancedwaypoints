@@ -2,6 +2,7 @@ const rules = require('../services/database/rules');
 const projectsDb = require('../services/database/projects');
 const refs = require('../services/database/refs');
 const Category = require('../models/category');
+const { MAX_NAME_LENGTH: MAX_TAG_NAME_LENGTH } = require('../models/tag');
 const { CONDITION_FIELDS, CONDITION_OPERATORS, ACTION_TYPES } = require('../models/rule');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { LIMITS, checkText } = require('../utils/validate');
@@ -39,6 +40,13 @@ function validate({ conditions, actions, name }) {
     }
     for (const a of actions || []) {
         if (!ACTION_TYPES.includes(a.type)) return `Invalid action type: ${a.type}`;
+        // A rule's "Add tag" creates the tag when the rule matches. A value over the Tags page's limit (the model allowed 500
+        // characters here) made that creation fail every time, and in the bank syncs the failure cost the whole transaction.
+        if (a.type === 'addTag') {
+            const tagName = String(a.value === undefined || a.value === null ? '' : a.value).trim();
+            if (!tagName) return 'Enter a tag name in an "add tag" action';
+            if (tagName.length > MAX_TAG_NAME_LENGTH) return `A tag name in an "add tag" action must be ${MAX_TAG_NAME_LENGTH} characters or fewer`;
+        }
     }
     return null;
 }

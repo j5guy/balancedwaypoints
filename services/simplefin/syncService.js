@@ -106,6 +106,7 @@ async function applyAccountSync(ownerId, localAccount, remote, activeRules) {
     for (const row of newRows) {
         try {
             const suggestion = await applyRulesResolved(activeRules, { payee: row.payeeName, notes: row.notes, amountCents: row.amountCents }, ownerId);
+            warnings.push(...suggestion.problems.map((p) => `"${localAccount.name}": ${p}; the transaction was saved without it`));
             await transactionsDb.create({
                 owner: ownerId,
                 account: localAccount._id,

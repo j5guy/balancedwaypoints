@@ -30,7 +30,7 @@ You can also start from a transaction: see [Create a schedule from a transaction
 | **Transfer to** | Only for a transfer. |
 | **Next date** | Required. The first occurrence. "Used as a starting point — automatically snapped forward to the next date matching the rule below" for weekday or day-of-month repeats. |
 | **End date (optional)** | The schedule stops after this date. Hidden for one-time schedules. |
-| **Remind days before** | How many days before the due date it shows as **Due soon** and (if enabled) emails you. Default 3. |
+| **Remind days before** | How many days before the due date it shows as **Due soon** and (if enabled) emails you. A whole number from 0 to 365. Default 3. |
 | **Repeats** | See [Repeat options](repeat-options.md). |
 | **Notes** | Copied onto each posted transaction. |
 | **Auto-enter into the register when due (otherwise just a reminder)** | See [Auto-enter vs. reminder](auto-enter-and-reminders.md). |

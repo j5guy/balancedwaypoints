@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.27
+
+- **Split schedules.** If you changed the amount of a split schedule without changing its split lines, Balanced saved it, and every transaction the schedule posted afterwards had an amount that did not match its split lines. The account balance followed the amount while your budget and reports followed the lines, so part of each payment went missing from category spending. Saving a schedule now refuses amounts and split lines that do not add up, and says how much is left. A schedule that was already saved that way no longer posts by itself: it becomes a reminder until you fix its split lines or amount, and posting one by hand is refused with a message. Transactions that were already posted keep what was posted. **Remind days before** must now be a whole number from 0 to 365. See [Split schedules](../schedules/split-schedules.md).
+
 ## v1.9.26
 
 - Importing the same CSV again no longer adds a third copy of two identical purchases (two $5.00 coffees on one day) that you had imported before version 1.9.23. If you already re-imported such a file after updating, one extra copy was added; delete it by hand. See [Duplicates and rules](../import-sync/duplicates-and-rules.md).

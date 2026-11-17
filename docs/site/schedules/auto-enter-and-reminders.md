@@ -10,6 +10,8 @@ order: 74
 
 Tick **Auto-enter into the register when due (otherwise just a reminder)** and Balanced posts the transaction itself on the due date (see [How schedules work](how-schedules-work.md)). Use this for things that always happen: a paycheck, rent, a standing transfer. You can toggle it any time from the **Auto-enter** checkbox in the schedules table.
 
+A split schedule whose split lines do not add up to its amount is not auto-entered: it is switched to reminder-only until you fix it (see [Split schedules](split-schedules.md)).
+
 ## Reminder only
 
 With auto-enter off the schedule never creates a transaction by itself. Instead:

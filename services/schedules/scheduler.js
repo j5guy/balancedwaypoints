@@ -14,6 +14,7 @@ const transactionsDb = require('../database/transactions');
 const nextOccurrence = require('./nextOccurrence');
 const { resolve: resolveOverride, resolvedDate } = require('./occurrenceOverrides');
 const { advanceNextDatePastPosted } = require('./occurrenceProjection');
+const { occurrenceSplitProblem } = require('./splitTotals');
 const Payee = require('../../models/payee');
 const Tag = require('../../models/tag');
 
@@ -77,6 +78,14 @@ async function runDueSchedulesOnce() {
                   try {
                     // A per-occurrence edit replaces the schedule's own details.
                     const fields = override || schedule;
+                    // Split lines that don't add up to the amount would post a transaction whose balance and whose category
+                    // spending disagree, every occurrence. Stop posting this schedule by itself (it stays as a reminder in the
+                    // register's upcoming rows) and say why, instead of posting skewed data or failing at every run.
+                    if (!schedule.transferAccount && occurrenceSplitProblem(fields)) {
+                        await schedulesDb.update(schedule._id, { autoEnter: false }, schedule.owner);
+                        logger.error(`Schedule "${schedule.name}" (${schedule._id}) was switched to reminder-only: its split lines do not add up to its amount for ${date.toISOString().slice(0, 10)}. Edit the schedule to fix it, then turn auto-enter back on.`);
+                        break;
+                    }
                     const live = await liveReferences(schedule, fields);
                     const postDate = resolvedDate(override, date);
                     if (schedule.transferAccount) {

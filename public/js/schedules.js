@@ -587,6 +587,11 @@
                 if (isSplitMode()) {
                     body.splits = readSplits();
                     if (!body.splits.length) throw new Error('Add at least one split line with a category, or remove the split');
+                    // The server refuses it too; saying so here shows how far off the lines are before anything is sent.
+                    const remaining = amountCents - body.splits.reduce((sum, s) => sum + s.amountCents, 0);
+                    if (remaining !== 0) {
+                        throw new Error(`Split amounts must add up to the schedule total: ${window.BWMoney.formatCents(Math.abs(remaining))} ${remaining > 0 ? 'left to assign' : 'over'}`);
+                    }
                     body.category = null;
                 } else {
                     body.splits = [];

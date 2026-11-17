@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.27',
+        highlights: [
+            'Split schedules: the lines must add up to the amount when you edit one, and an out-of-step schedule no longer posts skewed transactions'
+        ],
+        notes: [
+            {
+                title: 'Split schedules',
+                text: 'If you changed the amount of a split schedule without changing its split lines, Balanced saved it, and every transaction the schedule posted afterwards had an amount that did not match its split lines. The account balance followed the amount while your budget and reports followed the lines, so part of each payment went missing from category spending. Saving a schedule now refuses amounts and split lines that do not add up, and says how much is left. A schedule that was already saved that way no longer posts by itself: it becomes a reminder until you fix its split lines or amount, and posting one by hand is refused with a message. Transactions that were already posted keep what was posted. Remind days before must now be a whole number from 0 to 365.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.26',
         highlights: [
             'CSV import: a pair of identical purchases you imported before 1.9.23 is no longer imported a third time'

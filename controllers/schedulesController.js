@@ -12,6 +12,7 @@ const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../uti
 const { todayInZone, toCalendarDate } = require('../utils/timezone');
 const timezoneSettings = require('../services/settings/timezone');
 const usersDb = require('../services/database/users');
+const { splitTotalProblem, occurrenceSplitProblem } = require('../services/schedules/splitTotals');
 
 // The only ordinals accepted for an 'ordinalWeekday' schedule (see
 // models/schedule.js) — 1st through 4th, or -1 for "last", matching the
@@ -130,6 +131,8 @@ function inputProblem(body) {
     return firstProblem(
         checkText('Name', name, { max: LIMITS.name }),
         checkInt('amountCents', amountCents, { required: false }),
+        // A non-number used to be a 500 (CastError) and a huge one made the schedule "due soon" for ever.
+        checkInt('reminderDaysBefore', body && body.reminderDaysBefore, { required: false, min: 0, max: 365 }),
         checkDate('nextDate', nextDate, { required: false }),
         checkDate('endDate', endDate, { required: false }),
         checkText('Notes', notes, { max: LIMITS.text }),
@@ -137,12 +140,7 @@ function inputProblem(body) {
     );
 }
 
-function validateSplits(amountCents, splits) {
-    if (!splits || splits.length === 0) return null;
-    const sum = splits.reduce((s, split) => s + Number(split.amountCents), 0);
-    if (sum !== Number(amountCents)) return 'Split amounts must add up to the schedule total';
-    return null;
-}
+const validateSplits = splitTotalProblem;
 
 // Every write below resolves access via the schedule's own `account` (not
 // a flat req.session.userId match, or the `?for=` owner-switcher other
@@ -361,6 +359,16 @@ async function update(req, res) {
         // transferAccount already fully describes the money movement.
         data.autopayFromAccount = null;
     } else {
+        // The final amount and split lines (what this request sets, else what is stored) must still add up. Only when the request
+        // touches one of them, so an unrelated edit (the auto-enter checkbox) of a schedule that was saved out of step earlier
+        // isn't blocked. A request that changes only the amount used to leave the stored splits at the old total.
+        if (amountCents !== undefined || splits !== undefined) {
+            const splitError = validateSplits(
+                amountCents !== undefined ? amountCents : existing.amountCents,
+                splits !== undefined ? splits : existing.splits
+            );
+            if (splitError) return res.status(400).json({ error: splitError });
+        }
         if (transferAccount !== undefined) data.transferAccount = null;
         if (payee !== undefined) data.payee = payee || null;
         if (splits !== undefined) { data.splits = splits; data.category = splits.length ? null : (category || null); }
@@ -582,6 +590,10 @@ async function postOccurrence(req, res) {
     const occDate = new Date(occurrenceDate);
     const override = resolveOverride(schedule.occurrenceOverrides, occDate, schedule.frequency);
     const fields = override || schedule;
+    // Posting split lines that don't add up to the amount would skew the budget and reports from then on.
+    if (!schedule.transferAccount && occurrenceSplitProblem(fields)) {
+        return res.status(400).json({ error: 'This occurrence\'s split lines don\'t add up to its amount. Edit the schedule (or this occurrence) so they do, then post it.' });
+    }
     // Posted dates are calendar days (UTC midnight), not instants: `today` is the poster's own today.
     let postDate;
     if (postTo === 'today') {

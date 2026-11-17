@@ -11,6 +11,18 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.9.29',
+        highlights: [
+            'Autopay bills: changing the amount now keeps the split lines in step'
+        ],
+        notes: [
+            {
+                title: 'Editing an autopay bill\'s amount',
+                text: 'If an autopay bill (a schedule drafted from another account) was split between categories and you changed its amount because the real bill was different, both account balances changed but the split lines kept the old total. Your budget and Ready to Assign then drifted from the real balance, and the lines could not be fixed. Changing the amount now rescales the split lines in the same proportions, to the cent, so they always add up. Bills that were already edited this way are not repaired; edit the amount once more to bring the lines back in step.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.28',
         highlights: [
             'Rules: a bad "Add tag" value no longer makes bank transactions disappear, and renaming or deleting a tag updates your rules'

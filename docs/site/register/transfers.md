@@ -27,7 +27,7 @@ If the date is in the future, the transfer is saved as a one-time schedule inste
 
 ## Edit a transfer
 
-Click **✎** on either entry. The card is **Edit transfer**. You can change the **Date**, **Amount**, **Notes** and **Cleared** state. A banner warns "This is a transfer — date, amount, and notes changes apply to BOTH sides of it." You can't change the accounts, payee, category or tags. To use different accounts, delete the transfer and make a new one.
+Click **✎** on either entry. The card is **Edit transfer**. (An [autopay](../schedules/autopay.md) bill drafted from another account is linked the same way; changing its amount also rescales its split lines, if it has any.) You can change the **Date**, **Amount**, **Notes** and **Cleared** state. A banner warns "This is a transfer — date, amount, and notes changes apply to BOTH sides of it." You can't change the accounts, payee, category or tags. To use different accounts, delete the transfer and make a new one.
 
 ## Convert an entry to a transfer
 

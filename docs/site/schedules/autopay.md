@@ -18,6 +18,8 @@ If the money actually comes out of a different account, pick it under **Drafted 
 
 When such a schedule posts, Balanced creates **two linked entries**: the bill in the schedule's account (with the payee and category) and the draft leaving the other account. They are linked like a transfer, so deleting one deletes the other. The account you choose can't be the same as the schedule's account, must be yours, and isn't available on transfer schedules.
 
+If you change the **Amount** of either entry (the real bill was different), both entries follow, and if the bill is split between categories its split lines are rescaled in the same proportions to the new total (to the cent), so your budget stays in step with the balances. Date and notes also change on both.
+
 :::tip Check both registers after the first posting
 Open both accounts' registers after the first occurrence posts to confirm the balances are what you expect, and adjust the setup if not.
 :::

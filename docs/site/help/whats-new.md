@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.9.29
+
+- **Autopay bills and split lines.** If an autopay bill (a schedule drafted from another account) was split between categories and you changed its amount because the real bill was different, both account balances changed but the split lines kept the old total. Your budget and Ready to Assign then drifted from the real balance, and the lines could not be fixed. Changing the amount now rescales the split lines in the same proportions, to the cent, so they always add up. Bills already edited this way are not repaired; edit the amount once more to bring the lines back in step. See [Autopay](../schedules/autopay.md).
+
 ## v1.9.28
 
 - **Rules and tags.** A rule's **Add tag** name can now be at most 40 characters, like tags made on the Tags page. Before, a longer one could be saved, and then every bank sync or import that matched the rule failed to save the transaction, over and over, so it never reached your register. Balanced now saves such a transaction anyway (without the tag, with a warning) and skips tag names that cannot work. Also, rules remember tags by their name, so deleting a tag or renaming it used to leave the rule creating the old tag again at the next sync. Renaming a tag now renames it in your rules too, and deleting a tag removes the rule actions that add it. See [Conditions and actions](../rules/conditions-and-actions.md).

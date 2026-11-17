@@ -299,9 +299,40 @@ async function update(req, res) {
         const transferAccess = await requireAccountAccess(req, res, existing.transferAccount, { write: true });
         if (!transferAccess) return;
 
-        const { account, payee, category, splits, tags, cleared, date, amountCents, notes } = req.body || {};
-        if (account !== undefined || payee !== undefined || category !== undefined || splits !== undefined || tags !== undefined) {
+        const { account, payee, category, project, splits, tags, cleared, date, amountCents, notes } = req.body || {};
+        if (account !== undefined) {
             return res.status(400).json({ error: 'Only date, amount, notes, and cleared status can be edited on a transfer' });
+        }
+        // An autopay bill is a pair like a transfer, but its billed leg carries a payee, category (or split lines), project and
+        // tags, and they are editable there like on any transaction. Treating it as a plain transfer made the amount editable
+        // while the split lines were not, so an edited amount left the lines at the old total (budget activity follows the lines,
+        // balances the amount) with no way to fix it, and a wrong payee or category could only be fixed by deleting the pair.
+        const bill = existing.autopay ? await transactions.autopayBillLeg(existing, access.ownerId) : null;
+        const touchesBillFields = payee !== undefined || category !== undefined || project !== undefined || splits !== undefined || tags !== undefined;
+        if (touchesBillFields) {
+            if (!bill || String(bill._id) !== String(existing._id)) {
+                return res.status(400).json({ error: existing.autopay
+                    ? 'Payee, category, project, splits and tags of an autopay bill can only be edited on the billed account\'s side'
+                    : 'Only date, amount, notes, and cleared status can be edited on a transfer' });
+            }
+            if (!(await projectsAreValid(access.ownerId, project, splits))) return res.status(400).json({ error: 'Unknown project' });
+            const unknownRefMessage = await refs.unknownRef(access.ownerId, { category, payee, tags, splits });
+            if (unknownRefMessage) return res.status(400).json({ error: unknownRefMessage });
+        }
+        let billChange = null;
+        if (bill) {
+            // The billed leg's amount once this request is applied (the draft leg mirrors the magnitude, each keeps its sign).
+            const billAmount = amountCents !== undefined
+                ? (bill.amountCents < 0 ? -1 : 1) * Math.abs(Number(amountCents))
+                : bill.amountCents;
+            if (splits !== undefined) {
+                const splitError = validateSplits(billAmount, splits);
+                if (splitError) return res.status(400).json({ error: splitError });
+            } else if (billAmount !== bill.amountCents && bill.splits && bill.splits.length
+                && bill.splits.reduce((sum, s) => sum + s.amountCents, 0) === 0) {
+                return res.status(400).json({ error: 'This bill\'s split lines add up to zero, so they can\'t be scaled to the new amount. Send the split lines too.' });
+            }
+            billChange = { id: bill._id, fields: touchesBillFields ? { payee, category, project, tags, splits } : {} };
         }
         // Moving OUT of 'reconciled' has to go through unreconcile() instead
         // — it also backs this transaction's amount out of the account's
@@ -315,9 +346,9 @@ async function update(req, res) {
             && (existing.cleared === 'reconciled' || await transactions.transferHasReconciledLeg(existing.transferId, access.ownerId))) {
             return res.status(400).json({ error: RECONCILED_LOCKED });
         }
-        if (date !== undefined || amountCents !== undefined || notes !== undefined) {
+        if (date !== undefined || amountCents !== undefined || notes !== undefined || touchesBillFields) {
             const legs = await transactions.updateTransferPair(existing.transferId, access.ownerId, {
-                date, amountCents: amountCents !== undefined ? Number(amountCents) : undefined, notes
+                date, amountCents: amountCents !== undefined ? Number(amountCents) : undefined, notes, bill: billChange
             });
             if (!legs) return res.status(404).json({ error: 'Not found' });
         }

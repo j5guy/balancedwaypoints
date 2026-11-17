@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Transaction = require('../../models/transaction');
 const Account = require('../../models/account');
+const Schedule = require('../../models/schedule');
 require('../../models/project'); // registers the model populateOpts' project paths refer to
 const { encryptNotes, decryptNotes, decryptSplitsInPlace, encryptSplitsForWrite } = require('./notesCrypto');
 const { endOfDay } = require('../../utils/dateRange');
@@ -252,7 +253,50 @@ const removeTransferPair = async (transferId, ownerId) => Transaction.deleteMany
 // null if transferId doesn't resolve to exactly two legs (already deleted,
 // or a data inconsistency), same "not found" shape findOneAndUpdate's null
 // already gives update()'s non-transfer path.
-const updateTransferPair = async (transferId, ownerId, { date, amountCents, notes }) => {
+// Splits an amount over lines in proportion to their old amounts, in whole cents that add up to exactly `newTotal` (the
+// leftover cents go to the lines with the largest remainders). BigInt, since cents times cents can pass 2^53. Returns null
+// when the old lines add up to zero, which has no proportions to keep.
+function scaleCents(amounts, newTotal) {
+    const oldTotal = amounts.reduce((sum, a) => sum + a, 0);
+    if (oldTotal === 0) return null;
+    const total = BigInt(newTotal);
+    const old = BigInt(oldTotal);
+    const raw = amounts.map((a) => BigInt(a) * total);
+    const scaled = raw.map((r) => r / old);
+    let leftover = total - scaled.reduce((sum, v) => sum + v, 0n);
+    const step = leftover >= 0n ? 1n : -1n;
+    const abs = (v) => (v < 0n ? -v : v);
+    const order = raw.map((r, i) => ({ i, frac: abs(r % old) })).sort((x, y) => (x.frac === y.frac ? x.i - y.i : (x.frac > y.frac ? -1 : 1)));
+    for (let k = 0; leftover !== 0n; k = (k + 1) % order.length) {
+        scaled[order[k].i] += step;
+        leftover -= step;
+    }
+    return scaled.map(Number);
+}
+
+// An autopay pair's billed leg: the one that carries the payee, category, project, splits and tags (the other leg is the
+// draft from the paying account and carries none). With neither carrying anything, the schedule says which account is billed.
+// null for a plain transfer, or when it can't be told.
+const autopayBillLeg = async (existing, ownerId) => {
+    if (!existing || !existing.autopay || !existing.transferId) return null;
+    const legs = await Transaction.find({ transferId: existing.transferId, owner: ownerId }).exec();
+    if (legs.length !== 2) return null;
+    const hasContent = (l) => !!(l.payee || l.category || l.project || (l.splits && l.splits.length) || (l.tags && l.tags.length));
+    const withContent = legs.filter(hasContent);
+    if (withContent.length === 1) return decorate(withContent[0]);
+    if (existing.schedule) {
+        const schedule = await Schedule.findById(existing.schedule).select('account').lean().exec();
+        const billed = schedule && legs.find((l) => String(l.account) === String(schedule.account));
+        if (billed) return decorate(billed);
+    }
+    return null;
+};
+
+// `bill` ({ id, fields: { payee, category, project, tags, splits } }, fields optional) is the billed leg of an autopay pair
+// and what to change on it. It is written in the same update as the amount, together with its split lines: when the amount
+// changes and no new lines are given, the lines are scaled to the new amount, so they never stop adding up to it (budget
+// activity follows the lines, balances the amount).
+const updateTransferPair = async (transferId, ownerId, { date, amountCents, notes, bill = null }) => {
     const legs = await Transaction.find({ transferId, owner: ownerId }).exec();
     if (legs.length !== 2) return null;
 
@@ -270,6 +314,27 @@ const updateTransferPair = async (transferId, ownerId, { date, amountCents, note
         }
         if (encryptedNotes) Object.assign(data, encryptedNotes);
         if (amountCents !== undefined) data.amountCents = leg.amountCents < 0 ? -Math.abs(amountCents) : Math.abs(amountCents);
+        if (bill && String(leg._id) === String(bill.id)) {
+            const f = bill.fields || {};
+            const splitting = Array.isArray(f.splits) && f.splits.length > 0;
+            if (f.payee !== undefined) data.payee = f.payee || null;
+            if (f.splits !== undefined) {
+                data.splits = encryptSplitsForWrite(f.splits, ownerId);
+                data.category = splitting ? null : (f.category || null);
+            } else if (f.category !== undefined) {
+                data.category = f.category || null;
+            }
+            if (splitting) data.project = null;
+            else if (f.project !== undefined) data.project = f.project || null;
+            if (f.tags !== undefined) data.tags = f.tags;
+            // The amount moved and the lines weren't given: keep them in proportion, notes and all (they are stored encrypted, so
+            // only the amounts are touched here).
+            if (f.splits === undefined && data.amountCents !== undefined && leg.splits.length) {
+                const lines = leg.toObject().splits;
+                const scaled = scaleCents(lines.map((l) => l.amountCents), data.amountCents);
+                if (scaled) data.splits = lines.map((l, i) => ({ ...l, amountCents: scaled[i] }));
+            }
+        }
         return Transaction.updateOne({ _id: leg._id }, data);
     }));
 
@@ -348,6 +413,6 @@ const sumForCategoryMonth = async (categoryId, month, ownerId) => {
 
 module.exports = {
     list, findById, findByIdRaw, findByImportedIds, existsForAccount, create, update, remove,
-    createTransfer, updateTransferPair, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
+    createTransfer, updateTransferPair, autopayBillLeg, scaleCents, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
     insertPair, markReconciled, revertReconciled, transferHasReconciledLeg, unreconcile, manualSortOrderFor
 };

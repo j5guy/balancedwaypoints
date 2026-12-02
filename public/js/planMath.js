@@ -95,5 +95,40 @@
         return bestGap <= 0.02 ? best : null;
     }
 
-    return { PER_YEAR, FREQUENCY_LABELS, PERIODS, SECTIONS, FREQUENCIES, yearlyCents, periodCents, breakdown, counts, summarize, frequencyForTimesPerYear };
+    // Lines are matched across plans by section and name (ignoring case and surrounding spaces), so "Netflix" in one plan
+    // lines up with "netflix" in another.
+    function lineKey(item) {
+        return `${item.section}|${String(item.name || '').trim().toLowerCase()}`;
+    }
+
+    // One row per distinct line across `plans` ([{ id, name, items }]), for the chosen period:
+    //   { key, section, name, values: { [planId]: { cents, counted } }, differs }
+    // A plan that has no such line has no entry in `values` (absent, which is not the same as $0.00). A line switched off
+    // in a plan is present but counts as 0 there. Two lines with the same name in one plan are added together. `differs` is
+    // true when the plans do not all give the same amount, an absent line counting as 0.
+    function compareLines(plans, period) {
+        const rows = new Map();
+        (plans || []).forEach((plan) => {
+            (plan.items || []).filter((item) => !item.dismissed).forEach((item) => {
+                const key = lineKey(item);
+                if (!rows.has(key)) rows.set(key, { key, section: item.section, name: String(item.name || '').trim(), values: {}, differs: false });
+                const row = rows.get(key);
+                const value = row.values[plan.id] || { cents: 0, counted: false };
+                if (counts(item)) {
+                    value.cents += periodCents(item.amountCents, item.frequency, period);
+                    value.counted = true;
+                }
+                row.values[plan.id] = value;
+            });
+        });
+        const order = { income: 0, transfer: 1, expense: 2 };
+        const list = [...rows.values()].sort((a, b) => (order[a.section] - order[b.section]) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+        list.forEach((row) => {
+            const amounts = plans.map((plan) => (row.values[plan.id] ? row.values[plan.id].cents : 0));
+            row.differs = amounts.some((cents) => cents !== amounts[0]);
+        });
+        return list;
+    }
+
+    return { PER_YEAR, FREQUENCY_LABELS, PERIODS, SECTIONS, FREQUENCIES, yearlyCents, periodCents, breakdown, counts, summarize, frequencyForTimesPerYear, lineKey, compareLines };
 });

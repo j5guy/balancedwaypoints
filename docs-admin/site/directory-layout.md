@@ -51,7 +51,7 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 | `logging/` | Syslog/HTTP log transports. |
 | `mail/` | System and per-user mailers and the email templates. |
 | `metrics/` | Prometheus registry and Pushgateway pusher. |
-| `plan/` | Plan page suggestions from schedules and the register. |
+| `plan/` | Plan page suggestions from schedules and the register, and the CSV export (`csvExport.js`). |
 | `reports/` | Spending, income/expense, net worth, summary, forecast and business reports. |
 | `rules/` | `applyRules.js`. |
 | `schedules/` | Recurrence math, per-occurrence overrides, projection and the auto-enter scheduler. |

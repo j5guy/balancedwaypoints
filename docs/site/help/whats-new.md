@@ -8,6 +8,12 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.11.0
+
+- **Several plans, side by side.** Duplicate a plan to a new tab, rename tabs, and compare plans live while you edit or line by line on the Compare tab. See [Compare plans](../plan/compare-plans.md).
+- **Plan report and CSV export.** Print a report of one plan, a comparison or every plan, or download a plan (or all plans, with a comparison) as a spreadsheet. See [Plan report and CSV export](../plan/report-and-export.md).
+- Your existing plan lines are on a plan called **My plan**.
+
 ## v1.10.0
 
 - **New Plan page.** A live worksheet of income, transfers and expenses, each worked out per day, week, bi-week, month, quarter and year, with what is left over or how far you are short. Change an amount or how often it repeats, switch a line off to see the plan without it, or add and delete lines, and every total updates as you type. Balanced can pre-fill it from your active schedules and from bills, paychecks and transfers it finds repeating in your register. See [Plan](../plan/index.md).

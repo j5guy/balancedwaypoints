@@ -101,4 +101,4 @@ To seed a rich account without typing, set `DEMO_MODE=true` **on a throwaway dat
 
 ## Where to add tests if you start
 
-The natural seams are pure modules with no I/O: `services/schedules/nextOccurrence.js`, `occurrenceOverrides.js`, `services/rules/applyRules.js`, `services/plan/suggestions.js` and `public/js/planMath.js` (covered by `test/plan.test.js`), `services/import/csvImport.js` and `ofxImport.js`, `utils/invoiceMath.js`, `utils/versionCompare.js`, and the envelope math in `services/budget/envelope.js` (with a test MongoDB).
+The natural seams are pure modules with no I/O: `services/schedules/nextOccurrence.js`, `occurrenceOverrides.js`, `services/rules/applyRules.js`, `services/plan/suggestions.js` and `public/js/planMath.js` including `compareLines`, and `services/plan/csvExport.js` (covered by `test/plan.test.js`), `services/import/csvImport.js` and `ofxImport.js`, `utils/invoiceMath.js`, `utils/versionCompare.js`, and the envelope math in `services/budget/envelope.js` (with a test MongoDB).

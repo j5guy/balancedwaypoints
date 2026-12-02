@@ -240,3 +240,232 @@ table.plan-table {
     cursor: pointer;
     font: inherit;
 }
+
+// The Plan report (views/plan/report.ejs, public/js/planReport.js).
+.plan-report-section {
+    margin-bottom: 28px;
+
+    h2 {
+        margin: 0 0 8px;
+    }
+}
+
+.plan-verdict {
+    font-size: 1.05rem;
+    margin: 0 0 12px;
+}
+
+.plan-bar-cell {
+    width: 140px;
+
+    progress {
+        width: 120px;
+        height: 8px;
+        border: 0;
+        border-radius: $radius-full;
+        overflow: hidden;
+        background: $bg-secondary;
+        accent-color: $accent;
+
+        &::-webkit-progress-bar {
+            background: $bg-secondary;
+        }
+
+        &::-webkit-progress-value {
+            background: $accent;
+        }
+
+        &::-moz-progress-bar {
+            background: $accent;
+        }
+    }
+}
+
+// On paper: just the report, in black on white, with tables allowed to break between rows.
+@media print {
+    .nav,
+    .plan-no-print,
+    .startup-issue-banner,
+    .demo-credentials-banner {
+        display: none !important;
+    }
+
+    .page-plan-report {
+        max-width: none;
+        padding: 0;
+        color: #000;
+        background: #fff;
+
+        .table-wrap {
+            overflow: visible;
+            border-color: #999;
+            background: #fff;
+        }
+
+        table.data-table {
+            font-size: 0.8rem;
+
+            th,
+            td {
+                color: #000;
+                background: #fff;
+            }
+
+            tr {
+                break-inside: avoid;
+            }
+        }
+
+        .plan-report-section {
+            break-inside: avoid-page;
+        }
+
+        .is-selected {
+            background: #eee;
+        }
+    }
+}
+
+// Tabs: one per plan, then Compare, then the + button.
+.plan-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+    border-bottom: 2px solid $border;
+
+    .plan-tab {
+        padding: 8px 16px;
+        border: 1px solid $border;
+        border-bottom: 0;
+        border-radius: $radius-md $radius-md 0 0;
+        background: $bg-secondary;
+        color: $text-secondary;
+        font: inherit;
+        cursor: pointer;
+        margin-bottom: -2px;
+
+        &:hover {
+            background: $bg-hover;
+        }
+
+        &.is-active {
+            background: $bg-card;
+            color: $text-primary;
+            font-weight: 700;
+            border-bottom: 2px solid $bg-card;
+        }
+
+        &.plan-tab-compare {
+            font-style: italic;
+        }
+
+        &.plan-tab-add {
+            font-weight: 700;
+            padding: 8px 12px;
+        }
+    }
+}
+
+.plan-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+
+    .plan-toolbar-gap {
+        flex: 1;
+    }
+
+    .plan-sort-label,
+    .plan-compare-with {
+        color: $text-muted;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+// "+$120.00 vs Original" under each of the four totals.
+.plan-summary-delta {
+    min-height: 1.1em;
+    font-size: 0.78rem;
+    opacity: 0.85;
+}
+
+// The comparison (the Compare tab, and the comparison part of the report).
+.plan-compare-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border: 1px solid $border;
+    border-radius: $radius-lg;
+    background: $bg-card;
+
+    .plan-compare-plans {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .plan-baseline {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: $text-muted;
+        font-size: 0.85rem;
+    }
+}
+
+.plan-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.plan-delta {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 0.8rem;
+    // Neutral on purpose: more income is good and more expense is not, so a sign alone does not say which way is better.
+    color: $text-muted;
+}
+
+.plan-absent {
+    color: $text-muted;
+    font-style: italic;
+    font-family: $font-family;
+    font-size: 0.8rem;
+}
+
+// One plan inside the report: a title, then its sections.
+.plan-report-plan {
+    margin-bottom: 36px;
+
+    .plan-report-title {
+        margin: 0 0 8px;
+        padding-bottom: 6px;
+        border-bottom: 2px solid $border;
+    }
+
+    h3 {
+        margin: 20px 0 6px;
+    }
+}
+
+@media print {
+    // With several plans in the report, each one starts on a fresh page.
+    .plan-report-plan + .plan-report-plan {
+        break-before: page;
+    }
+}

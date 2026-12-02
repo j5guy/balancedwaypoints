@@ -1,3 +1,12 @@
+v1.11.0
+-------
+Added: several plans on the Plan page, one tab each. models/plan.js (owner, name, sortOrder; unique { owner, name }) and services/database/plans.js (ensureDefault, create, duplicate, rename, remove, freeName). PlanItem gained `plan`; its unique partial index is now { owner, plan, sourceKey }. New API: POST /api/plan/plans ({ name, from? } duplicates), PUT/DELETE /api/plan/plans/:id (409 on a duplicate name or the last plan). GET /api/plan returns every plan with its lines; the other plan routes take `plan` (query or body, default the first plan; 400 malformed, 404 not the owner's).
+Added: live comparison. public/js/planCompare.js and compareLines() in planMath.js match lines across plans by section and lowercase trimmed name (absent is not $0; a switched-off line is present and counts 0). The Plan page shows "+$x vs Name" under the four totals ("Compare with") and a Compare tab with totals, left over per period and line by line.
+Added: CSV export (GET /api/plan/export.csv?plan=<id>|all; services/plan/csvExport.js planToCsv and plansToCsv, formula-injection guarded) and a printable report (/plan/report: one plan, a comparison, or all plans). Export all plans ends with a Comparison block.
+Added: tests in test/plan.test.js for the CSV layout and totals, compareLines, plansToCsv, freeName and fileSlug.
+Docs: Plan (index, Build and adjust, Compare plans, Suggestions, Plan report and CSV export), Overview, What's new; admin Data model, Request flow and routes, Services, Frontend, Directory layout, Testing and tooling.
+Upgrade: run `npm run build-css`. On the first plan request each owner gets a plan called "My plan", existing lines move onto it, and the old unique index owner_1_sourceKey_1 on planitems is dropped (once per process). Do not roll back to 1.10.0 afterward without recreating that index.
+
 v1.10.0
 -------
 Added: the Plan page (/plan, "Plan" in the menu): a live worksheet of income, transfers and expenses that shows, per day, week, bi-week, month, quarter and year, whether income covers the rest and by how much it falls short. Every edit (name, amount, how often, the On switch, add, delete) recomputes every total in the browser at once and is saved 350 ms later, one PUT per line. A plan line is a copy: it holds no reference to a schedule or transaction.

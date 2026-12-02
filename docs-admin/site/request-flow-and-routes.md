@@ -83,7 +83,7 @@ All under `/api`, behind the baseline limiter and CSRF.
 | `/budgets` | `GET /:month`, `PUT /:month/:categoryId`, `POST /:month/copy` |
 | `/transactions` | `GET /`, `GET /:id`, `POST /`, `POST /transfer`, `POST /:id/convert-to-transfer`, `POST /reorder`, `POST /preview-rules`, `GET /apply-rules/preview`, `POST /apply-rules/commit`, `GET /reconcile/candidates`, `POST /reconcile/finish`, `PUT/DELETE /:id`, `POST /:id/unreconcile` |
 | `/schedules` | `GET /`, `GET /upcoming`, `POST /`, `PUT/DELETE /:id`, `PUT /:id/occurrence`, `POST /:id/post` |
-| `/plan` | `GET /` (lines, each with `drift` when its schedule differs), `GET /suggestions` (schedules, register, turned down), `POST /`, `PUT/DELETE /:id`, `POST /import` and `POST /dismiss` (both take `sourceKeys[]`, at most 500; amounts are recomputed server-side). Acting-owner aware (`?for=`); writes need read-write access. |
+| `/plan` | `GET /` (all plans, each with its lines, each line with `drift` when its schedule differs), `POST /plans` (`{name, from?}`; `from` duplicates), `PUT/DELETE /plans/:id` (409 on a duplicate name or the last plan), `GET /suggestions?plan=`, `GET /export.csv?plan=<id>\|all`, `POST /` (body `plan`), `PUT/DELETE /:id`, `POST /import` and `POST /dismiss` (both take `plan` and `sourceKeys[]`, at most 500; amounts are recomputed server-side). `plan` defaults to the first plan; 400 if malformed, 404 if not the owner's. The printable page is `GET /plan/report`. Acting-owner aware (`?for=`); writes need read-write access. |
 | `/imports` | `POST /preview` (multipart), `POST /commit` |
 | `/simplefin` | `GET/POST /connections`, `POST /sync-all`, `DELETE /connections/:id`, `GET /connections/:id/remote-accounts`, `POST /connections/:id/link`, `POST /connections/:id/sync` |
 

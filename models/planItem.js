@@ -10,6 +10,9 @@ const SOURCE_TYPES = ['manual', 'schedule', 'register'];
 // schedule or transaction.
 const planItemSchema = new mongoose.Schema({
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    // The tab (models/plan.js) the line is on. Lines saved before there were tabs have none until the first request
+    // after the upgrade moves them onto the owner's first plan (services/database/plans.js, ensureDefault).
+    plan: { type: mongoose.Schema.Types.ObjectId, ref: 'Plan', default: null },
     section: { type: String, enum: SECTIONS, required: true },
     name: { type: String, required: true, trim: true, maxlength: [150, 'Name must be 150 characters or fewer'] },
     // Always a positive amount: the section says whether it comes in or goes out.
@@ -28,9 +31,9 @@ const planItemSchema = new mongoose.Schema({
     sortOrder: { type: Number, default: () => Date.now() }
 }, { timestamps: true });
 
-planItemSchema.index({ owner: 1, sortOrder: 1 });
-// A suggestion can be added to a plan only once.
-planItemSchema.index({ owner: 1, sourceKey: 1 }, { unique: true, partialFilterExpression: { sourceKey: { $type: 'string' } } });
+planItemSchema.index({ owner: 1, plan: 1, sortOrder: 1 });
+// A suggestion can be added to a plan only once (the same suggestion may be on several plans).
+planItemSchema.index({ owner: 1, plan: 1, sourceKey: 1 }, { unique: true, partialFilterExpression: { sourceKey: { $type: 'string' } } });
 
 module.exports = mongoose.model('PlanItem', planItemSchema);
 module.exports.SOURCE_TYPES = SOURCE_TYPES;

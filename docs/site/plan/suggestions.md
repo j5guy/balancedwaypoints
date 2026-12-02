@@ -8,6 +8,8 @@ order: 87
 
 Below the lists, the **Suggestions** box offers lines you have not added yet, so you do not have to type everything in. Nothing is added until you choose it.
 
+Suggestions are kept **per plan**: a line you add or turn down on one tab is only added or turned down there, so a [duplicated plan](build-your-plan.md#plans-and-tabs) can offer a suggestion your first plan already used.
+
 ## From your schedules
 
 Every active, repeating [schedule](../schedules/index.md) that has not ended becomes a suggestion:

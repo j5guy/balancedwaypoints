@@ -25,4 +25,4 @@ function toCsv(rows, columns) {
     return stringify(rows.map((r) => mapRow(r, neutralizeCell)), { header: true, columns });
 }
 
-module.exports = { parseCsvBuffer, toCsv };
+module.exports = { parseCsvBuffer, toCsv, neutralizeCell };

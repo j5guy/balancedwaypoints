@@ -2,7 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const math = require('../public/js/planMath');
 const { detectCadence, planAmount, fromRegister, fromSchedule, timesPerYear } = require('../services/plan/suggestions');
-const { readFields, scheduleDrift } = require('../controllers/planController');
+const { readFields, scheduleDrift, fileSlug } = require('../controllers/planController');
+const { planToCsv, plansToCsv, HEADER } = require('../services/plan/csvExport');
+const { freeName } = require('../services/database/plans');
+const { parse } = require('csv-parse/sync');
 
 // The Plan page replaces a spreadsheet; these are its figures.
 
@@ -149,4 +152,102 @@ test('readFields checks a new line and keeps only the fields an update names', (
     assert.deepEqual(readFields({ amountCents: '250', included: false }, { partial: true }).fields, { amountCents: 250, included: false });
     assert.deepEqual(readFields({ name: ' Rent ', section: 'expense', amountCents: 5, frequency: 'weekly' }, { partial: false }).fields,
         { section: 'expense', name: 'Rent', amountCents: 5, frequency: 'weekly' });
+});
+
+test('planToCsv lays the plan out like the spreadsheet, with totals that skip switched-off lines', () => {
+    const csv = planToCsv([
+        { section: 'income', name: 'Paycheck', amountCents: 516617, frequency: 'biweekly' },
+        { section: 'expense', name: 'Rent', amountCents: 150000, frequency: 'monthly' },
+        { section: 'expense', name: 'Gym', amountCents: 3000, frequency: 'monthly', included: false },
+        { section: 'transfer', name: 'Savings', amountCents: 7500, frequency: 'weekly' },
+        { section: 'expense', name: 'Turned down', amountCents: 999, frequency: 'monthly', dismissed: true }
+    ]);
+    assert.ok(csv.startsWith('﻿'), 'starts with a byte-order mark so Excel reads it as UTF-8');
+    const rows = parse(csv, { bom: true });
+    assert.ok(rows.every((row) => row.length === HEADER.length), 'every row is as wide as the header');
+    assert.equal(rows[0][0], 'Income:');
+    assert.deepEqual(rows[1], HEADER);
+    assert.deepEqual(rows[2], ['Paycheck', '5166.17', 'Bi-weekly', '368.00', '2583.09', '5166.17', '11193.37', '33580.11', '134320.42', 'Yes']);
+    const row = (name) => rows.find((r) => r[0] === name);
+    assert.equal(row('Gym')[9], 'No');
+    assert.equal(row('Turned down'), undefined);
+    const totalAfter = (title) => rows.slice(rows.findIndex((r) => r[0] === title)).find((r) => r[0] === 'Total');
+    assert.equal(totalAfter('Expenses:')[6], '1500.00');
+    assert.equal(totalAfter('Expenses:')[8], '18000.00');
+    assert.equal(totalAfter('Transfers:')[6], '325.00');
+    assert.equal(rows[rows.length - 1][0], 'Income less transfers and expenses');
+    assert.equal(rows[rows.length - 1][6], '9368.37');
+});
+
+test('planToCsv keeps names with commas and quotes intact and defuses spreadsheet formulas', () => {
+    const rows = parse(planToCsv([
+        { section: 'expense', name: 'Rent, "main"', amountCents: 100, frequency: 'monthly' },
+        { section: 'expense', name: '=HYPERLINK("http://example.com")', amountCents: 100, frequency: 'monthly' }
+    ]), { bom: true });
+    assert.ok(rows.some((r) => r[0] === 'Rent, "main"'));
+    assert.ok(rows.some((r) => r[0] === '\'=HYPERLINK("http://example.com")'));
+});
+
+test('planToCsv of an empty plan still has every section and a zero bottom line', () => {
+    const rows = parse(planToCsv([]), { bom: true });
+    ['Income:', 'Transfers:', 'Expenses:'].forEach((title) => assert.ok(rows.some((r) => r[0] === title)));
+    assert.equal(rows[rows.length - 1][6], '0.00');
+});
+
+test('planToCsv puts the plan name first when it is given', () => {
+    const rows = parse(planToCsv([], { name: 'Current' }), { bom: true });
+    assert.deepEqual(rows[0].slice(0, 2), ['Plan:', 'Current']);
+    assert.equal(rows[2][0], 'Income:');
+});
+
+const line = (section, name, amountCents, extra) => ({ section, name, amountCents, frequency: 'monthly', ...extra });
+const planA = { id: 'a', name: 'Current', items: [line('income', 'Pay', 500000), line('expense', 'Rent', 100000), line('expense', 'Netflix', 1500)] };
+const planB = { id: 'b', name: 'Cheaper', items: [line('income', 'Pay', 500000), line('expense', 'Rent', 100000), line('expense', 'netflix ', 1500, { included: false }), line('expense', 'Gym', 3000)] };
+
+test('compareLines matches lines by section and name, and says which differ', () => {
+    const rows = math.compareLines([planA, planB], 'monthly');
+    assert.deepEqual(rows.map((r) => r.name), ['Pay', 'Gym', 'Netflix', 'Rent']);
+    const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
+    assert.equal(byName.Pay.differs, false);
+    assert.equal(byName.Rent.differs, false);
+    assert.equal(byName.Gym.differs, true);
+    assert.equal(byName.Gym.values.a, undefined, 'a plan without the line has no entry, which is not the same as $0');
+    assert.deepEqual(byName.Gym.values.b, { cents: 3000, counted: true });
+    assert.deepEqual(byName.Netflix.values.a, { cents: 1500, counted: true });
+    assert.deepEqual(byName.Netflix.values.b, { cents: 0, counted: false }, 'a switched-off line is present but counts as nothing');
+    assert.equal(byName.Netflix.differs, true);
+});
+
+test('compareLines converts to the chosen period and adds up lines with the same name in one plan', () => {
+    const plan = { id: 'x', name: 'X', items: [{ section: 'expense', name: 'Fuel', amountCents: 1000, frequency: 'weekly' }, { section: 'expense', name: 'fuel', amountCents: 500, frequency: 'weekly' }] };
+    const [row] = math.compareLines([plan], 'yearly');
+    assert.equal(row.values.x.cents, 78000);
+});
+
+test('plansToCsv writes every plan and then a comparison row per plan and period', () => {
+    const rows = parse(plansToCsv([planA, planB]), { bom: true });
+    assert.ok(rows.every((row) => row.length === HEADER.length));
+    assert.equal(rows.filter((r) => r[0] === 'Plan:').length, 2);
+    assert.deepEqual(rows.filter((r) => r[0] === 'Plan:').map((r) => r[1]), ['Current', 'Cheaper']);
+    const start = rows.findIndex((r) => r[0] === 'Comparison:');
+    assert.ok(start > 0);
+    const comparison = rows.slice(start + 2);
+    assert.equal(comparison.length, 12);
+    const cheaper = comparison.find((r) => r[0] === 'Cheaper' && r[1] === 'Monthly');
+    assert.deepEqual(cheaper.slice(2, 7), ['5000.00', '0.00', '1030.00', '3970.00', '20.6%']);
+    const current = comparison.find((r) => r[0] === 'Current' && r[1] === 'Monthly');
+    assert.equal(current[5], '3985.00');
+});
+
+test('freeName finds the first name a person does not have yet', () => {
+    assert.equal(freeName('Plan', ['Other']), 'Plan');
+    assert.equal(freeName('Plan', ['plan']), 'Plan copy');
+    assert.equal(freeName('Plan', ['Plan', 'Plan copy']), 'Plan copy 2');
+});
+
+test('fileSlug makes a plan name safe for a file name', () => {
+    assert.equal(fileSlug('My plan: v2!'), 'My-plan-v2');
+    assert.equal(fileSlug('../../etc'), 'etc');
+    assert.equal(fileSlug(''), 'plan');
+    assert.equal(fileSlug('x'.repeat(100)).length, 40);
 });

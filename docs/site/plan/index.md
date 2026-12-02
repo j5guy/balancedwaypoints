@@ -16,8 +16,12 @@ It is a worksheet of three lists:
 
 Each line has a name, an amount and how often it repeats. Balanced works out what every line comes to **per day, week, bi-week, month, quarter and year**, adds up each list, and shows what is **left over** (income less transfers less expenses) or how far you are **short**. Change anything and every figure updates immediately.
 
-- [Build and adjust your plan](build-your-plan.md): add, edit, switch off and delete lines; choose the period shown.
-- [Suggestions from your schedules and register](suggestions.md): how Balanced pre-fills the plan, and how it keeps track of a schedule that changes.
+You can keep **several plans**, each on its own tab: duplicate one to try a change, rename the tabs, and compare them side by side while you edit.
+
+- [Build and adjust your plan](build-your-plan.md): add, edit, switch off and delete lines; work with plan tabs; choose the period shown.
+- [Compare plans](compare-plans.md): see two or more plans side by side, live, with the differences line by line.
+- [Suggestions from your schedules and register](suggestions.md): how Balanced pre-fills a plan, and how it keeps track of a schedule that changes.
+- [Plan report and CSV export](report-and-export.md): a printable report of one plan, a comparison or every plan, and spreadsheet files.
 
 :::note A plan line is your own copy
 Lines on this page are working copies. Changing one never changes a schedule, a transaction or a budget category. That is what makes it safe to try things: lower an expense, raise a transfer, see the result, and decide later what to change for real.

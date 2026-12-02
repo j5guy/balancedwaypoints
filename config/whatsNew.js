@@ -11,6 +11,20 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.11.0',
+        highlights: [
+            'Keep several plans on tabs: duplicate one to try a change, and rename the tabs',
+            'Compare plans side by side while you edit, and line by line',
+            'Print a report or export a spreadsheet of one plan, or of all of them'
+        ],
+        notes: [
+            {
+                title: 'Plan tabs and comparison',
+                text: 'Click Duplicate on the Plan page to copy a plan to a new tab, then change the copy and see what it saves. Pick another plan under Compare with to see how far each total is from it as you type, or open the Compare tab for totals, what is left in every period, and every line that differs. Report opens a printable report of one plan, the comparison, or all plans, and Export CSV downloads a plan (or every plan with a comparison) as a spreadsheet. Your existing lines are on a plan called My plan.'
+            }
+        ]
+    },
+    {
         version: 'v1.10.0',
         highlights: [
             'New Plan page: a live worksheet that shows whether your income covers your transfers and expenses',

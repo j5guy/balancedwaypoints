@@ -8,6 +8,17 @@ order: 86
 
 Open **Plan** from the menu. Changes are saved automatically a moment after you make them, so there is no Save button.
 
+## Plans and tabs
+
+Each plan is a tab across the top, and everything below happens on the tab that is open. The first time you open **Plan**, Balanced creates one plan called **My plan** (any lines you added before tabs existed are on it).
+
+- **New plan:** click **+** at the end of the tabs, type a name, and you get an empty plan to build from scratch.
+- **Duplicate:** click **Duplicate** to copy the open plan, with every line, to a new tab. The copy starts out identical, so you can change it and see exactly how it differs. This is the quickest way to try "what if I drop these subscriptions".
+- **Rename:** click **Rename** and type a new name. Two plans can not have the same name.
+- **Delete plan:** click **Delete plan** and confirm. The plan and its lines are removed, which can not be undone. The last plan can not be deleted, so there is always a tab to work in.
+
+With two or more plans there is also a **Compare** tab, and a **Compare with** menu above the totals. See [Compare plans](compare-plans.md).
+
 ## Add a line
 
 Click **Add income**, **Add transfer** or **Add expense** above the list. A new line appears with its name selected; type the name, then set the amount and how often it repeats. You can also start from [suggestions](suggestions.md), which add lines already filled in.

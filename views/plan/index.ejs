@@ -13,6 +13,23 @@
                 <button type="button" class="btn btn-secondary btn-sm" data-period="quarterly">Quarterly</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-period="yearly">Yearly</button>
             </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-plan-action="report">Report</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-plan-action="export" title="Download this plan as a CSV file (every plan, on the Compare tab)">Export CSV</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="plan-export-all" data-plan-action="export-all" hidden title="Download every plan, with a comparison, as one CSV file">Export all plans</button>
+        </div>
+    </div>
+    <div class="plan-tabs" id="plan-tabs" role="tablist" aria-label="Plans"></div>
+    <div id="plan-error" class="form-error" hidden></div>
+
+    <div id="plan-editor">
+        <div class="plan-toolbar">
+            <button type="button" class="btn btn-secondary btn-sm" data-tab-action="rename">Rename</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tab-action="duplicate" title="Make a copy of this plan on a new tab">Duplicate</button>
+            <button type="button" class="btn btn-danger btn-sm" data-tab-action="delete">Delete plan</button>
+            <span class="plan-toolbar-gap"></span>
+            <label class="plan-compare-with" id="plan-compare-wrap" for="plan-compare-to" hidden>Compare with
+                <select id="plan-compare-to"></select>
+            </label>
             <label class="plan-sort-label" for="plan-sort">Order</label>
             <select id="plan-sort">
                 <option value="added">As added</option>
@@ -20,84 +37,86 @@
                 <option value="largest">Largest first</option>
             </select>
         </div>
-    </div>
-    <p class="form-hint plan-intro">
-        Change an amount or how often it repeats, switch a line off to try it without it, or add and delete lines, and every total updates as you go.
-        Your changes are saved automatically. These lines are your own working copies: nothing here changes a real schedule or transaction.
-    </p>
-    <div id="plan-error" class="form-error" hidden></div>
-
-    <div class="plan-summary" id="plan-summary">
-        <div class="plan-summary-cell"><span class="plan-summary-label">Income</span><span class="plan-summary-value" id="sum-income">—</span></div>
-        <div class="plan-summary-cell"><span class="plan-summary-label">Transfers</span><span class="plan-summary-value" id="sum-transfer">—</span></div>
-        <div class="plan-summary-cell"><span class="plan-summary-label">Expenses</span><span class="plan-summary-value" id="sum-expense">—</span></div>
-        <div class="plan-summary-cell plan-summary-left" id="sum-left-cell">
-            <span class="plan-summary-label" id="sum-left-label">Left over</span><span class="plan-summary-value" id="sum-left">—</span>
-        </div>
-    </div>
-    <div class="plan-usage">
-        <progress id="plan-usage-bar" max="100" value="0" aria-label="Share of income committed"></progress>
-        <span id="plan-usage-text" class="form-hint"></span>
-    </div>
-
-    <% [['income', 'Income', 'Add income'], ['transfer', 'Transfers', 'Add transfer'], ['expense', 'Expenses', 'Add expense']].forEach(function (s) { %>
-    <section class="plan-section" data-section="<%= s[0] %>">
-        <div class="plan-section-header">
-            <h2><%= s[1] %></h2>
-            <button type="button" class="btn btn-secondary btn-sm" data-add="<%= s[0] %>"><%= s[2] %></button>
-        </div>
-        <div class="table-wrap">
-            <table class="data-table plan-table">
-                <thead>
-                    <tr>
-                        <th class="plan-col-on" title="Count this line in the totals">On</th>
-                        <th>Name</th>
-                        <th>Amount</th>
-                        <th>Repeats</th>
-                        <th class="plan-num" data-period="daily">Daily</th>
-                        <th class="plan-num" data-period="weekly">Weekly</th>
-                        <th class="plan-num" data-period="biweekly">Bi-weekly</th>
-                        <th class="plan-num" data-period="monthly">Monthly</th>
-                        <th class="plan-num" data-period="quarterly">Quarterly</th>
-                        <th class="plan-num" data-period="yearly">Yearly</th>
-                        <th class="plan-num plan-col-pct"><%= s[0] === 'income' ? '' : '% of income' %></th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody id="plan-body-<%= s[0] %>"></tbody>
-                <tfoot><tr class="plan-total-row" id="plan-total-<%= s[0] %>"></tr></tfoot>
-            </table>
-        </div>
-    </section>
-    <% }) %>
-
-    <section class="plan-section">
-        <div class="plan-section-header"><h2>What is left</h2></div>
-        <div class="table-wrap">
-            <table class="data-table plan-table plan-left-table">
-                <thead>
-                    <tr>
-                        <th>Income less transfers and expenses</th>
-                        <th class="plan-num" data-period="daily">Daily</th>
-                        <th class="plan-num" data-period="weekly">Weekly</th>
-                        <th class="plan-num" data-period="biweekly">Bi-weekly</th>
-                        <th class="plan-num" data-period="monthly">Monthly</th>
-                        <th class="plan-num" data-period="quarterly">Quarterly</th>
-                        <th class="plan-num" data-period="yearly">Yearly</th>
-                    </tr>
-                </thead>
-                <tbody><tr class="plan-total-row" id="plan-left-row"></tr></tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="card plan-suggestions" id="plan-suggestions">
-        <h2>Suggestions</h2>
-        <p class="form-hint">
-            Worked out from your active schedules and from payees and transfers that repeat in your register. Add the ones you want, then change them freely.
-            A line you already have (or one with the same name) is not suggested again.
+        <p class="form-hint plan-intro">
+            Change an amount or how often it repeats, switch a line off to try it without it, or add and delete lines, and every total updates as you go.
+            Your changes are saved automatically. Lines are your own working copies: nothing here changes a real schedule or transaction.
+            Use <strong>Duplicate</strong> to try a change on a copy, then <strong>Compare</strong> the two.
         </p>
-        <div id="plan-sug-body"><p class="form-hint">Looking…</p></div>
-    </section>
+
+        <div class="plan-summary" id="plan-summary">
+            <div class="plan-summary-cell"><span class="plan-summary-label">Income</span><span class="plan-summary-value" id="sum-income">—</span><span class="plan-summary-delta" id="sum-income-delta"></span></div>
+            <div class="plan-summary-cell"><span class="plan-summary-label">Transfers</span><span class="plan-summary-value" id="sum-transfer">—</span><span class="plan-summary-delta" id="sum-transfer-delta"></span></div>
+            <div class="plan-summary-cell"><span class="plan-summary-label">Expenses</span><span class="plan-summary-value" id="sum-expense">—</span><span class="plan-summary-delta" id="sum-expense-delta"></span></div>
+            <div class="plan-summary-cell plan-summary-left" id="sum-left-cell">
+                <span class="plan-summary-label" id="sum-left-label">Left over</span><span class="plan-summary-value" id="sum-left">—</span><span class="plan-summary-delta" id="sum-left-delta"></span>
+            </div>
+        </div>
+        <div class="plan-usage">
+            <progress id="plan-usage-bar" max="100" value="0" aria-label="Share of income committed"></progress>
+            <span id="plan-usage-text" class="form-hint"></span>
+        </div>
+
+        <% [['income', 'Income', 'Add income'], ['transfer', 'Transfers', 'Add transfer'], ['expense', 'Expenses', 'Add expense']].forEach(function (s) { %>
+        <section class="plan-section" data-section="<%= s[0] %>">
+            <div class="plan-section-header">
+                <h2><%= s[1] %></h2>
+                <button type="button" class="btn btn-secondary btn-sm" data-add="<%= s[0] %>"><%= s[2] %></button>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table plan-table">
+                    <thead>
+                        <tr>
+                            <th class="plan-col-on" title="Count this line in the totals">On</th>
+                            <th>Name</th>
+                            <th>Amount</th>
+                            <th>Repeats</th>
+                            <th class="plan-num" data-period="daily">Daily</th>
+                            <th class="plan-num" data-period="weekly">Weekly</th>
+                            <th class="plan-num" data-period="biweekly">Bi-weekly</th>
+                            <th class="plan-num" data-period="monthly">Monthly</th>
+                            <th class="plan-num" data-period="quarterly">Quarterly</th>
+                            <th class="plan-num" data-period="yearly">Yearly</th>
+                            <th class="plan-num plan-col-pct"><%= s[0] === 'income' ? '' : '% of income' %></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="plan-body-<%= s[0] %>"></tbody>
+                    <tfoot><tr class="plan-total-row" id="plan-total-<%= s[0] %>"></tr></tfoot>
+                </table>
+            </div>
+        </section>
+        <% }) %>
+
+        <section class="plan-section">
+            <div class="plan-section-header"><h2>What is left</h2></div>
+            <div class="table-wrap">
+                <table class="data-table plan-table plan-left-table">
+                    <thead>
+                        <tr>
+                            <th>Income less transfers and expenses</th>
+                            <th class="plan-num" data-period="daily">Daily</th>
+                            <th class="plan-num" data-period="weekly">Weekly</th>
+                            <th class="plan-num" data-period="biweekly">Bi-weekly</th>
+                            <th class="plan-num" data-period="monthly">Monthly</th>
+                            <th class="plan-num" data-period="quarterly">Quarterly</th>
+                            <th class="plan-num" data-period="yearly">Yearly</th>
+                        </tr>
+                    </thead>
+                    <tbody><tr class="plan-total-row" id="plan-left-row"></tr></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card plan-suggestions" id="plan-suggestions">
+            <h2>Suggestions</h2>
+            <p class="form-hint">
+                Worked out from your active schedules and from payees and transfers that repeat in your register. Add the ones you want to this plan, then change them freely.
+                A line this plan already has (or one with the same name) is not suggested again.
+            </p>
+            <div id="plan-sug-body"><p class="form-hint">Looking…</p></div>
+        </section>
+    </div>
+
+    <div id="plan-compare" hidden></div>
 </main>
-<%- include('../components/footer', { pageScripts: ['/js/planMath.js', '/js/ownerSwitcher.js', '/js/plan.js'] }) %>
+<%- include('../components/footer', { pageScripts: ['/js/planMath.js', '/js/planCompare.js', '/js/ownerSwitcher.js', '/js/plan.js'] }) %>

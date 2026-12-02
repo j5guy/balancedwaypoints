@@ -116,7 +116,9 @@ Running the server yourself? Go straight to [Install with Docker](administering/
 ### Plan
 - [Plan](plan/index.md)
 - [Build and adjust your plan](plan/build-your-plan.md)
+- [Compare plans](plan/compare-plans.md)
 - [Suggestions from your schedules and register](plan/suggestions.md)
+- [Plan report and CSV export](plan/report-and-export.md)
 
 ### Import, bank sync and export
 - [Import a CSV or OFX file](import-sync/import-csv-or-ofx.md)

@@ -1,0 +1,30 @@
+<%- include('../components/head', { title: title }) %>
+<%- include('../components/nav') %>
+<main class="page page-plan-report" id="plan-report">
+    <div class="page-header">
+        <h1>Plan report</h1>
+        <div class="plan-controls plan-no-print">
+            <label class="plan-sort-label" for="report-plan">Show</label>
+            <select id="report-plan"></select>
+            <div class="plan-period" role="group" aria-label="Show figures per">
+                <button type="button" class="btn btn-secondary btn-sm" data-period="daily">Daily</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-period="weekly">Weekly</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-period="biweekly">Bi-weekly</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-period="monthly">Monthly</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-period="quarterly">Quarterly</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-period="yearly">Yearly</button>
+            </div>
+            <a class="btn btn-secondary btn-sm" id="report-back" href="/plan">Back to Plan</a>
+            <a class="btn btn-secondary btn-sm" id="report-csv" href="/api/plan/export.csv">Export CSV</a>
+            <button type="button" class="btn btn-primary btn-sm" id="report-print">Print or save as PDF</button>
+        </div>
+    </div>
+    <div id="report-error" class="form-error" hidden></div>
+    <p class="form-hint" id="report-generated"></p>
+
+    <div id="report-compare" hidden></div>
+    <div id="report-body"></div>
+
+    <p class="form-hint">Figures come from the lines on the Plan page, which are working copies; they do not change any schedule or transaction. A year is 365 days and 52 weeks.</p>
+</main>
+<%- include('../components/footer', { pageScripts: ['/js/planMath.js', '/js/planCompare.js', '/js/planReport.js'] }) %>

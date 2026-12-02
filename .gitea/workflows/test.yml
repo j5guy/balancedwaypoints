@@ -1,13 +1,16 @@
 name: Automatically Push Updates to Balanced Waypoints Node JS Containers
 
+# Also needs the repository variable LOCAL_GITEA_HOST (your Gitea's address), so no server address is written in this
+# file. (Gitea reserves variable names that start with GITEA_, which is why it starts with LOCAL_.)
+
 env:
   NODEJS_NAME: balancedwaypoints
   WEB_NAME: balancedwaypoints
   WEB_DIR: /var/www/html/${{ env.WEB_NAME }}
-  REPO_URL: git@git.example.lan:/web/${{ env.WEB_NAME }}.git
+  REPO_URL: git@${{ vars.LOCAL_GITEA_HOST }}:/web/${{ env.WEB_NAME }}.git
   DOCKER_DIR: /opt/${{ env.WEB_NAME }}
-  GITEA_HOST: git.example.lan
-  IMAGE: git.example.lan/web/balancedwaypoints/balancedwaypoints-test
+  GITEA_HOST: ${{ vars.LOCAL_GITEA_HOST }}
+  IMAGE: ${{ vars.LOCAL_GITEA_HOST }}/web/balancedwaypoints/balancedwaypoints-test
 
 on:
   push:
@@ -23,6 +26,13 @@ jobs:
   repo-updates:
     runs-on: web-test
     steps:
+      - name: Check the repository variables
+        run: |
+          if [ -z "${{ vars.LOCAL_GITEA_HOST }}" ]; then
+            echo "Set the repository variable LOCAL_GITEA_HOST (your Gitea's address) in Settings > Actions > Variables." >&2
+            exit 1
+          fi
+
       - name: Clone or Pull Latest Code
         run: |
           if [ -d "${{ env.WEB_DIR }}/.git" ]; then

@@ -27,6 +27,8 @@ Code: `controllers/authController.js`, `middleware/session.js`, `middleware/csrf
 
 `POST /api/auth/login` loads the user with `+passwordHash`, compares with bcrypt (a missing hash, as for an LDAP-only user, is simply "invalid"), updates `lastLoginAt` and calls `establishSession()`, which copies `userId`, `email`, `displayName`, `isAdmin`, `authAt`, `themeColors`, `homeDashboard`, `businessMode` and `timezone` into the session. Those denormalized values let every page render without a database read; they are refreshed when preferences change.
 
+Every attempt does one bcrypt compare (a missing account or hash is compared with a stand-in hash of the same cost made at start-up), so response time does not reveal which accounts exist.
+
 `POST /api/auth/login-ldap` ([LDAP](#ldap)) is the second path. Both are limited to 10 attempts per 15 minutes per IP, and both also pass the [per-account growing delay](#growing-delay-after-failed-sign-ins).
 
 ## Growing delay after failed sign-ins

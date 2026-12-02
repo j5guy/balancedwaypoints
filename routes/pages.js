@@ -45,6 +45,10 @@ router.get('/rules', requireAuth, (req, res) => {
     res.render('rules/index', { title: 'Rules' });
 });
 
+router.get('/plan', requireAuth, (req, res) => {
+    res.render('plan/index', { title: 'Plan' });
+});
+
 router.get('/schedules', requireAuth, (req, res) => {
     res.render('schedules/index', { title: 'Schedules' });
 });

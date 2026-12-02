@@ -26,6 +26,7 @@ This page is a short map of the app. Each area has its own section in the docume
 | Payees | [Payees and tags](payees-tags/index.md) |
 | Rules | [Rules](rules/index.md) |
 | Schedules | [Schedules](schedules/index.md) |
+| Plan | [Plan](plan/index.md) |
 | Import | [Import, bank sync and export](import-sync/index.md) |
 | Reports | [Reports](reports/index.md) |
 | Business | [Business mode](business/index.md) |

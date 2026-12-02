@@ -6,6 +6,10 @@ order: 131
 
 # Install with Docker
 
+:::tip Easiest way: the Waypoints Gateway
+If you would rather click through than edit files, start the **Waypoints Gateway** with `PRESELECT=balanced docker compose up -d`. It sets up HTTPS (a built-in proxy, or settings for your own), installs Balanced and its database, and later updates Balanced with one click. The rest of this page is the manual way.
+:::
+
 Balanced runs as one container plus a MongoDB container, described by a single `docker-compose.yml`. There is no `.env` file and no setup wizard.
 
 ## What you need

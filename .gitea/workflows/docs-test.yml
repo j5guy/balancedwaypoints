@@ -7,8 +7,11 @@ name: Sync documentation to the test docs site
 # permissions), and the spaces below must already exist there. Pages are created and updated, and --prune removes
 # pages whose file is gone; it only ever touches the test site.
 
+# Also needs the repository variable LOCAL_GITEA_HOST (your Gitea's address), so no server address is written in this
+# file. (Gitea reserves variable names that start with GITEA_, which is why it starts with LOCAL_.)
+
 env:
-  REPO_URL: git@git.example.lan:/allthewaypoints/balancedwaypoints.git
+  REPO_URL: git@${{ vars.LOCAL_GITEA_HOST }}:/allthewaypoints/balancedwaypoints.git
   DOCS_SPACE: balanced-waypoints
   DOCS_ADMIN_SPACE: administration
   DOCS_SOURCE: git:balancedwaypoints
@@ -26,6 +29,13 @@ jobs:
   docs-sync:
     runs-on: web-test
     steps:
+      - name: Check the repository variables
+        run: |
+          if [ -z "${{ vars.LOCAL_GITEA_HOST }}" ]; then
+            echo "Set the repository variable LOCAL_GITEA_HOST (your Gitea's address) in Settings > Actions > Variables." >&2
+            exit 1
+          fi
+
       - name: Sync docs/site to the test docs site
         run: |
           work="$(mktemp -d)"

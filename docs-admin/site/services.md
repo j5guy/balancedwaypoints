@@ -20,7 +20,7 @@ Controllers stay thin; the domain logic is in `services/`. Everything that reads
 
 ## `services/database/` (data access)
 
-One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`, `categories`, `categoryBudgets`, `categoryGroups`, `customers`, `entities`, `invoices`, `passwordResets`, `payees`, `projects`, `rules`, `schedules`, `settings`, `simplefinConnections`, `stripeConnections`, `tags`, `transactions`, `users`, plus:
+One module per model: `accounts`, `accountGroups`, `accountShares`, `backupRuns`, `categories`, `categoryBudgets`, `categoryGroups`, `customers`, `entities`, `invoices`, `passwordResets`, `payees`, `planItems`, `projects`, `rules`, `schedules`, `settings`, `simplefinConnections`, `stripeConnections`, `tags`, `transactions`, `users`, plus:
 
 - `notesCrypto.js`: `encryptNotes`, `decryptNotes`, and split/override variants. Shared by transactions, schedules and accounts.
 - `categoryCleanup.js`: duplicate detection, merging (re-points transactions, splits, budgets, payee defaults, rule actions and dashboard selections) and bulk delete of unused categories.
@@ -35,6 +35,12 @@ Notable behavior in `transactions.js`: `update(id, data, ownerId, { unlessReconc
 ## `services/budget/envelope.js`
 
 `summary(month, ownerId)` returns Ready to Assign and per-category `assigned`, `activity` and `balance`. All figures are "as of the end of the month": balance = assigned through the month + activity through the month; Ready to Assign = on-budget account balances through the month − the sum of category balances. Income categories only get activity. Nothing is stored. Activity for every category comes from one aggregation, `activityByCategory(month, ownerId)`: `$match` on owner, `account` in the owner's on-budget accounts (`services/budget/onBudgetAccounts.js`; category activity in an off-budget account never came out of the money Ready to Assign is measured against, so it is ignored, and `spendingByCategory` uses the same filter) and `date` before the end of the month, then a `$facet` with a direct branch (group by `category`) and an unwound-splits branch (group by `splits.category`), each summing the whole history and the viewed month (`$cond` on `date >= month start`); the results are merged per category in JS. It is backed by the `{ owner, category, date }` and `{ owner, splits.category, date }` indexes. `categoryBudgets.copyMonth` writes with one `bulkWrite`.
+
+## `services/plan/`
+
+- `suggestions.js`: what the Plan page offers to add. `build(ownerId, { keys, names })` returns `{ schedules, register }`, minus anything the plan already has (by `sourceKey`, or by case-insensitive name). `fromSchedule()` turns an active, non-one-off schedule into a plan line: section from `transferAccount` and the sign of the next occurrence's amount (through `effectiveOccurrence`), frequency from `timesPerYear()` matched by `frequencyForTimesPerYear` (within 2%), otherwise a `yearly` line holding the yearly total. `fromRegister()` (pure) groups the last 460 days of transactions by payee and direction (`reg:payee:<id>:in|out`) and by outgoing transfer leg (`reg:transfer:<from>:<to>`), sums same-day payments, and keeps groups where `detectCadence()` finds at least three payments with the median gap in a cadence window (weekly through twice a year) and at least 60% of gaps inside it, and the last payment is no older than 1.6 gaps. `planAmount()` uses the latest amount when the last six are within 10%, else their average (`variable`). The draft leg of an autopay pair (same `transferId` as a payee-carrying leg) is skipped, and a register payee that an active schedule already uses is dropped in favor of the schedule's line. Nothing is stored; the controller re-runs `build()` when suggestions are imported, so a request can only add what the app itself would suggest.
+
+The arithmetic (`PER_YEAR`, `periodCents`, `breakdown`, `summarize`, `frequencyForTimesPerYear`) lives in `public/js/planMath.js`, a UMD file the browser loads as `window.BWPlanMath` and the server and tests `require()`, so both always agree. Every period is the yearly figure (amount x times per year, exact) divided by the period's count and rounded to the cent; section totals sum the rounded rows.
 
 ## `services/schedules/`
 

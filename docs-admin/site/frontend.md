@@ -47,6 +47,7 @@ Because scripts only react to elements that exist, shared helpers can be include
 | `accounts.js`, `accountIndex.js` | Accounts list, groups, sharing modal, delete modal |
 | `register.js` | The register (about 2,900 lines: inline edit, quick-add, forms, splits, transfers, reconcile, apply rules, upcoming rows and occurrence modal, forecast SVG, column preferences, bulk category) |
 | `payees.js`, `rules.js`, `schedules.js`, `imports.js`, `reports.js`, `dashboard.js` | Their pages (dashboard also holds all widget SVG builders) |
+| `plan.js`, `planMath.js` | The Plan page. `plan.js` keeps the lines in memory, recomputes every total in the browser on each keystroke (no request needed) and saves edits 350 ms after the last one, one `PUT` per line; the period and sort choices are kept in `localStorage`. `planMath.js` is shared with the server (see `services/plan/` in Services). |
 | `account*.js` (`General`, `Notifications`, `MailServer`, `ApiAccess`, `Appearance`, `BankSync`, `Backups`) | My Account cards |
 | `admin.js`, `adminLdap.js`, `adminMail.js`, `adminSettings.js`, `adminUpdates.js`, `adminBackups.js` | Admin pages |
 | `business*.js` (`Home`, `Setup`, `Projects`, `Customers`, `Invoices`, `Invoice`, `Stripe`, `Reports`) | Business pages |

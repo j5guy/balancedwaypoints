@@ -1,2 +1,3 @@
 # Hooks run under /bin/sh on the Linux servers; a CR in the shebang breaks them.
 .githooks/* text eol=lf
+scripts/publish-gate.sh text eol=lf

@@ -31,6 +31,7 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 | `dist-example/` | The `docker-compose.yml` end users download. |
 | `Dockerfile`, `docker-entrypoint.sh`, `docker-compose.yml`, `docker-compose.pull.yml` | Container build and the developer compose files. |
 | `.gitea/workflows/` | CI: `prod.yml`, `test.yml`, `docs.yml`, `docs-test.yml`. |
+| `.githooks/`, `.gitleaks.toml`, `scripts/publish-gate.sh` | Checks that keep secrets and personal details out of commits and the public mirror ([Deployment](deployment.md)). |
 | `RELEASE_NOTES` | Developer-oriented release notes, newest first. |
 
 ## `services/`
@@ -50,6 +51,7 @@ The project is the `balanced/` folder of the `allthewaypoints` monorepo.
 | `logging/` | Syslog/HTTP log transports. |
 | `mail/` | System and per-user mailers and the email templates. |
 | `metrics/` | Prometheus registry and Pushgateway pusher. |
+| `plan/` | Plan page suggestions from schedules and the register. |
 | `reports/` | Spending, income/expense, net worth, summary, forecast and business reports. |
 | `rules/` | `applyRules.js`. |
 | `schedules/` | Recurrence math, per-occurrence overrides, projection and the auto-enter scheduler. |

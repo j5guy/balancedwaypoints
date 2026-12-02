@@ -8,6 +8,15 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.10.0
+
+- **New Plan page.** A live worksheet of income, transfers and expenses, each worked out per day, week, bi-week, month, quarter and year, with what is left over or how far you are short. Change an amount or how often it repeats, switch a line off to see the plan without it, or add and delete lines, and every total updates as you type. Balanced can pre-fill it from your active schedules and from bills, paychecks and transfers it finds repeating in your register. See [Plan](../plan/index.md).
+
+## v1.9.31
+
+- **A failed sign-in no longer hints whether an account exists.** Every wrong attempt now takes about the same time.
+- Housekeeping for the public release of the source code and the published Docker image.
+
 ## v1.9.30
 
 - **Deleting a business.** Deleting a business (entity) used to leave its invoices without an issuer. An invoice that had already been sent could then show your own name instead of the business name when you printed or sent it again, and it no longer appeared under that business. Balanced now refuses to delete a business that has invoices, the same way it does for a customer, and suggests archiving it. A business without invoices can still be deleted. Deleting a project now also clears it from invoice lines that used it. See [Entities, accounts and tax lines](../business/setup.md).

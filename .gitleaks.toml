@@ -1,0 +1,15 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "documented placeholders and test fixtures"
+paths = [
+  '''LICENSE''',
+]
+regexes = [
+  '''user:pass@''', '''USER:PASS@''',
+  # a made-up Stripe key used by the tests
+  '''rk_test_abcdefghijklmnop''',
+  # a fixed key-derivation label described in the encryption page, not a key
+  '''secret-encryption-key-v1''',
+]

@@ -1,17 +1,33 @@
 name: Automatically Push Updates to Balanced Waypoints Node JS Containers
 
+# After the live site is deployed, this publishes the release: GitHub, the container registries and the release pages.
+# It follows PUBLISHING_RUNBOOK.md: everything that leaves is taken from a fresh clone (never from the live install
+# folder, which holds .env, .secrets and backups), the publish gate (commit identity, secrets, private denylist, file
+# types, refs) runs on that clone first and stops everything if it fails, the push to GitHub is fast-forward only and
+# sends only master and tags, and afterwards a fresh clone of GitHub is checked again.
+#
+# Needs, in this repository's Settings > Actions:
+#   Secrets:  GHCR_USER and GHCR_TOKEN (a PAT with write:packages), LOCAL_GITEA_REGISTRY_USER and
+#             LOCAL_GITEA_REGISTRY_TOKEN, REMOTE_REPO_TOKEN (a GitHub fine-grained token for this one repository:
+#             Contents and Releases write; a secret name cannot start with GITHUB_) and PUBLISH_DENYLIST (the private
+#             list of strings that must never go public, one regular expression per line).
+#   Variable: LOCAL_GITEA_HOST (your Gitea's address), so no server address is written in this file. (Gitea reserves
+#             variable names that start with GITEA_, which is why it starts with LOCAL_.)
+# The runner needs gitleaks installed (/usr/local/bin/gitleaks).
+
 env:
   NODEJS_NAME: balancedwaypoints
   WEB_NAME: balancedwaypoints
   WEB_DIR: /var/www/html/${{ env.WEB_NAME }}
-  REPO_URL: git@git.example.lan:/allthewaypoints/${{ env.WEB_NAME }}.git
-  GITEA_HOST: git.example.lan
+  # Clean clone used for everything that is published; deleted and recreated on every run.
+  PUB_DIR: /var/tmp/${{ env.WEB_NAME }}-publish
+  REPO_URL: git@${{ vars.LOCAL_GITEA_HOST }}:/allthewaypoints/${{ env.WEB_NAME }}.git
+  GITEA_HOST: ${{ vars.LOCAL_GITEA_HOST }}
   GITEA_REPO: allthewaypoints/balancedwaypoints
   GITHUB_REPO: github.com/j5guy/balancedwaypoints.git
-  # Where the Docker image gets pushed — see "Build Docker image" and the
-  # steps after it below.
-  GITEA_REGISTRY: git.example.lan
-  GITEA_IMAGE: git.example.lan/allthewaypoints/balancedwaypoints
+  # Where the Docker image gets pushed — see the image steps below.
+  GITEA_REGISTRY: ${{ vars.LOCAL_GITEA_HOST }}
+  GITEA_IMAGE: ${{ vars.LOCAL_GITEA_HOST }}/allthewaypoints/balancedwaypoints
   GHCR_IMAGE: ghcr.io/j5guy/balancedwaypoints
 
 on:
@@ -28,6 +44,13 @@ jobs:
   repo-updates:
     runs-on: web-prod
     steps:
+      - name: Check the repository variables
+        run: |
+          if [ -z "${{ vars.LOCAL_GITEA_HOST }}" ]; then
+            echo "Set the repository variable LOCAL_GITEA_HOST (your Gitea's address) in Settings > Actions > Variables." >&2
+            exit 1
+          fi
+
       - name: Clone or Pull Latest Code
         run: |
           if [ -d "${{ env.WEB_DIR }}/.git" ]; then
@@ -78,32 +101,29 @@ jobs:
       - name: Restart Node.js server
         run: "systemctl restart ${{ env.NODEJS_NAME }}"
 
-      - name: Push master to GitHub
-        run: git push --force "https://x-access-token:${{ secrets.GHCR_TOKEN }}@${{ env.GITHUB_REPO }}" HEAD:master
-        working-directory: ${{ env.WEB_DIR }}
+      # Everything below publishes something, and works only from this clone.
+      - name: Clean clone for publishing
+        run: |
+          rm -rf "${{ env.PUB_DIR }}"
+          git clone --branch master "${{ env.REPO_URL }}" "${{ env.PUB_DIR }}"
+
+      # Before anything is published: nothing that must not go public may be in the tree or the history.
+      - name: Publish gate (commit identity, secrets, denylist, file types)
+        env:
+          PUBLISH_DENYLIST: ${{ secrets.PUBLISH_DENYLIST }}
+        run: |
+          deny="$(mktemp)"
+          trap 'rm -f "$deny"' EXIT
+          chmod 600 "$deny"
+          printf '%s\n' "$PUBLISH_DENYLIST" > "$deny"
+          PUBLISH_DENYLIST_FILE="$deny" bash scripts/publish-gate.sh
+        working-directory: ${{ env.PUB_DIR }}
 
       - name: Read Version from package.json
         run: |
           VERSION=$(grep '"version"' package.json | head -1 | sed -E 's/.*"version": *"([^"]+)".*/\1/')
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-        working-directory: ${{ env.WEB_DIR }}
-
-      - name: Create GitHub Release
-        run: |
-          TAG="v${{ env.VERSION }}"
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            -H "Authorization: Bearer ${{ secrets.GHCR_TOKEN }}" \
-            "https://api.github.com/repos/j5guy/balancedwaypoints/releases/tags/$TAG")
-          if [ "$STATUS" = "200" ]; then
-            echo "GitHub release $TAG already exists — skipping (bump the version in package.json to publish a new one)."
-          else
-            curl -sf -X POST \
-              -H "Authorization: Bearer ${{ secrets.GHCR_TOKEN }}" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/j5guy/balancedwaypoints/releases" \
-              -d "{\"tag_name\":\"$TAG\",\"target_commitish\":\"master\",\"name\":\"$TAG\",\"generate_release_notes\":true}"
-            echo "NEW_RELEASE=true" >> "$GITHUB_ENV"
-          fi
+        working-directory: ${{ env.PUB_DIR }}
 
       - name: Create Gitea Release
         run: |
@@ -121,6 +141,46 @@ jobs:
               -d "{\"tag_name\":\"$TAG\",\"target_commitish\":\"master\",\"name\":\"$TAG\"}"
           fi
 
+      # Only master and tags leave, with no --force: if the histories ever differ the push fails instead of overwriting.
+      - name: Push to GitHub (fast-forward only, master and tags only)
+        run: |
+          git push "https://x-access-token:${{ secrets.REMOTE_REPO_TOKEN }}@${{ env.GITHUB_REPO }}" HEAD:refs/heads/master
+          git push "https://x-access-token:${{ secrets.REMOTE_REPO_TOKEN }}@${{ env.GITHUB_REPO }}" --tags
+        working-directory: ${{ env.PUB_DIR }}
+
+      # Clone what GitHub now holds and run the gate on that. If it fails, make the repository private straight away
+      # (GitHub > Settings > Danger zone) and fix it. The clone uses the token so this also works while it is private.
+      - name: Verify what GitHub actually holds
+        env:
+          PUBLISH_DENYLIST: ${{ secrets.PUBLISH_DENYLIST }}
+        run: |
+          deny="$(mktemp)"; check="$(mktemp -d)"
+          trap 'rm -rf "$deny" "$check"' EXIT
+          chmod 600 "$deny"
+          printf '%s\n' "$PUBLISH_DENYLIST" > "$deny"
+          git clone "https://x-access-token:${{ secrets.REMOTE_REPO_TOKEN }}@${{ env.GITHUB_REPO }}" "$check/repo"
+          cp .gitleaks.toml scripts/publish-gate.sh "$check/repo/"
+          mkdir -p "$check/repo/.githooks" && cp .githooks/blocked-paths.regex "$check/repo/.githooks/"
+          cd "$check/repo"
+          PUBLISH_DENYLIST_FILE="$deny" bash publish-gate.sh
+        working-directory: ${{ env.PUB_DIR }}
+
+      - name: Create GitHub Release
+        run: |
+          TAG="v${{ env.VERSION }}"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.REMOTE_REPO_TOKEN }}" \
+            "https://api.github.com/repos/j5guy/balancedwaypoints/releases/tags/$TAG")
+          if [ "$STATUS" = "200" ]; then
+            echo "GitHub release $TAG already exists — skipping (bump the version in package.json to publish a new one)."
+          else
+            curl -sf -X POST \
+              -H "Authorization: Bearer ${{ secrets.REMOTE_REPO_TOKEN }}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/j5guy/balancedwaypoints/releases" \
+              -d "{\"tag_name\":\"$TAG\",\"target_commitish\":\"master\",\"name\":\"$TAG\",\"generate_release_notes\":true}"
+          fi
+
       # ── New below this line: build and publish the Docker image ────────
       # Tagged with both :latest and the exact version from package.json
       # (already read above, for the GitHub/Gitea release tags).
@@ -129,7 +189,7 @@ jobs:
       #   - Gitea (internal mirror only, never pulled by self-hosters) stays
       #     a plain single-arch `docker build` + `docker push` through the
       #     HOST's own dockerd, exactly as before — that daemon already
-      #     trusts git.example.lan's cert (see /etc/docker/certs.d/ on this
+      #     trusts the Gitea host's cert (see /etc/docker/certs.d/ on this
       #     runner). Multi-arch `docker buildx build --push` instead runs the
       #     push from an ISOLATED buildkit container that doesn't inherit
       #     that host trust, and fails with "x509: certificate signed by
@@ -147,7 +207,7 @@ jobs:
             -t "${{ env.GITEA_IMAGE }}:latest" \
             -t "${{ env.GITEA_IMAGE }}:${{ env.VERSION }}" \
             .
-        working-directory: ${{ env.WEB_DIR }}
+        working-directory: ${{ env.PUB_DIR }}
 
       - name: Log in to Gitea registry
         run: echo "${{ secrets.LOCAL_GITEA_REGISTRY_TOKEN }}" | docker login "${{ env.GITEA_REGISTRY }}" -u "${{ secrets.LOCAL_GITEA_REGISTRY_USER }}" --password-stdin
@@ -174,7 +234,7 @@ jobs:
             -t "${{ env.GHCR_IMAGE }}:${{ env.VERSION }}" \
             --push \
             .
-        working-directory: ${{ env.WEB_DIR }}
+        working-directory: ${{ env.PUB_DIR }}
 
       - name: Log out of registries
         if: always()

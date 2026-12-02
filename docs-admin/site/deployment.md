@@ -19,7 +19,7 @@ sidebar_position: 14
 - An unprivileged `app` user owns `logs`, `public/uploads`, `backups`, `.secrets`, `.secrets/tls`.
 - **No session secret is baked in**: `docker-entrypoint.sh` generates one on first start into `.secrets/session-secret`.
 - `EXPOSE 5570`, `ENTRYPOINT ["./docker-entrypoint.sh"]`, `CMD ["node", "server.js"]`. There is no `USER` line and no healthcheck on the app.
-- `.dockerignore` drops `*.md`, `.env*`, `logs`, `public/uploads`, `public/css/main.css`, `.git`, `.gitea` and `node_modules`. This is why release notes shown in the app live in `config/whatsNew.js`.
+- `.dockerignore` drops `*.md`, `.env*`, `logs`, `public/uploads`, `public/css/main.css`, `.git`, `.gitea` and `node_modules`, plus everything a running install writes (`.secrets`, `.data`, `backups`, `certs`, `.deploy-state.json`, key and certificate files) and local tooling (`coverage`, `.claude`, `.vscode`, `.githooks`, `.github`, `.gitleaks.toml`). The image is public, so anything new that the app writes must be added there. This is why release notes shown in the app live in `config/whatsNew.js`.
 
 ## The entrypoint (`docker-entrypoint.sh`)
 
@@ -39,16 +39,34 @@ Both mount `/app/.data` (`DATA_HOST_DIR`, volume `appdata-data`) so Admin > Sett
 
 | File | Trigger | What it does |
 |---|---|---|
-| `prod.yml` | push to `master` (ignoring `docs/site/**`, `docs-admin/**` and the docs workflows) | On the production runner: pull the code, `npm install`, compile CSS, **restart the `balancedwaypoints` systemd service**; **force-push `master` to the GitHub mirror**; read the version from `package.json`; create a GitHub release and a Gitea release for `v<version>` if absent (so **bump the version to publish**); `docker build` and push `:latest` and `:<version>` to the internal Gitea registry (amd64); then `docker buildx build` for `linux/amd64,linux/arm64` and push the same tags to `ghcr.io/j5guy/balancedwaypoints`. |
+| `prod.yml` | push to `master` (ignoring `docs/site/**`, `docs-admin/**` and the docs workflows) | On the production runner: pull the code, `npm install`, compile CSS, **restart the `balancedwaypoints` systemd service**; then publish: make a fresh clone in `/var/tmp`, run the **publish gate** on it, read the version from `package.json`, create a Gitea release for `v<version>` if absent (so **bump the version to publish**), push `master` and tags to GitHub (no `--force`), clone GitHub and run the gate again, create the GitHub release, `docker build` and push `:latest` and `:<version>` to the internal Gitea registry (amd64), then `docker buildx build` for `linux/amd64,linux/arm64` and push the same tags to `ghcr.io/j5guy/balancedwaypoints`. |
 | `test.yml` | push to `test` (same ignores) | On the test runner: pull, `npm install`, compile CSS, create the systemd unit if missing (`npm start`, logs under `/var/log/node/logs`), restart it. |
 | `docs.yml` | push to `master` touching `docs/site/**`, `docs-admin/**` | Syncs the Markdown to the docs site; see [Docs publishing](docs-publishing.md). |
 | `docs-test.yml` | push to `test` touching the same | Same, to the test docs site. |
 
-**Releasing to Render.** Render builds `master` of the GitHub mirror. `prod.yml` force-pushes `master` to GitHub after the production deploy succeeds, and Render redeploys from that push. There is no separate release branch: a release is a merge from `test` to `master`.
+**Releasing to Render.** Render builds `master` of the GitHub mirror. `prod.yml` pushes `master` to GitHub after the production deploy succeeds and the publish gate passes, and Render redeploys from that push. There is no separate release branch: a release is a merge from `test` to `master`.
 
 Both deploy workflows run directly on a server (a systemd service), so the same code is deployed two ways: as a plain Node service for the live site, and as the Docker image for self-hosters. The image isn't deployed by `test.yml`.
 
-Runtime state is never committed. `.secrets/`, `.env` and `backups/` are in `.gitignore`, so `git add -A` on a server skips them. `.githooks/pre-commit` refuses a commit that stages them anyway (`git add -f`), and both deploy workflows turn the hook on (`git config core.hooksPath .githooks`) after every pull. A `Guard against committed secrets` step then fails the run if any of those paths is tracked, before anything is built. To turn the hook on in a local clone, run `git config core.hooksPath .githooks`.
+Runtime state is never committed. `.secrets/`, `.env` and `backups/` are in `.gitignore`, so `git add -A` on a server skips them. `.githooks/pre-commit` refuses a commit that stages them anyway (`git add -f`; it also checks the commit identity, runs gitleaks and checks the private denylist), and both deploy workflows turn the hook on (`git config core.hooksPath .githooks`) after every pull. A `Guard against committed secrets` step then fails the run if any of those paths is tracked, before anything is built. To turn the hook on in a local clone, run `git config core.hooksPath .githooks`.
+
+## Publishing to GitHub
+
+Everything public is built from a fresh clone, never from the live install folder, which holds `.env`, `.secrets` and backups.
+
+`scripts/publish-gate.sh` fails if the tree or any commit has: an author or committer other than the project address; a gitleaks finding (`.gitleaks.toml` lists the few allowed placeholders); a match for the private denylist; a file type listed in `.githooks/blocked-paths.regex`; or a ref other than `master`, `test`, remote refs and tags. It refuses to pass without the denylist (`PUBLISH_DENYLIST_FILE`, default `~/.publish-denylist`), which must never be committed. `.githooks/pre-push` runs the same gate.
+
+The workflows need these settings in the repository's Settings > Actions:
+
+| Kind | Name | Use |
+|---|---|---|
+| Variable | `LOCAL_GITEA_HOST` | Address of the Gitea server (all four workflows). |
+| Secret | `PUBLISH_DENYLIST` | The denylist contents. |
+| Secret | `REMOTE_REPO_TOKEN` | GitHub token for the mirror push and releases. |
+| Secret | `GHCR_USER`, `GHCR_TOKEN` | Image push to GHCR. |
+| Secret | `LOCAL_GITEA_REGISTRY_USER`, `LOCAL_GITEA_REGISTRY_TOKEN` | Internal registry and Gitea releases. |
+
+The production runner needs `gitleaks` installed. If the gate fails, the live site is already updated but nothing is published.
 
 ## Cutting a release
 

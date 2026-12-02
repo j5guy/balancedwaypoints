@@ -111,6 +111,10 @@ async function signup(req, res) {
     });
 }
 
+// Compared against when there is no account, or one with no local password, so that every wrong sign-in does the same
+// bcrypt work (same cost as real passwords) and the response time doesn't say which accounts exist.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
+
 async function login(req, res) {
     const email = String((req.body || {}).email || '').toLowerCase().trim();
     const password = String((req.body || {}).password || '');
@@ -122,11 +126,9 @@ async function login(req, res) {
     if (wait.blocked) return tooManyFailures(res, wait.retryAfterSec);
 
     const user = await usersDb.findByEmailWithPassword(email);
-    // passwordHash is only set for authSource:'local' accounts — an
-    // LDAP-provisioned user sharing this email (unlikely, but possible) has
-    // none, and bcrypt.compare() throws on a non-string hash rather than
-    // just returning false, so this has to short-circuit first.
-    const valid = user && user.passwordHash && await bcrypt.compare(password, user.passwordHash);
+    // passwordHash is only set for authSource:'local' accounts; one compare is always run (see DUMMY_HASH)
+    const match = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
+    const valid = !!user?.passwordHash && match;
     if (!valid) {
         noteFailure('local', email, req);
         return res.status(401).json({ error: 'Invalid email or password' });

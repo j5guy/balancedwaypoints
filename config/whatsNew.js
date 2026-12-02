@@ -11,6 +11,33 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.10.0',
+        highlights: [
+            'New Plan page: a live worksheet that shows whether your income covers your transfers and expenses',
+            'Pre-filled from your schedules and from payments that repeat in your register',
+            'Change an amount, how often it repeats, or switch a line off, and every total updates at once'
+        ],
+        notes: [
+            {
+                title: 'Plan',
+                text: 'Open Plan from the menu to see income, transfers and expenses side by side, each worked out per day, week, bi-week, month, quarter and year, with what is left over (or how far you are short). Edit any line, add or delete lines, or untick one to see the plan without it; the totals change as you type. Balanced can suggest lines from your active schedules and from bills, paychecks and transfers it finds repeating in your register. Plan lines are your own working copies, so trying a different amount never changes a real schedule or transaction.'
+            }
+        ]
+    },
+    {
+        version: 'v1.9.31',
+        highlights: [
+            'A failed sign-in now takes about the same time whether or not the account exists',
+            'Housekeeping for releases'
+        ],
+        notes: [
+            {
+                title: 'Release housekeeping',
+                text: 'Housekeeping for the public release of the source code and the published Docker image. Nothing changes in how the app works.'
+            }
+        ]
+    },
+    {
         version: 'v1.9.30',
         highlights: [
             'A business that has invoices can no longer be deleted; archive it instead'

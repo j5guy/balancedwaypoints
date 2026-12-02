@@ -8,3 +8,20 @@ logs
 public/uploads
 public/css/main.css
 *.md
+
+# Runtime state of a running install, and local tooling. The image is public, so none of this may ever go into it.
+.secrets
+.data
+backups
+certs
+.deploy-state.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+coverage
+.claude
+.vscode
+.githooks
+.github
+.gitleaks.toml

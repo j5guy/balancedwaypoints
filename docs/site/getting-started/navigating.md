@@ -18,6 +18,7 @@ Click the menu (the three-bar button) to open the navigation. When you are signe
 | **Payees** | The people and businesses you pay. [Payees](../payees-tags/payees.md) |
 | **Rules** | Auto-categorize and tag. [Rules](../rules/index.md) |
 | **Schedules** | Recurring bills, paychecks and transfers. [Schedules](../schedules/index.md) |
+| **Plan** | A live worksheet of income, transfers and expenses. [Plan](../plan/index.md) |
 | **Import** | Bring in CSV or OFX files. [Import](../import-sync/import-csv-or-ofx.md) |
 | **Reports** | Spending, income vs. expense, net worth. [Reports](../reports/index.md) |
 | **Business** | Only if Business mode is on. [Business mode](../business/index.md) |

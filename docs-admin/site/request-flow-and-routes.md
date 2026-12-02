@@ -37,7 +37,7 @@ sidebar_position: 4
 |---|---|---|
 | `GET /` | none | Landing page, or redirect to the user's home page (`budget`, `accounts` or `dashboard`). |
 | `GET /whats-new` | none | Renders `config/whatsNew.js`. |
-| `GET /dashboard`, `/budget`, `/budget/categories/cleanup`, `/accounts`, `/accounts/:id`, `/payees`, `/rules`, `/schedules`, `/imports`, `/reports` | `requireAuth` | Shells; data via API. |
+| `GET /dashboard`, `/budget`, `/budget/categories/cleanup`, `/accounts`, `/accounts/:id`, `/payees`, `/rules`, `/schedules`, `/plan`, `/imports`, `/reports` | `requireAuth` | Shells; data via API. |
 | `GET /business`, `/business/setup`, `/business/stripe`, `/business/customers`, `/business/invoices`, `/business/invoices/new`, `/business/invoices/:id`, `/business/invoices/:id/print`, `/business/reports`, `/business/projects` | `requireAuth` + `requireBusiness` | The print page is rendered server-side by `invoicesController.printPage`. |
 | `GET /account`, `/account/general`, `/notifications`, `/mail-server`, `/api-access`, `/appearance`, `/backups`, `/bank-sync` | `requireAuth` | `/account/*` pages. |
 | `GET /auth/login`, `/signup`, `/forgot-password`, `/reset-password` | none (redirect home if signed in) | |
@@ -83,6 +83,7 @@ All under `/api`, behind the baseline limiter and CSRF.
 | `/budgets` | `GET /:month`, `PUT /:month/:categoryId`, `POST /:month/copy` |
 | `/transactions` | `GET /`, `GET /:id`, `POST /`, `POST /transfer`, `POST /:id/convert-to-transfer`, `POST /reorder`, `POST /preview-rules`, `GET /apply-rules/preview`, `POST /apply-rules/commit`, `GET /reconcile/candidates`, `POST /reconcile/finish`, `PUT/DELETE /:id`, `POST /:id/unreconcile` |
 | `/schedules` | `GET /`, `GET /upcoming`, `POST /`, `PUT/DELETE /:id`, `PUT /:id/occurrence`, `POST /:id/post` |
+| `/plan` | `GET /` (lines, each with `drift` when its schedule differs), `GET /suggestions` (schedules, register, turned down), `POST /`, `PUT/DELETE /:id`, `POST /import` and `POST /dismiss` (both take `sourceKeys[]`, at most 500; amounts are recomputed server-side). Acting-owner aware (`?for=`); writes need read-write access. |
 | `/imports` | `POST /preview` (multipart), `POST /commit` |
 | `/simplefin` | `GET/POST /connections`, `POST /sync-all`, `DELETE /connections/:id`, `GET /connections/:id/remote-accounts`, `POST /connections/:id/link`, `POST /connections/:id/sync` |
 

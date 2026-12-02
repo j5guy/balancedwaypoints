@@ -39,6 +39,7 @@ Running the server yourself? Go straight to [Install with Docker](administering/
 | Get transactions automatically | [Bank sync with SimpleFIN](import-sync/bank-sync-simplefin.md) |
 | Categorize automatically | [Rules](rules/index.md) |
 | Put bills and paychecks on autopilot | [Schedules](schedules/index.md) |
+| See whether income covers my bills and transfers | [Plan](plan/index.md) |
 | See where my money goes | [Reports](reports/index.md) and the [Dashboard](dashboard/index.md) |
 | Share an account with my partner | [Share an account](accounts/share-an-account.md) |
 | Back up my data | [Back up and restore your data](account/backups.md) |
@@ -111,6 +112,11 @@ Running the server yourself? Go straight to [Install with Docker](administering/
 - [One-time schedules](schedules/one-time-schedules.md)
 - [Edit, skip or post one occurrence](schedules/edit-one-occurrence.md)
 - [Edit, turn off and delete a schedule](schedules/manage-schedules.md)
+
+### Plan
+- [Plan](plan/index.md)
+- [Build and adjust your plan](plan/build-your-plan.md)
+- [Suggestions from your schedules and register](plan/suggestions.md)
 
 ### Import, bank sync and export
 - [Import a CSV or OFX file](import-sync/import-csv-or-ofx.md)

@@ -21,6 +21,8 @@ Product documentation is Markdown kept in git next to the code.
 
 ## The pipeline
 
+Both docs workflows take the Gitea server's address from the repository variable `LOCAL_GITEA_HOST`.
+
 `.gitea/workflows/docs.yml` runs on every push to `master` that touches `docs/site/**`, `docs-admin/site/**` or the workflow. For each folder it clones the repository, downloads `docs-sync.js` from the docs host and runs:
 
 ```

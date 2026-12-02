@@ -1,12 +1,26 @@
-#!/bin/sh
-# Refuses commits that include runtime state or credentials. The deploy workflows turn this hook on in the
-# server checkouts (git config core.hooksPath .githooks), so an accidental `git add -A && git commit` there
-# is stopped before it can be pushed. To turn it on in your own clone: git config core.hooksPath .githooks
-blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(\.secrets/|\.env$|\.env\.[^/]+$|backups/|public/css/.*\.map$)' | grep -v '^\.env\.example$')
-if [ -n "$blocked" ]; then
-    echo "Commit refused: these files are runtime state or credentials and must never be committed:" >&2
-    echo "$blocked" | sed 's/^/  /' >&2
-    echo "Unstage them with: git reset HEAD -- <file>   (they are listed in .gitignore, so 'git add -A' skips them; only 'git add -f' forces them in)" >&2
-    exit 1
+#!/usr/bin/env bash
+# Runs before every commit. Turn it on once per clone:  git config core.hooksPath .githooks
+# (the deploy workflows turn it on in the server checkouts, so an accidental `git add -A && git commit` there is stopped).
+# It refuses a commit that carries the wrong identity, a file that must never be committed, a secret, or a string from
+# your private denylist. (See PUBLISHING_RUNBOOK.md, Stage 2.)
+set -e
+ALLOWED="dev@allthewaypoints.com"
+[ "$(git config user.email)" = "$ALLOWED" ] || { echo "Commit identity is $(git config user.email), expected $ALLOWED"; exit 1; }
+
+# runtime state, credentials and build output (.env.example is allowed)
+if git diff --cached --name-only --diff-filter=ACMR | grep -v -E '(^|/)\.env\.example$' \
+   | grep -E -e '^public/css/.*\.map$' -f .githooks/blocked-paths.regex; then
+  echo "Blocked file staged. Unstage it with: git reset HEAD -- <file>"; exit 1
 fi
-exit 0
+
+# secrets in the staged change
+gitleaks protect --staged --redact --no-banner -c .gitleaks.toml
+
+# private denylist on the staged change
+DENY_RAW="${PUBLISH_DENYLIST_FILE:-$HOME/.publish-denylist}"
+DENY="$(mktemp)"; trap 'rm -f "$DENY"' EXIT
+# Drop blank lines (an empty pattern matches every line) and # comments, and any Windows line endings.
+[ -f "$DENY_RAW" ] && tr -d '\r' < "$DENY_RAW" | grep -v -E '^[[:space:]]*(#.*)?$' > "$DENY"
+if [ -s "$DENY" ] && git diff --cached -U0 -- . ':!.gitea' ':!LICENSE' | grep -E '^\+[^+]' | grep -i -E -f "$DENY"; then
+  echo "Denylisted string in staged change."; exit 1
+fi

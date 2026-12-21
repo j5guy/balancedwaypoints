@@ -155,6 +155,8 @@ const scheduleSchema = new mongoose.Schema({
     oneOff: { type: Boolean, default: false },
     reminderDaysBefore: { type: Number, default: 3, min: 0 },
     active: { type: Boolean, default: true },
+    // Switched off because an account it moves money through was closed; saving it again once that's fixed resumes it
+    pausedByClose: { type: Boolean, default: false },
     // Encrypted at rest — see splitSchema's own notesIv/notesCiphertext comment above.
     notesIv: { type: String, default: null },
     notesCiphertext: { type: String, default: null },

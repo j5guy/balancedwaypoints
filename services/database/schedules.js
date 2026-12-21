@@ -1,4 +1,5 @@
 const Schedule = require('../../models/schedule');
+const Account = require('../../models/account');
 const { reconcile } = require('../schedules/occurrenceOverrides');
 const { encryptNotes, decryptNotes, decryptSplitsInPlace, encryptSplitsForWrite, decryptOverridesInPlace } = require('./notesCrypto');
 const { decorate: decoratePayee } = require('./payees');
@@ -55,6 +56,25 @@ const backfillAnchorDays = async () => {
     if (ops.length) await Schedule.bulkWrite(ops);
     return ops.length;
 };
+
+// Switches off the schedules that post into or draft from any of these accounts, keeping the references. Returns how many.
+const pauseForAccounts = async (accountIds, ownerId = null) => {
+    const result = await Schedule.updateMany({
+        ...(ownerId ? { owner: ownerId } : {}),
+        active: true,
+        $or: [{ account: { $in: accountIds } }, { transferAccount: { $in: accountIds } }, { autopayFromAccount: { $in: accountIds } }]
+    }, { $set: { active: false, autoEnter: false, pausedByClose: true } }).exec();
+    return result.modifiedCount;
+};
+
+// The same for every closed account: the background jobs run this first, which also covers accounts closed before
+// closing paused anything, and schedules created on a closed account.
+const pauseForClosedAccounts = async () => {
+    const closed = await Account.find({ closed: true }).select('_id').lean();
+    return closed.length ? pauseForAccounts(closed.map((a) => a._id)) : 0;
+};
+
+const usesClosedAccount = async (accountIds, ownerId) => !!(await Account.exists({ _id: { $in: accountIds.filter(Boolean) }, owner: ownerId, closed: true }));
 
 const list = async (ownerId) => decorateAll(await Schedule.find({ owner: ownerId }).sort({ nextDate: 1 }).populate('account payee category project transferAccount autopayFromAccount tags').exec());
 const findById = async (id, ownerId) => decorate(await Schedule.findOne({ _id: id, owner: ownerId }).populate('account payee category project transferAccount autopayFromAccount tags').exec());
@@ -131,5 +151,6 @@ const remove = (id, ownerId) => Schedule.findOneAndDelete({ _id: id, owner: owne
 
 module.exports = {
     list, findById, findDue, findNotifiable, create, update, remove,
-    listActiveForAccount, findByIdRaw, setOccurrenceOverride, anchored, backfillAnchorDays
+    listActiveForAccount, findByIdRaw, setOccurrenceOverride, anchored, backfillAnchorDays,
+    pauseForAccounts, pauseForClosedAccounts, usesClosedAccount
 };

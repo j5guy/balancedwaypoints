@@ -167,11 +167,12 @@
     // posted or deleted (server marks it inactive — see
     // services/schedules/occurrenceProjection.js's advanceNextDatePastPosted).
     function isCompletedOnce(schedule) {
-        return !!schedule.oneOff && (!schedule.active || (schedule.endDate && new Date(schedule.nextDate) > new Date(schedule.endDate)));
+        return !!schedule.oneOff && !schedule.pausedByClose && (!schedule.active || (schedule.endDate && new Date(schedule.nextDate) > new Date(schedule.endDate)));
     }
     function frequencyText(frequency, schedule) {
-        if (schedule && schedule.oneOff) return isCompletedOnce(schedule) ? 'one time — completed' : 'one time';
-        const ended = schedule && !schedule.active ? ' — ended' : '';
+        const paused = schedule && schedule.pausedByClose ? ' — paused (account closed)' : '';
+        if (schedule && schedule.oneOff) return isCompletedOnce(schedule) ? 'one time — completed' : `one time${paused}`;
+        const ended = paused || (schedule && !schedule.active ? ' — ended' : '');
         if (frequency.kind === 'ordinalWeekday') {
             const ordinals = frequency.ordinals.map((o) => ORDINAL_LABELS[o] || o).join(' & ');
             return `${ordinals} ${WEEKDAY_NAMES[frequency.weekday]} of the month${ended}`;

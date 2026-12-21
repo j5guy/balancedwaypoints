@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.11.7
+
+- **Closing an account now stops its schedules.** Scheduled transfers, bills and autopay drafts no longer keep posting to or from a closed account, and it stops bank syncing. Check any closed account for entries posted after you closed it. See [Close](../accounts/edit-close-delete.md#close).
+
 ## v1.11.6
 
 - **Converted transfers stay converted.** Using Convert to transfer on a synced or imported entry could bring it back as a second entry at the next sync or import, leaving the account off by that amount. If you have one, delete the plain copy. See [Transfers](../register/transfers.md#convert-an-entry-to-a-transfer).

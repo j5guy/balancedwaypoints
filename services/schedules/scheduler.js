@@ -62,6 +62,8 @@ async function runDueSchedulesOnce() {
     // findDue). Each schedule already carries its own `owner`, which just
     // gets propagated onto the Transaction/update below instead of this
     // needing a per-user loop.
+    const paused = await schedulesDb.pauseForClosedAccounts();
+    if (paused) logger.warn(`Paused ${paused} schedule(s) that move money through a closed account.`);
     const due = await schedulesDb.findDue();
     for (const schedule of due) {
         try {

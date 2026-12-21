@@ -458,7 +458,9 @@
 
         try {
             if (editingId) {
-                await window.BWApi.apiFetch(`/api/accounts/${editingId}`, { method: 'PUT', body });
+                const saved = await window.BWApi.apiFetch(`/api/accounts/${editingId}`, { method: 'PUT', body });
+                const paused = saved.pausedSchedules;
+                if (paused) alert(`${paused} schedule${paused === 1 ? '' : 's'} on or into this account ${paused === 1 ? 'was' : 'were'} paused. See the Schedules page.`);
             } else {
                 await window.BWApi.apiFetch('/api/accounts', { method: 'POST', body });
             }

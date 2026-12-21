@@ -159,7 +159,7 @@ const syncConnection = (connection) => runExclusive(connection._id, 'connection'
 
 async function syncConnectionNow(connection) {
     const ownerId = connection.owner;
-    const linkedAccounts = await accountsDb.findLinkedToSimplefin(connection._id, ownerId);
+    const linkedAccounts = (await accountsDb.findLinkedToSimplefin(connection._id, ownerId)).filter((a) => !a.closed);
     if (linkedAccounts.length === 0) {
         await connectionsDb.updateSyncResult(connection._id, { status: 'ok' });
         return { created: 0, warnings: [] };
@@ -222,6 +222,7 @@ const syncAccount = (connection, localAccount) => runExclusive(connection._id, '
 
 async function syncAccountNow(connection, localAccount) {
     const ownerId = connection.owner;
+    if (localAccount.closed) return { created: 0, warnings: [`"${localAccount.name}" is closed, so it was not synced`] };
     try {
         const accessUrl = decrypt({ iv: connection.accessUrlIv, ciphertext: connection.accessUrlCiphertext }, connection.owner);
         const startDate = localAccount.simplefinBalanceDate ? daysAgo(SYNC_OVERLAP_DAYS) : daysAgo(INITIAL_BACKFILL_DAYS);

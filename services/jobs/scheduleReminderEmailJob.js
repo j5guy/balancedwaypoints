@@ -43,6 +43,8 @@ async function runScheduleReminderEmails(now = new Date()) {
 }
 
 async function runOnce(now) {
+    // No reminders for schedules on a closed account
+    await schedulesDb.pauseForClosedAccounts();
     const candidates = await schedulesDb.findNotifiable(now);
     // lastNotifiedForDate dedups by exact nextDate value — once nextDate
     // itself advances (auto-enter) or is edited, this naturally re-arms.

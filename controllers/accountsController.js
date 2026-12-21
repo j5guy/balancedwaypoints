@@ -2,6 +2,7 @@ const accounts = require('../services/database/accounts');
 const accountShares = require('../services/database/accountShares');
 const accountGroups = require('../services/database/accountGroups');
 const entitiesDb = require('../services/database/entities');
+const schedulesDb = require('../services/database/schedules');
 const connectionsDb = require('../services/database/simplefinConnections');
 const { syncAccount } = require('../services/simplefin/syncService');
 const { ACCOUNT_TYPES } = require('../models/account');
@@ -249,7 +250,9 @@ async function update(req, res) {
     const account = await accounts.update(req.params.id, data, req.session.userId);
     if (!account) return res.status(404).json({ error: 'Not found' });
     const balanceCents = await accounts.balanceFor(account._id, req.session.userId);
-    res.json(serialize({ account, balanceCents }));
+    // Left running, they would keep moving money into or out of an account nobody looks at any more
+    const pausedSchedules = data.closed ? await schedulesDb.pauseForAccounts([account._id], req.session.userId) : 0;
+    res.json({ ...serialize({ account, balanceCents }), pausedSchedules });
 }
 
 async function remove(req, res) {

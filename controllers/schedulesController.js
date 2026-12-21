@@ -102,6 +102,7 @@ function serialize(schedule) {
         oneOff: !!schedule.oneOff,
         reminderDaysBefore: schedule.reminderDaysBefore,
         active: schedule.active,
+        pausedByClose: !!schedule.pausedByClose,
         notes: schedule.notes,
         // "Upcoming" is computed here, never stored — a schedule is due soon
         // once we're within its own reminder window of nextDate.
@@ -432,6 +433,15 @@ async function update(req, res) {
             if (autopayFromAccount !== undefined) data.autopayFromAccount = autopayFromAccount;
         } else if (autopayFromAccount !== undefined) {
             data.autopayFromAccount = null;
+        }
+    }
+
+    // Saving a schedule that closing an account paused turns it back on, once no account it uses is closed
+    if (existing.pausedByClose && active === undefined) {
+        const final = (key) => (data[key] !== undefined ? data[key] : existing[key]);
+        if (!(await schedules.usesClosedAccount([final('account'), final('transferAccount'), final('autopayFromAccount')], access.ownerId))) {
+            data.active = true;
+            data.pausedByClose = false;
         }
     }
 

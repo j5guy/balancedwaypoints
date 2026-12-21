@@ -18,6 +18,15 @@ Only the owner of an account can edit it. People you've shared it with can't ren
 
 Tick **Closed** in the edit form and save. A closed account keeps its history and still counts in net worth, but is marked **(closed)** in the list and is left out of the account pickers used when running rules and for dashboard widgets. Closing is the safe alternative to deleting.
 
+Closing also stops money moving through the account:
+
+- Every schedule on the account, transferring to or from it, or drafting autopay from it is paused. It posts nothing, sends no reminders and drops out of the register's upcoming rows. The [Schedules](../schedules/create-a-schedule.md) list shows it as **paused (account closed)**.
+- A [bank-synced](../import-sync/bank-sync-simplefin.md) account stops syncing.
+
+To resume a schedule, reopen the account (untick **Closed**), then edit the schedule: check the **Next date**, tick **Auto-enter** again if you want it, and click **Save**. If the next date is in the past and auto-enter is on, the missed occurrences are posted. You can also point the schedule at an open account instead.
+
+A reopened bank-synced account picks up only the usual last few days, so [import a file](../import-sync/index.md) for anything that happened while it was closed.
+
 ## Delete
 
 1. Click **🗑** on the account's row.

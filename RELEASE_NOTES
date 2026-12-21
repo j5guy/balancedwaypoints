@@ -1,3 +1,9 @@
+v1.11.7
+-------
+Fixed: closing an account left its schedules running, so auto-entered transfers, bills and autopay drafts kept moving money through it, reminders kept going out and bank sync kept importing into it. Closing now pauses those schedules (pausedByClose) and says how many; the scheduler and reminder jobs do the same for accounts already closed, and SimpleFIN sync skips closed accounts.
+Added: test/closedAccountSchedules.test.js.
+Upgrade: at the first start, schedules that use an already closed account are paused. Transactions they posted earlier are not removed.
+
 v1.11.6
 -------
 Fixed: Convert to transfer deleted the original row and its import id, so the next bank sync (or an overlapping file import) added it again and the account was off by that amount. The row is now changed in place, keeping importedId, syncKey, cleared state and register position, and only the other side is added. A pending transfer can be marked cleared from the register.

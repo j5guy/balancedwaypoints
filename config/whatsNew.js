@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.11.7',
+        highlights: [
+            'Closing an account now pauses the schedules that use it and stops its bank sync. Check closed accounts for transactions posted after you closed them'
+        ]
+    },
+    {
         version: 'v1.11.6',
         highlights: [
             'Converting a synced or imported entry to a transfer no longer brings it back at the next sync. If you already have a second copy, delete the plain one'

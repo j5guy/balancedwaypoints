@@ -21,6 +21,8 @@ Sometimes one month is different: the electric bill is higher, the paycheck land
 
 **Applies to** can be **Just this occurrence**, **This and the next N occurrences (including this one)** (N is a whole number from 1 to 1000), or **This and every occurrence after**. Overlapping edits are reconciled automatically: a new edit replaces the part of an older one it overlaps.
 
+Deleting with **This and every occurrence after** ends the schedule once it reaches the first deleted occurrence. It stays on the Schedules page, marked **ended**.
+
 Details, including split and transfer schedules, are on [Upcoming scheduled rows](../register/upcoming-scheduled-rows.md).
 
 :::note

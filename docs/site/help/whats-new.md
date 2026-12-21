@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.11.1
+
+- **Deleting "this and every occurrence after" now ends the schedule.** Its next date no longer creeps years ahead, and dates already pushed forward are corrected the next time you open that account's register or Forecast. Ended schedules are marked **ended** on the Schedules page.
+
 ## v1.11.0
 
 - **Several plans, side by side.** Duplicate a plan to a new tab, rename tabs, and compare plans live while you edit or line by line on the Compare tab. See [Compare plans](../plan/compare-plans.md).

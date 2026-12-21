@@ -17,9 +17,15 @@ async function postedOccurrenceSet(scheduleId) {
     return new Set(rows.map(r => new Date(r.scheduleOccurrenceDate).getTime()));
 }
 
-function isSkipped(schedule, date, frequency) {
-    const override = resolveOverride(schedule.occurrenceOverrides, date, frequency);
-    return !!(override && override.skip);
+const isPastEnd = (schedule, date) => !!schedule.endDate && date > new Date(schedule.endDate);
+// "Delete this and every occurrence after": a skip with no count
+const skipsForever = (override) => !!override && override.skip && (override.occurrenceCount === null || override.occurrenceCount === undefined);
+
+// Nothing is left to post or show: nextDate is past the end date, or inside a delete that never ends.
+function hasEnded(schedule) {
+    const date = new Date(schedule.nextDate);
+    return isPastEnd(schedule, date)
+        || skipsForever(resolveOverride(schedule.occurrenceOverrides || [], date, schedule.frequency));
 }
 
 // nextDate is meant to always sit at the earliest occurrence that still
@@ -36,16 +42,26 @@ async function advanceNextDatePastPosted(schedule, posted) {
     const set = posted || await postedOccurrenceSet(schedule._id);
     let date = new Date(schedule.nextDate);
     let steps = 0;
-    while ((set.has(date.getTime()) || isSkipped(schedule, date, schedule.frequency)) && steps < MAX_STEPS) {
+    let ended = false;
+    while (steps < MAX_STEPS) {
+        if (isPastEnd(schedule, date)) { ended = true; break; }
+        const override = resolveOverride(schedule.occurrenceOverrides, date, schedule.frequency);
+        if (skipsForever(override)) {
+            // Stop where the delete begins. There is no date after it to walk to, and this also pulls back a
+            // nextDate that an earlier version pushed far into the future.
+            ended = true;
+            date = new Date(override.occurrenceDate);
+            break;
+        }
+        if (!set.has(date.getTime()) && !(override && override.skip)) break;
         date = nextOccurrence(date, schedule.frequency);
         steps++;
     }
-    if (steps > 0) {
+    // Switching an ended schedule off moves it out of the register and Forecast (and a one-time one to the archive)
+    const moved = date.getTime() !== new Date(schedule.nextDate).getTime();
+    if (moved || (ended && schedule.active)) {
         schedule.nextDate = date;
-        // A one-time schedule has nothing left once its single occurrence is
-        // posted or deleted (nextDate steps past its endDate) — mark it
-        // completed so the Schedules page moves it to its archive.
-        if (schedule.oneOff && schedule.endDate && date > new Date(schedule.endDate)) schedule.active = false;
+        if (ended) schedule.active = false;
         await schedule.save();
     }
     return date;
@@ -74,6 +90,7 @@ async function projectSchedule(schedule, cutoff, asOf = new Date(), viewingAccou
     const endDate = schedule.endDate ? new Date(schedule.endDate) : null;
 
     let date = await advanceNextDatePastPosted(schedule, posted);
+    if (!schedule.active) return [];
 
     const isTransfer = !!schedule.transferAccount;
     const viewingIncomingSide = isTransfer && viewingAccountId != null &&
@@ -109,4 +126,4 @@ async function projectSchedule(schedule, cutoff, asOf = new Date(), viewingAccou
     return occurrences;
 }
 
-module.exports = { projectSchedule, advanceNextDatePastPosted, postedOccurrenceSet };
+module.exports = { projectSchedule, advanceNextDatePastPosted, postedOccurrenceSet, hasEnded };

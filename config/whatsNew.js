@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.11.1',
+        highlights: [
+            'Deleting an occurrence and every one after it now ends the schedule, instead of pushing its next date years ahead'
+        ]
+    },
+    {
         version: 'v1.11.0',
         highlights: [
             'Keep several plans on tabs: duplicate one to try a change, and rename the tabs',

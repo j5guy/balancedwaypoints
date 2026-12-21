@@ -50,7 +50,7 @@ The arithmetic (`PER_YEAR`, `periodCents`, `breakdown`, `summarize`, `frequencyF
 
 - `nextOccurrence.js`: stepping for interval (`days/weeks/months/years` using UTC setters), ordinal weekday (1st–4th, last, multiple) and day-of-month (clamped to the month's last day; `-1` = last day) recurrences; `firstOccurrenceOnOrAfter`.
 - `occurrenceOverrides.js`: `reconcile()` merges a new override range into existing ones without overlap; `resolve()` finds the override for a date; `resolvedDate()` shifts by the move delta.
-- `occurrenceProjection.js`: `projectSchedule()` lists future occurrences (honoring overrides, skips, already-posted occurrences and the end date; capped at 1000 steps); `advanceNextDatePastPosted()` is also a side effect: it moves a schedule's `nextDate` forward past posted or skipped occurrences and deactivates one-off schedules that have run out.
+- `occurrenceProjection.js`: `projectSchedule()` lists future occurrences (honoring overrides, skips, already-posted occurrences and the end date; capped at 1000 steps); `advanceNextDatePastPosted()` is also a side effect: it moves a schedule's `nextDate` forward past posted or skipped occurrences and deactivates a schedule that has run out (past its end date, or at an open-ended skip, where `nextDate` stops). `hasEnded()` is the same test without the walk; `schedulesController.update` uses it to reactivate an ended schedule that an edit gives dates again.
 - `scheduler.js`: the cron jobs, see [Background jobs](background-jobs.md).
 
 ## `services/reports/`

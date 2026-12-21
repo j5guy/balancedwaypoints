@@ -5,7 +5,7 @@ const refs = require('../services/database/refs');
 const accountShares = require('../services/database/accountShares');
 const { resolveActingOwner } = require('../services/authz/actingOwner');
 const { FREQUENCY_UNITS } = require('../models/schedule');
-const { projectSchedule, advanceNextDatePastPosted } = require('../services/schedules/occurrenceProjection');
+const { projectSchedule, advanceNextDatePastPosted, hasEnded } = require('../services/schedules/occurrenceProjection');
 const { resolve: resolveOverride, resolvedDate, effectiveOccurrence } = require('../services/schedules/occurrenceOverrides');
 const { firstOccurrenceOnOrAfter, MAX_OCCURRENCE_COUNT } = require('../services/schedules/nextOccurrence');
 const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
@@ -329,6 +329,18 @@ async function update(req, res) {
     if (finalFrequency && CALENDAR_BASED_KINDS.includes(finalFrequency.kind) && (resolvedFrequency || nextDate !== undefined)) {
         const seed = nextDate !== undefined ? nextDate : existing.nextDate;
         data.nextDate = firstOccurrenceOnOrAfter(new Date(seed), finalFrequency);
+    }
+
+    // A schedule that ran out is switched off, and there is no control to switch it back on: an edit that gives it
+    // dates again (a later or removed end date, say) does that.
+    if (active === undefined && !existing.active && hasEnded(existing)) {
+        const edited = {
+            nextDate: data.nextDate !== undefined ? data.nextDate : existing.nextDate,
+            endDate: data.endDate !== undefined ? data.endDate : existing.endDate,
+            frequency: finalFrequency,
+            occurrenceOverrides: existing.occurrenceOverrides
+        };
+        if (!hasEnded(edited)) data.active = true;
     }
 
     // Same mutual-exclusivity rule as create(), applied against whatever

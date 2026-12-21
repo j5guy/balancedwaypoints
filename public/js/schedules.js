@@ -171,14 +171,15 @@
     }
     function frequencyText(frequency, schedule) {
         if (schedule && schedule.oneOff) return isCompletedOnce(schedule) ? 'one time — completed' : 'one time';
+        const ended = schedule && !schedule.active ? ' — ended' : '';
         if (frequency.kind === 'ordinalWeekday') {
             const ordinals = frequency.ordinals.map((o) => ORDINAL_LABELS[o] || o).join(' & ');
-            return `${ordinals} ${WEEKDAY_NAMES[frequency.weekday]} of the month`;
+            return `${ordinals} ${WEEKDAY_NAMES[frequency.weekday]} of the month${ended}`;
         }
         if (frequency.kind === 'dayOfMonth') {
-            return `${dayOfMonthLabel(frequency.day)} of the month`;
+            return `${dayOfMonthLabel(frequency.day)} of the month${ended}`;
         }
-        return `every ${frequency.interval} ${frequency.unit}`;
+        return `every ${frequency.interval} ${frequency.unit}${ended}`;
     }
 
     function row(schedule) {

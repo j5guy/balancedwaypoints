@@ -22,7 +22,7 @@ Click **🗑** and confirm **Delete schedule "X"?** The schedule and its future 
 
 ## Schedules can end themselves
 
-A schedule with an **End date** is switched off once its next date passes that date, and a one-time schedule completes after its single occurrence. Both stay in the database; completed one-time schedules can be shown with **Show completed one-time schedules (archive)**.
+A schedule with an **End date** is switched off once its next date passes that date, or once you delete an occurrence and every one after it, and a one-time schedule completes after its single occurrence. A switched-off recurring schedule is marked **ended** in the list; giving it a later end date (or removing the end date) switches it back on. Deleted occurrences stay deleted. All of these stay in the database; completed one-time schedules can be shown with **Show completed one-time schedules (archive)**.
 
 ## Managing someone else's schedules
 

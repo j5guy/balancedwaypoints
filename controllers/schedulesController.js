@@ -344,6 +344,17 @@ async function update(req, res) {
         data.nextDate = firstOccurrenceOnOrAfter(new Date(seed), finalFrequency);
     }
 
+    // The anchor day follows the next date when that changes. The form sends the date back with every save, and a
+    // Feb 28 standing in for the 31st must not become the new anchor.
+    if (finalFrequency && (resolvedFrequency || nextDate !== undefined)) {
+        const stored = existing.frequency.toObject ? existing.frequency.toObject() : existing.frequency;
+        const moved = nextDate !== undefined && new Date(nextDate).toISOString().slice(0, 10) !== new Date(existing.nextDate).toISOString().slice(0, 10);
+        const sameKind = (stored.kind || 'interval') === 'interval' && ['months', 'years'].includes(stored.unit || 'months');
+        let next = schedules.anchored(resolvedFrequency ? resolvedFrequency.frequency : stored, data.nextDate !== undefined ? data.nextDate : existing.nextDate);
+        if (!moved && sameKind && stored.anchorDay && next.anchorDay) next = { ...next, anchorDay: stored.anchorDay };
+        data.frequency = next;
+    }
+
     // A schedule that ran out is switched off, and there is no control to switch it back on: an edit that gives it
     // dates again (a later or removed end date, say) does that.
     if (active === undefined && !existing.active && hasEnded(existing)) {

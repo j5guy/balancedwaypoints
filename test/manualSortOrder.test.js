@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const Account = require('../models/account');
 const Transaction = require('../models/transaction');
 const transactionsDb = require('../services/database/transactions');
+const controller = require('../controllers/transactionsController');
+const { fakeRes } = require('./helpers');
+const { newestFirst } = require('../public/js/dragReorder');
 const db = require('./dbHelpers');
 
 // manualSortOrderFor() places a new or re-dated row in an account's hand-arrangeable register order. It now looks up
@@ -114,4 +117,67 @@ test('saving a row with its date unchanged keeps its place, a new date moves it'
 
     await transactionsDb.update(row._id, { date: new Date(START + 6 * DAY) }, owner);
     assert.notEqual((await Transaction.findById(row._id)).sortOrder, 1234);
+});
+
+const manualOrder = async (account) => (await Transaction.find({ account: account._id }).sort({ sortOrder: -1, date: -1, createdAt: -1 }).lean()).map((r) => String(r._id));
+
+test('reordering only the newest rows leaves older history below them', async () => {
+    const owner = db.newOwner();
+    const { account } = await fill(owner, 20, { shuffled: false });
+    const before = await manualOrder(account);
+    const [a, b, c] = before;
+
+    await transactionsDb.reorder([c, a, b], account._id, owner);
+
+    assert.deepEqual(await manualOrder(account), [c, a, b, ...before.slice(3)]);
+});
+
+test('a drag made while sorted oldest first is saved newest on top', async () => {
+    const owner = db.newOwner();
+    const { account } = await fill(owner, 20, { shuffled: false });
+    const before = await manualOrder(account);
+    const [a, b, c] = before;
+
+    // On screen, oldest on top, the three newest rows read c, b, a. Dragging a to the top of them gives a, c, b.
+    await transactionsDb.reorder(newestFirst([a, c, b], 'oldest'), account._id, owner);
+
+    assert.deepEqual(await manualOrder(account), [b, c, a, ...before.slice(3)]);
+});
+
+test('only an oldest-first drop is flipped', () => {
+    const ids = ['a', 'b', 'c'];
+    assert.deepEqual(newestFirst(ids, 'oldest'), ['c', 'b', 'a']);
+    assert.deepEqual(newestFirst(ids, 'newest'), ids);
+    assert.deepEqual(newestFirst(ids, 'manual'), ids);
+    assert.deepEqual(ids, ['a', 'b', 'c']);
+});
+
+test('rows sharing a sort order still land in the dragged order', async () => {
+    const owner = db.newOwner();
+    const account = await Account.create({ owner, name: 'Checking' });
+    const rows = await Transaction.insertMany([0, 1, 2].map((i) => ({ owner, account: account._id, date: new Date(START + i * DAY), amountCents: -100, sortOrder: 5000 })));
+    const ids = rows.map((r) => String(r._id));
+
+    await transactionsDb.reorder(ids, account._id, owner);
+
+    assert.deepEqual(await manualOrder(account), ids);
+});
+
+test('an id from another account of the same owner is left alone', async () => {
+    const owner = db.newOwner();
+    const { account } = await fill(owner, 3, { shuffled: false });
+    const other = await Account.create({ owner, name: 'Savings' });
+    const elsewhere = await Transaction.create({ owner, account: other._id, date: new Date(START), amountCents: -100, sortOrder: 42 });
+
+    await transactionsDb.reorder([String(elsewhere._id), ...await manualOrder(account)], account._id, owner);
+
+    assert.equal((await Transaction.findById(elsewhere._id)).sortOrder, 42);
+});
+
+test('a reorder request with a malformed or oversized id list is refused', async () => {
+    for (const ids of [['nope'], [{ $ne: null }], new Array(50001).fill('a'.repeat(24))]) {
+        const res = fakeRes();
+        await controller.reorder({ body: { ids, account: 'a'.repeat(24) }, session: {} }, res);
+        assert.equal(res.statusCode, 400);
+    }
 });

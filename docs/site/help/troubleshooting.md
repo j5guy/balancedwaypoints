@@ -53,7 +53,7 @@ order: 141
 
 **My schedule didn't post.** Posting happens only for schedules with **Auto-enter** ticked, once a day just after midnight server time (and at start-up), catching up any missed occurrences. Reminder-only schedules never post by themselves. See [How schedules work](../schedules/how-schedules-work.md).
 
-**A monthly schedule drifted to the 2nd or 3rd.** "Every 1 month" counts from the previous date. Use **A specific day of the month**. See [Repeat options](../schedules/repeat-options.md).
+**A monthly schedule drifted to the 2nd or 3rd.** Before version 1.11.4, "Every 1 month" rolled past short months. Set the **Next date** back to the day you want. See [Repeat options](../schedules/repeat-options.md).
 
 **No reminder email.** Email is sent only if the schedule's email box is ticked, you have a notification address and there's a mail server (yours or the site's). See [Auto-enter vs. reminder](../schedules/auto-enter-and-reminders.md).
 

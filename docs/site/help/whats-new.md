@@ -8,6 +8,18 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.11.5
+
+- **Dragging while sorted oldest first gives correct balances.** The register switches to Manual, which shows the newest at the top, with your arrangement kept. See [Reorder by dragging](../register/filter-and-sort.md#reorder-by-dragging).
+
+## v1.11.4
+
+- **Month-end schedules stay at month end.** A monthly schedule on the 31st now falls on February 28 or 29, then March 31, instead of sliding to the 3rd for good. If one of yours already slid, set its next date again. See [Repeat options](../schedules/repeat-options.md).
+
+## v1.11.3
+
+- **Reordering with limited history no longer scrambles the register.** Dragging a row while only recent transactions were loaded could put all your older history above them and throw off the balances. If that happened, see [Reorder by dragging](../register/filter-and-sort.md#reorder-by-dragging) to fix it.
+
 ## v1.11.2
 
 - **Sharing fix for transfer and autopay schedules.** Someone you shared only one of the two accounts with could change, skip or delete the schedule. They now need read-write access to both. If you share accounts, check those schedules for changes you did not make.

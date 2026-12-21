@@ -11,6 +11,24 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.11.5',
+        highlights: [
+            'Dragging a row while sorted oldest first no longer gets the running balances wrong. The register switches to Manual, which shows newest first'
+        ]
+    },
+    {
+        version: 'v1.11.4',
+        highlights: [
+            'Monthly and yearly schedules on the 29th, 30th or 31st no longer slide into the next month. If one already has, set its next date again'
+        ]
+    },
+    {
+        version: 'v1.11.3',
+        highlights: [
+            'Dragging a row while only recent history is shown no longer moves older history above it. If that already happened, show full history, sort by Newest first, then drag a row and drag it back'
+        ]
+    },
+    {
         version: 'v1.11.2',
         highlights: [
             'Changing or deleting a transfer or autopay schedule on a shared account now needs read-write access to both accounts'

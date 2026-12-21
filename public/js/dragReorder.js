@@ -69,5 +69,12 @@
         });
     }
 
-    root.BWDragReorder = { makeSortable };
-})(window);
+    // The register's manual order is newest on top: the running balance and the placement of new rows both rely on
+    // it. A drop made while sorted oldest first reads the other way up, so its ids (or rows) have to be flipped.
+    function newestFirst(items, sort) {
+        return sort === 'oldest' ? [...items].reverse() : [...items];
+    }
+
+    root.BWDragReorder = { makeSortable, newestFirst };
+    if (typeof module === 'object' && module.exports) module.exports = root.BWDragReorder;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,3 +1,22 @@
+v1.11.5
+-------
+Fixed: dragging a row while Sort by was Date, oldest first saved the ids oldest first, but manual order (and the running balance walk) reads the first row as newest, so balances came out wrong and upcoming rows jumped to the top of a list still running oldest first. public/js/register.js now saves the drop newest first (newestFirst() in dragReorder.js, direction taken from the sort the rows were loaded with) and reloads the register, which then shows Manual, newest on top.
+Added: cases in test/manualSortOrder.test.js.
+Upgrade: none. A register already affected keeps its saved order upside down: show full history, set Sort by to Newest first, then drag any row and drag it back.
+
+v1.11.4
+-------
+Fixed: monthly and yearly interval schedules due on the 29th-31st (or Feb 29) rolled into the next month and stayed there, skipping February. They now remember their day (frequency.anchorDay) and use the month's last day when it doesn't exist.
+Added: test/monthEndSchedules.test.js.
+Upgrade: existing schedules get their day from the next date at start-up. Ones that already drifted need the next date set again, as do ones due on the 29th-31st with upcoming occurrence edits.
+
+v1.11.3
+-------
+Fixed: dragging a row while the register's history window was on renumbered only the loaded rows, which put all older history above them in manual order and skewed running balances and the placement of new rows. POST /api/transactions/reorder now has the posted rows trade the sortOrder values they already hold.
+Security: reorder updated any transaction of the owner's by id, so someone with a read-write share on one account could reorder the others. It now only touches rows of the named account, checks the ids and caps their number.
+Added: cases in test/manualSortOrder.test.js.
+Upgrade: none. A register already affected is not repaired by itself: show full history, set Sort by to Newest first, then drag any row and drag it back.
+
 v1.11.2
 -------
 Security: someone with a read-write share on a schedule's account, but not on its transfer or autopay account, could change or skip its occurrences (PUT /api/schedules/:id/occurrence), delete it, or edit the other account off it. All three now need write access to every account the schedule touches.

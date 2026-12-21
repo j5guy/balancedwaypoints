@@ -30,7 +30,15 @@ Transactions on the same date keep the order they were entered in (imported file
 
 ## Reorder by dragging
 
-Drag a row by its **⠿** handle to put it where you want, for example to line a register up with your bank's order within a day. Dropping saves the order, and the first time you do it **Sort by** switches to **Manual** so your arrangement sticks. In manual mode the **Balance** column is recalculated from the order you see, top to bottom.
+Drag a row by its **⠿** handle to put it where you want, for example to line a register up with your bank's order within a day. Dropping saves the order, and the first time you do it **Sort by** switches to **Manual** so your arrangement sticks. Manual order always shows the newest at the top, and the **Balance** column is recalculated from that order.
+
+If you drag while sorted **oldest first**, the register switches to Manual and turns over to newest first. Your arrangement is kept: the row you dropped just below another (later, in oldest first) now sits just above it.
+
+Before version 1.11.5, dragging while sorted oldest first saved the order upside down and left the running balances wrong. To fix that, turn the history limit off, set **Sort by** to **Newest first**, then drag any row and drag it back. Then check the order of rows that share a date.
+
+If your register [only loads recent history](table-settings.md#limit-how-far-back-it-loads), dragging rearranges the loaded rows and leaves older ones where they are.
+
+Before version 1.11.3, dragging with limited history could put all the older transactions above the recent ones. To fix that, turn the history limit off, set **Sort by** to **Newest first**, then drag any row and drag it back.
 
 New transactions in manual mode are slotted in by their date relative to the existing order. Editing a transaction without changing its date leaves it where you put it; changing its date moves it to the place that date belongs.
 

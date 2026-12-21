@@ -12,8 +12,10 @@ The **Repeats** drop-down on the schedule form has four choices.
 
 Choose **Every fixed interval**, then **Repeat every** a number and a **Unit**: **Day(s)**, **Week(s)**, **Month(s)** or **Year(s)**. Every two weeks is `2` **Week(s)**. The number must be a whole number, at most 3650 days, 520 weeks, 120 months or 100 years; anything else is refused. The **Next date** is the first occurrence and each following one is that many units later.
 
-:::warning Month ends
-"Every 1 month" counts calendar months from the previous date, so a schedule that starts on January 31 lands on March 3 (or 2) instead of the end of February, and then carries on from there. For anything on the 29th, 30th or 31st use "A specific day of the month" below.
+:::tip Month ends
+Monthly and yearly schedules remember the day you set up. A schedule that starts on January 31 falls on February 28 (or 29), then March 31. One that starts on February 29 falls on February 28 in other years. To pick a different day, change the **Next date**.
+
+Before version 1.11.4 such a schedule rolled into the next month and stayed there, for example on the 3rd. That is not undone automatically: set the **Next date** back to the day you want. The same applies to a schedule due on the 29th, 30th or 31st that had upcoming occurrences you had edited or skipped, which keeps the old behavior until you change its date.
 :::
 
 ## A specific weekday of the month

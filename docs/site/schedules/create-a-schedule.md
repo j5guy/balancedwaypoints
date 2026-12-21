@@ -46,4 +46,4 @@ Columns: **Name**, **Account**, **Payee**, **Amount**, **Category**, **Next date
 
 - **Wrong sign.** A bill needs a negative amount.
 - **Auto-enter on a bill you'll pay manually.** You'd get a transaction whether or not you paid. Leave it off for reminders.
-- **Monthly on the 31st.** Use [A specific day of the month](repeat-options.md#a-specific-day-of-the-month), not "every 1 month", so shorter months don't drift.
+- **Monthly on the 31st.** Set the **Next date** to the 31st, or choose [A specific day of the month](repeat-options.md#a-specific-day-of-the-month). Shorter months use their last day.

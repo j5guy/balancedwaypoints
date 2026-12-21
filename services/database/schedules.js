@@ -32,6 +32,30 @@ function prepareWrite({ notes, splits, ...rest }, ownerId = rest.owner) {
     return out;
 }
 
+// frequency.anchorDay for a month or year interval whose first date is `nextDate`; other kinds are returned unchanged
+function anchored(frequency, nextDate) {
+    const unit = (frequency && frequency.unit) || 'months';
+    const kind = (frequency && frequency.kind) || 'interval';
+    if (!frequency || !nextDate || kind !== 'interval' || !['months', 'years'].includes(unit)) return frequency;
+    return { ...frequency, anchorDay: new Date(nextDate).getUTCDate() };
+}
+
+// Gives schedules saved before anchorDay existed one, from their next date. Safe to run at every start-up. A schedule
+// due on the 29th-31st whose stored per-occurrence edits still apply is left alone: anchoring it would move the dates
+// those edits are keyed to.
+const backfillAnchorDays = async () => {
+    const rows = await Schedule.find({
+        'frequency.kind': { $nin: ['ordinalWeekday', 'dayOfMonth'] },
+        'frequency.unit': { $nin: ['days', 'weeks'] },
+        'frequency.anchorDay': null
+    }).select('nextDate occurrenceOverrides.occurrenceDate occurrenceOverrides.occurrenceCount').lean();
+    const ops = rows.filter((row) => row.nextDate && (row.nextDate.getUTCDate() <= 28
+        || !(row.occurrenceOverrides || []).some((o) => o.occurrenceCount !== 1 || o.occurrenceDate >= row.nextDate)))
+        .map((row) => ({ updateOne: { filter: { _id: row._id }, update: { $set: { 'frequency.anchorDay': row.nextDate.getUTCDate() } } } }));
+    if (ops.length) await Schedule.bulkWrite(ops);
+    return ops.length;
+};
+
 const list = async (ownerId) => decorateAll(await Schedule.find({ owner: ownerId }).sort({ nextDate: 1 }).populate('account payee category project transferAccount autopayFromAccount tags').exec());
 const findById = async (id, ownerId) => decorate(await Schedule.findOne({ _id: id, owner: ownerId }).populate('account payee category project transferAccount autopayFromAccount tags').exec());
 
@@ -101,11 +125,11 @@ const findNotifiable = async (asOf = new Date()) => decorateAll(await Schedule.f
     }
 }).populate('account payee category transferAccount autopayFromAccount occurrenceOverrides.payee').exec());
 
-const create = async (data) => decorate(await Schedule.create(prepareWrite(data)));
+const create = async (data) => decorate(await Schedule.create(prepareWrite({ ...data, frequency: anchored(data.frequency, data.nextDate) })));
 const update = async (id, data, ownerId) => decorate(await Schedule.findOneAndUpdate({ _id: id, owner: ownerId }, prepareWrite(data, ownerId), { returnDocument: 'after', runValidators: true }).exec());
 const remove = (id, ownerId) => Schedule.findOneAndDelete({ _id: id, owner: ownerId }).exec();
 
 module.exports = {
     list, findById, findDue, findNotifiable, create, update, remove,
-    listActiveForAccount, findByIdRaw, setOccurrenceOverride
+    listActiveForAccount, findByIdRaw, setOccurrenceOverride, anchored, backfillAnchorDays
 };

@@ -138,7 +138,9 @@ const scheduleSchema = new mongoose.Schema({
         // beyond a given month's length (e.g. 31 in February) clamps down
         // to that month's own last day (see nextOccurrence.js's
         // dayOfMonthDate) rather than rolling into the next month.
-        day: { type: Number, min: -1, max: 31, default: null }
+        day: { type: Number, min: -1, max: 31, default: null },
+        // 'interval' in months or years: the day of the month it was set up on, so a short month doesn't move it
+        anchorDay: { type: Number, min: 1, max: 31, default: null }
     },
     nextDate: { type: Date, required: true },
     endDate: { type: Date, default: null },

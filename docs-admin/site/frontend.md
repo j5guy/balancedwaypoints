@@ -32,7 +32,7 @@ Because scripts only react to elements that exist, shared helpers can be include
 | `money.js` | `BWMoney` | `formatCents` (always `$`, optional `•••••` mask) and `toCents`. |
 | `date.js` | `BWDate` | UTC-safe date display, `<input type="date">` conversion and "today" in the user's timezone (`<meta name="bw-timezone">`). |
 | `badgeColor.js` | `BWBadgeColor` | Turns a hex color into an inline style with readable text. |
-| `dragReorder.js` | `BWDragReorder` | `makeSortable(container, onReorder)` with native HTML5 drag and drop; children need `draggable` and `data-drag-id`. |
+| `dragReorder.js` | `BWDragReorder` | `makeSortable(container, onReorder)` with native HTML5 drag and drop; children need `draggable` and `data-drag-id`. `newestFirst(items, sort)` flips an oldest-first drop: the register's manual order is always newest on top. |
 | `chartHover.js` | `BWChartHover` | Hover crosshair and tooltip for the hand-built SVG charts. |
 | `ownerSwitcher.js` | `BWOwnerSwitcher` | The **Managing** drop-down; pages append `?for=<ownerId>` to their calls. |
 | `backupPanel.js` | `BWBackupPanel` | Shared backup settings, run, restore and history UI for Admin and My Account (`adminBackups.js` and `accountBackups.js` are one-line initializers). |

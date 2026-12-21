@@ -381,6 +381,10 @@
         return balanceById;
     }
 
+    // The sort the rows on screen were loaded with. A drag reads its direction from this rather than from
+    // preferences.registerSort, which changes to 'manual' before the rows are redrawn.
+    let renderedSort = 'newest';
+
     // Re-derives balances from the register's current on-screen row order
     // (after a drag-and-drop reorder) and patches each row's balance cell in
     // place — no re-fetch needed, since a drag already leaves the DOM in the
@@ -389,7 +393,7 @@
         const tbody = document.getElementById('register-tbody');
         const rows = [...tbody.querySelectorAll('tr[data-drag-id]')];
         const orderedTransactions = rows.map(tr => transactionsById.get(tr.dataset.dragId)).filter(Boolean);
-        const balanceById = computeRunningBalances(orderedTransactions);
+        const balanceById = computeRunningBalances(window.BWDragReorder.newestFirst(orderedTransactions, renderedSort));
         rows.forEach(tr => {
             const t = transactionsById.get(tr.dataset.dragId);
             if (!t) return;
@@ -463,12 +467,10 @@
         // in init() below, which switches the sort preference to 'manual'
         // the moment a row actually gets dragged, so the new position
         // sticks instead of snapping back to date order on next load.
-        // Disabled while a filter narrows the list: dragReorder posts
-        // top-to-bottom ids straight from the visible DOM order (see
-        // dragReorder.js), and services/database/transactions.js's reorder()
-        // renumbers sortOrder purely from that array's length/position — a
-        // partial (filtered) list would clobber every hidden row's sortOrder
-        // out from under it.
+        // Disabled while a filter narrows the list: the drop would be made
+        // between rows that aren't neighbors, so where it lands among the
+        // hidden ones isn't what it looks like. (The history window is fine:
+        // reorder() only rearranges the posted rows among themselves.)
         tr.draggable = accountRole !== 'readonly' && !isFiltering();
         tr.dataset.dragId = t.id;
         const category = BWEscape.html(t.category ? t.category.name : (t.splits && t.splits.length ? 'Split' : (t.transferAccount ? 'Transfer' : '')));
@@ -1814,6 +1816,7 @@
             const balanceOrder = sort === 'manual' ? transactions : [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
             currentBalanceById = computeRunningBalances(balanceOrder);
             currentBalanceOrder = balanceOrder;
+            renderedSort = sort;
             renderRegisterRows();
             await loadForecastChart();
         } catch (err) {
@@ -2924,9 +2927,10 @@
         // so this doesn't stack a duplicate listener on every reload.
         const tbody = document.getElementById('register-tbody');
         window.BWDragReorder.makeSortable(tbody, async (ids) => {
+            const fromOldestFirst = renderedSort === 'oldest';
             refreshBalanceDisplay();
             try {
-                await window.BWApi.apiFetch('/api/transactions/reorder', { method: 'POST', body: { ids, account: accountId } });
+                await window.BWApi.apiFetch('/api/transactions/reorder', { method: 'POST', body: { ids: window.BWDragReorder.newestFirst(ids, renderedSort), account: accountId } });
                 // A drag only "sticks" under manual sort (see
                 // services/database/transactions.js's SORTS) — date modes
                 // ignore sortOrder entirely, so without this the very next
@@ -2938,6 +2942,8 @@
                     const sortSelect = document.getElementById('pref-register-sort');
                     if (sortSelect) sortSelect.value = 'manual';
                 }
+                // Manual shows newest on top, so the rows (and the upcoming ones) have to be redrawn the other way up
+                if (fromOldestFirst) await loadTransactions();
             } catch (err) {
                 showError(err);
             }

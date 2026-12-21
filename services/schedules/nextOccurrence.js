@@ -10,8 +10,11 @@
 //    has a 1st, so plain calendar-month stepping just works. It does NOT
 //    cover "the last day of every month" (below), since month lengths vary
 //    and stepping a fixed day-of-month forward by calendar months rolls
-//    over into the next month once that day doesn't exist (e.g. Jan 31 + 1
-//    month lands in early March, skipping February entirely).
+//    over into the next month once that day doesn't exist. Month and year
+//    steps therefore use frequency.anchorDay, the day the schedule was set
+//    up on, clamped to each month (Jan 31, Feb 28, Mar 31). A schedule
+//    without one (see services/database/schedules.js backfillAnchorDays)
+//    still rolls over.
 //  - 'ordinalWeekday' — the Nth (or "last") weekday of every month, e.g.
 //    "the 2nd Wednesday" or "the 2nd AND last Wednesday" (multiple
 //    ordinals recur on all of them).
@@ -37,7 +40,14 @@ function nextOccurrence(date, frequency) {
         return scanForDayOfMonth(date, frequency, false);
     }
     const next = new Date(date);
-    const { unit, interval } = frequency;
+    const { unit, interval, anchorDay } = frequency;
+    if (anchorDay && (unit === 'months' || unit === 'years')) {
+        // The anchor only applies while `date` sits where it would put it; a date moved by hand wins over a stale one
+        const current = next.getUTCDate();
+        const day = current === Math.min(anchorDay, daysInMonth(next.getUTCFullYear(), next.getUTCMonth())) ? anchorDay : current;
+        const months = unit === 'years' ? interval * 12 : interval;
+        return dayOfMonthDate(next.getUTCFullYear(), next.getUTCMonth() + months, day);
+    }
     if (unit === 'days') next.setUTCDate(next.getUTCDate() + interval);
     else if (unit === 'weeks') next.setUTCDate(next.getUTCDate() + interval * 7);
     else if (unit === 'months') next.setUTCMonth(next.getUTCMonth() + interval);
@@ -99,13 +109,16 @@ function scanForOrdinalWeekday(date, frequency, includeDateItself) {
     return new Date(date);
 }
 
+// `monthIndex` may run past 11; Date.UTC carries it into the following years
+const daysInMonth = (year, monthIndex) => new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+
 // The single UTC date matching a 'dayOfMonth' rule within the given month —
 // `day` clamped to that month's actual length (so `day: 31` lands on Feb
 // 28/29 in a month that doesn't have a 31st), or that month's last day
 // outright when `day === -1`.
 function dayOfMonthDate(year, monthIndex, day) {
-    const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
-    const clampedDay = day === -1 ? daysInMonth : Math.min(day, daysInMonth);
+    const length = daysInMonth(year, monthIndex);
+    const clampedDay = day === -1 ? length : Math.min(day, length);
     return new Date(Date.UTC(year, monthIndex, clampedDay));
 }
 

@@ -45,6 +45,8 @@ pushgatewayService.start(logExportSettingsStore.get());
 // read encrypted data wait for both, so none runs before the keys are loaded.
 const dbReady = mongooseConnect()
     .then(() => ownerKeys.start())
+    // Before the scheduler steps any schedule on
+    .then(() => require('./services/database/schedules').backfillAnchorDays())
     // With SETTINGS_IN_DATABASE=true the saved Admin > Settings come from the
     // database (services/settings/databaseCopy.js); what was set up from the file
     // at boot is then applied again with them.

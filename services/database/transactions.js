@@ -371,9 +371,23 @@ const createAutopayOccurrence = async ({ owner, account, autopayFromAccount, dat
 // (see public/js/dragReorder.js) — ids top-to-bottom as currently displayed.
 // Allowed even for transfer/schedule-created rows, since this only ever
 // touches sortOrder (cosmetic), never the financial fields update() guards.
-const reorder = async (ids, ownerId) => {
-    const total = ids.length;
-    await Promise.all(ids.map((id, i) => Transaction.updateOne({ _id: id, owner: ownerId }, { sortOrder: total - i }).exec()));
+// The posted rows are often only part of the account (the register's history window), so they are never renumbered from
+// the list alone: they trade the sortOrder values they already hold, and every other row keeps its place around them.
+// Ids that aren't in this account are ignored.
+const TIE_STEP = 0.001;
+const reorder = async (ids, accountId, ownerId) => {
+    const scope = { account: accountId, owner: ownerId };
+    const rows = await Transaction.find({ ...scope, _id: { $in: ids } }).select('sortOrder').lean();
+    const here = new Set(rows.map((row) => String(row._id)));
+    const ordered = [...new Set(ids.map((id) => String(id).toLowerCase()))].filter((id) => here.has(id));
+    const slots = rows.map((row) => row.sortOrder || 0).sort((a, b) => b - a);
+    // Equal values would fall back to date order, undoing the drag
+    for (let i = 1; i < slots.length; i++) {
+        if (slots[i] >= slots[i - 1]) slots[i] = slots[i - 1] - TIE_STEP;
+    }
+    if (ordered.length) {
+        await Transaction.bulkWrite(ordered.map((id, i) => ({ updateOne: { filter: { ...scope, _id: id }, update: { $set: { sortOrder: slots[i] } } } })));
+    }
 };
 
 // .aggregate() bypasses Mongoose's usual query-side ObjectId casting — both

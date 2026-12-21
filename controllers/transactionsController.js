@@ -8,7 +8,7 @@ const tagsDb = require('../services/database/tags');
 const projectsDb = require('../services/database/projects');
 const refs = require('../services/database/refs');
 const { applyRules } = require('../services/rules/applyRules');
-const { LIMITS, firstProblem, checkInt, checkDate, checkText } = require('../utils/validate');
+const { LIMITS, firstProblem, checkInt, checkDate, checkText, isObjectId } = require('../utils/validate');
 
 // A populated project becomes {id, name}; an unpopulated ref (project since
 // deleted, or a path that wasn't populated) falls back to its bare id.
@@ -454,6 +454,8 @@ async function remove(req, res) {
     res.status(204).end();
 }
 
+const MAX_REORDER_IDS = 50000;
+
 // Persists a new manual display order for the register (drag-and-drop) —
 // a dedicated action, separate from update(), because it needs to work even
 // for transfer-linked or schedule-created rows that update() otherwise
@@ -463,9 +465,10 @@ async function remove(req, res) {
 async function reorder(req, res) {
     const { ids, account } = req.body || {};
     if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: 'ids must be a non-empty array' });
+    if (ids.length > MAX_REORDER_IDS || !ids.every(isObjectId)) return res.status(400).json({ error: 'ids must be transaction ids' });
     const access = await requireAccountAccess(req, res, account, { write: true });
     if (!access) return;
-    await transactions.reorder(ids, access.ownerId);
+    await transactions.reorder(ids, account, access.ownerId);
     res.status(204).end();
 }
 

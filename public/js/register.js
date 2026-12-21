@@ -519,9 +519,9 @@
             <td data-col="cleared">
                 <button type="button" class="cleared-toggle ${isReconciled ? 'cleared-toggle-reconciled' : (isCleared ? 'cleared-toggle-on' : 'cleared-toggle-off')}"
                         data-cleared-toggle
-                        ${(t.transferId && !isReconciled) ? 'disabled' : ''}
+                        ${(t.transferId && !isReconciled && isCleared) ? 'disabled' : ''}
                         title="${isReconciled ? 'Reconciled — click to unreconcile'
-                            : (t.transferId ? 'A transfer moves money between your own accounts, so it\'s cleared automatically'
+                            : (t.transferId && isCleared ? 'A transfer moves money between your own accounts, so it\'s cleared automatically'
                                 : (isCleared ? 'Cleared — click to mark pending' : 'Pending — click to mark cleared'))}">${isReconciled ? '🔒' : (isCleared ? '✓' : '✕')}</button>
             </td>
             <td class="row-actions">
@@ -703,8 +703,8 @@
             }
             return;
         }
-        // Plain pending<->cleared toggle (a transfer never reaches here
-        // pre-reconcile — its button is disabled).
+        // Plain pending<->cleared toggle. A transfer only reaches here while
+        // pending (converted from a pending entry); once cleared it is disabled.
         const next = t.cleared === 'cleared' ? 'pending' : 'cleared';
         try {
             const updated = await window.BWApi.apiFetch(`/api/transactions/${t.id}`, { method: 'PUT', body: { cleared: next } });
@@ -2029,7 +2029,7 @@
         document.getElementById('txn-transfer-group').hidden = true;
 
         // "Convert to transfer" covers the same gap — offered instead,
-        // since it actually works (delete-and-recreate behind one button;
+        // since it actually works (it keeps this row and adds the other side;
         // see convertToTransfer in transactionsController.js). Not for
         // splits — the backend rejects those (a split has no single "this
         // account's side" to make into a transfer).
@@ -2123,7 +2123,7 @@
         if (!editingId) return;
         const toAccount = document.getElementById('convert-transfer-account').value;
         if (!toAccount) return showError(new Error('Pick an account to transfer to/from'));
-        if (!confirm('This deletes the current entry and replaces it with a linked transfer pair. Continue?')) return;
+        if (!confirm('This turns the entry into a transfer and adds the other side. Its payee, category and tags are removed. Continue?')) return;
         try {
             await window.BWApi.apiFetch(`/api/transactions/${editingId}/convert-to-transfer`, { method: 'POST', body: { toAccount } });
             resetForm();

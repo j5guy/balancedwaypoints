@@ -151,3 +151,26 @@ test('the database refuses two accounts linked to the same bank account', async 
     await Account.create({ owner, name: 'C' });
     await Account.create({ owner, name: 'D' });
 });
+
+test('a synced row converted to a transfer is not imported again', async () => {
+    const { owner, connection } = await world();
+    const account = await Account.create({ owner, name: 'Checking', simplefinConnection: connection._id, simplefinAccountId: 'X' });
+    const card = await Account.create({ owner, name: 'Credit card' });
+    await syncConnection(connection);
+    const row = await Transaction.findOne({ owner, account: account._id, amountCents: -500 });
+    await Transaction.updateOne({ _id: row._id }, { cleared: 'pending' });
+
+    const res = fakeRes();
+    await require('../controllers/transactionsController').convertToTransfer({ params: { id: String(row._id) }, body: { toAccount: String(card._id) }, session: { userId: String(owner) } }, res);
+    assert.equal(res.statusCode, 201);
+
+    assert.equal((await syncConnection(connection)).created, 0);
+    const kept = await Transaction.findById(row._id);
+    assert.equal(kept.importedId, row.importedId);
+    assert.equal(kept.syncKey, row.syncKey);
+    assert.equal(kept.cleared, 'pending');
+    assert.equal(String(kept.transferAccount), String(card._id));
+    const other = await Transaction.findOne({ owner, account: card._id });
+    assert.equal(other.amountCents, 500);
+    assert.equal(String(other.transferId), String(kept.transferId));
+});

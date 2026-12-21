@@ -48,14 +48,14 @@ test('a failing cleanup does not hide the original error', async (t) => {
     await assert.rejects(transactions.insertPair([{}, {}], 'transfer-3', OWNER), (err) => err.code === 11000);
 });
 
-test('convert to transfer keeps the original transaction when creating the pair fails', async (t) => {
-    let removed = 0;
+test('convert to transfer leaves the original alone when adding the other side fails', async (t) => {
+    let changed = 0;
     stub(t, accountShares, 'resolveAccountAccess', async () => ({ role: 'owner', ownerId: OWNER }));
     stub(t, transactions, 'findByIdRaw', async () => ({ _id: 't1', account: 'acct-1', amountCents: -500, date: new Date(), splits: [], notes: '' }));
-    stub(t, transactions, 'createTransfer', async () => { throw duplicate(); });
-    stub(t, transactions, 'remove', async () => { removed++; return {}; });
+    stub(t, transactions, 'convertToTransfer', async () => { throw duplicate(); });
+    stub(t, transactions, 'remove', async () => { changed++; return {}; });
 
     const res = fakeRes();
     await assert.rejects(controller.convertToTransfer({ params: { id: 't1' }, body: { toAccount: 'acct-2' }, session: { userId: OWNER } }, res));
-    assert.equal(removed, 0);
+    assert.equal(changed, 0);
 });

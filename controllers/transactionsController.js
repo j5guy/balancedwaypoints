@@ -193,14 +193,11 @@ async function createTransfer(req, res) {
     res.status(201).json({ outgoing: serialize(outgoing), incoming: serialize(incoming) });
 }
 
-// Replaces a plain transaction with a transfer pair carrying the same date/
-// amount/notes — the register's "Convert to transfer" action, for when an
-// entry turns out to have been a transfer all along (see update()'s
-// transferId guard: there's no way to turn an existing single-sided entry
-// into one in place, only delete-and-recreate, which this does for you in
-// one step). Not wrapped in a DB transaction (this app has no replica set to
-// support one) — same sequential-writes tradeoff already accepted elsewhere
-// in this codebase (e.g. categories.js's reassignAndRemove).
+// Turns a plain transaction into one side of a transfer and adds the other
+// side, with the same date/amount/notes: the register's "Convert to transfer"
+// action, for when an entry turns out to have been a transfer all along.
+// update() has no way to do this (see its transferId guard). See
+// services/database/transactions.js convertToTransfer.
 async function convertToTransfer(req, res) {
     const existing = await transactions.findByIdRaw(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Not found' });
@@ -223,38 +220,11 @@ async function convertToTransfer(req, res) {
         return res.status(400).json({ error: "Can't transfer between accounts with different owners" });
     }
 
-    // The existing entry's own sign decides direction — a negative amount
-    // means money already left THIS account (so it's the "from" side), a
-    // positive one means it arrived here (so the picked account is actually
-    // the "from" side) — same as createTransfer's own -Math.abs/+Math.abs
-    // convention, just inferred instead of asked for, since the amount here
-    // is already fixed by the entry being converted.
-    const isOutgoing = existing.amountCents < 0;
-    const fromAccount = isOutgoing ? existing.account : toAccount;
-    const realToAccount = isOutgoing ? toAccount : existing.account;
-
-    // The pair is created first and the original removed only once that worked, so a failure here can't
-    // lose the person's transaction.
-    const { outgoing, incoming } = await transactions.createTransfer({
-        owner: access.ownerId,
-        fromAccount,
-        toAccount: realToAccount,
-        date: existing.date,
-        amountCents: Math.abs(existing.amountCents),
-        notes: existing.notes
-    });
-    let removed;
-    try {
-        removed = await transactions.remove(req.params.id, access.ownerId);
-    } catch (err) {
-        await transactions.removeTransferPair(outgoing.transferId, access.ownerId);
-        throw err;
-    }
-    if (!removed) {
-        // Someone else removed the original meanwhile; don't leave a transfer made from nothing.
-        await transactions.removeTransferPair(outgoing.transferId, access.ownerId);
-        return res.status(404).json({ error: 'Not found' });
-    }
+    // The entry's own sign decides direction: a negative amount means the money left this account, a positive one that
+    // it arrived here.
+    const pair = await transactions.convertToTransfer(existing, toAccount, access.ownerId);
+    if (!pair) return res.status(409).json({ error: 'This transaction changed while you were converting it. Reload and try again.' });
+    const { outgoing, incoming } = pair;
     res.status(201).json({ outgoing: serialize(outgoing), incoming: serialize(incoming) });
 }
 

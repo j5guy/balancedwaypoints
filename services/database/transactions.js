@@ -238,6 +238,31 @@ const createTransfer = async ({ owner, fromAccount, toAccount, date, amountCents
     return { outgoing: decorate(outgoing), incoming: decorate(incoming) };
 };
 
+// Turns a stored row into one leg of a transfer and adds the other leg. The row is changed in place rather than
+// replaced: its importedId/syncKey are all that stop the next bank sync or file import from adding it again, and it
+// keeps its cleared state and place in the register too. Returns null if it was reconciled, converted, split, given
+// another amount or removed since `existing` was read.
+const convertToTransfer = async (existing, toAccount, ownerId) => {
+    const transferId = new mongoose.Types.ObjectId();
+    const other = await create({
+        owner: ownerId, account: toAccount, transferAccount: existing.account, date: existing.date,
+        amountCents: -existing.amountCents, transferId, notes: existing.notes, cleared: 'cleared'
+    });
+    let converted = null;
+    try {
+        converted = await Transaction.findOneAndUpdate(
+            { _id: existing._id, owner: ownerId, transferId: null, cleared: { $ne: 'reconciled' }, amountCents: existing.amountCents, 'splits.0': { $exists: false } },
+            { $set: { transferId, transferAccount: toAccount, payee: null, category: null, project: null, tags: [], autopay: false } },
+            { returnDocument: 'after' }
+        ).populate(populateOpts).exec();
+    } finally {
+        if (!converted) await Transaction.deleteOne({ _id: other._id, owner: ownerId }).exec();
+    }
+    if (!converted) return null;
+    decorate(converted);
+    return existing.amountCents < 0 ? { outgoing: converted, incoming: other } : { outgoing: other, incoming: converted };
+};
+
 // True if either leg of the transfer is reconciled (editing or deleting the pair would shift both accounts).
 const transferHasReconciledLeg = async (transferId, ownerId) => !!(await Transaction.exists({ transferId, owner: ownerId, cleared: 'reconciled' }));
 
@@ -427,6 +452,6 @@ const sumForCategoryMonth = async (categoryId, month, ownerId) => {
 
 module.exports = {
     list, findById, findByIdRaw, findByImportedIds, existsForAccount, create, update, remove,
-    createTransfer, updateTransferPair, autopayBillLeg, scaleCents, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
+    createTransfer, convertToTransfer, updateTransferPair, autopayBillLeg, scaleCents, removeTransferPair, createAutopayOccurrence, reorder, sumForAccount, sumForCategoryMonth,
     insertPair, markReconciled, revertReconciled, transferHasReconciledLeg, unreconcile, manualSortOrderFor
 };

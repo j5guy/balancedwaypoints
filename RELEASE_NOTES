@@ -1,3 +1,9 @@
+v1.11.6
+-------
+Fixed: Convert to transfer deleted the original row and its import id, so the next bank sync (or an overlapping file import) added it again and the account was off by that amount. The row is now changed in place, keeping importedId, syncKey, cleared state and register position, and only the other side is added. A pending transfer can be marked cleared from the register.
+Added: a case in test/simplefinSync.test.js.
+Upgrade: none. Duplicates already created are not removed: delete the plain copy.
+
 v1.11.5
 -------
 Fixed: dragging a row while Sort by was Date, oldest first saved the ids oldest first, but manual order (and the running balance walk) reads the first row as newest, so balances came out wrong and upcoming rows jumped to the top of a list still running oldest first. public/js/register.js now saves the drop newest first (newestFirst() in dragReorder.js, direction taken from the sort the rows were loaded with) and reloads the register, which then shows Manual, newest on top.

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.11.6
+
+- **Converted transfers stay converted.** Using Convert to transfer on a synced or imported entry could bring it back as a second entry at the next sync or import, leaving the account off by that amount. If you have one, delete the plain copy. See [Transfers](../register/transfers.md#convert-an-entry-to-a-transfer).
+
 ## v1.11.5
 
 - **Dragging while sorted oldest first gives correct balances.** The register switches to Manual, which shows the newest at the top, with your arrangement kept. See [Reorder by dragging](../register/filter-and-sort.md#reorder-by-dragging).

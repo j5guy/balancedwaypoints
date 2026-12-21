@@ -35,10 +35,14 @@ If you entered a transfer as an ordinary purchase (or an import brought it in as
 
 1. Click **✎** on the entry. (Split transactions can't be converted; remove the split first.)
 2. Click **Convert to transfer**.
-3. Choose the other account under **Transfer to**. The text explains: "Deletes this entry and replaces it with a transfer pair — same date/amount/notes, linked to the account you pick here."
+3. Choose the other account under **Transfer to**. The other side is added to that account.
 4. Click **Confirm** and accept the prompt, or **Cancel**.
 
-The original entry is deleted and a linked pair created with the same date, amount and notes (the payee, category and tags are not kept). A negative entry becomes money leaving this account; a positive one becomes money arriving.
+The entry becomes one side of the transfer and the other side is added with the same date, amount and notes. The payee, category and tags are removed. A negative entry becomes money leaving this account; a positive one becomes money arriving.
+
+An entry that came from a bank sync or a file import stays recognized, so the next sync or import doesn't add it again. A pending entry stays pending until you click its **✕** in the register.
+
+Before version 1.11.6, converting an imported entry could bring it back as a second, plain entry at the next sync or import. If you see one, delete it.
 
 If both of a transfer's sides were imported separately from bank files, see the [command-line tool](../administering/command-line-tools.md) `convertToTransfers.js`, which can pair them in bulk.
 

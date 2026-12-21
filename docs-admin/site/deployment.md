@@ -39,8 +39,8 @@ Both mount `/app/.data` (`DATA_HOST_DIR`, volume `appdata-data`) so Admin > Sett
 
 | File | Trigger | What it does |
 |---|---|---|
-| `prod.yml` | push to `master` (ignoring `docs/site/**`, `docs-admin/**` and the docs workflows) | On the production runner: pull the code, `npm install`, compile CSS, **restart the `balancedwaypoints` systemd service**; then publish: make a fresh clone in `/var/tmp`, run the **publish gate** on it, read the version from `package.json`, create a Gitea release for `v<version>` if absent (so **bump the version to publish**), push `master` and tags to GitHub (no `--force`), clone GitHub and run the gate again, create the GitHub release, `docker build` and push `:latest` and `:<version>` to the internal Gitea registry (amd64), then `docker buildx build` for `linux/amd64,linux/arm64` and push the same tags to `ghcr.io/j5guy/balancedwaypoints`. |
-| `test.yml` | push to `test` (same ignores) | On the test runner: pull, `npm install`, compile CSS, create the systemd unit if missing (`npm start`, logs under `/var/log/node/logs`), restart it. |
+| `prod.yml` | push to `master` (ignoring `docs/site/**`, `docs-admin/**` and the docs workflows) | On the production runner: fetch and check out `origin/master` exactly (local commits and edits to tracked files are discarded), `npm install`, compile CSS, **restart the `balancedwaypoints` systemd service**; then publish: make a fresh clone in `/var/tmp`, run the **publish gate** on it, read the version from `package.json`, create a Gitea release for `v<version>` if absent (so **bump the version to publish**), push `master` and tags to GitHub (no `--force`), clone GitHub and run the gate again, create the GitHub release, `docker build` and push `:latest` and `:<version>` to the internal Gitea registry (amd64), then `docker buildx build` for `linux/amd64,linux/arm64` and push the same tags to `ghcr.io/j5guy/balancedwaypoints`. |
+| `test.yml` | push to `test` (same ignores) | On the test runner: fetch and check out `origin/test` the same way, `npm install`, compile CSS, create the systemd unit if missing (`npm start`, logs under `/var/log/node/logs`), restart it. |
 | `docs.yml` | push to `master` touching `docs/site/**`, `docs-admin/**` | Syncs the Markdown to the docs site; see [Docs publishing](docs-publishing.md). |
 | `docs-test.yml` | push to `test` touching the same | Same, to the test docs site. |
 
@@ -48,7 +48,7 @@ Both mount `/app/.data` (`DATA_HOST_DIR`, volume `appdata-data`) so Admin > Sett
 
 Both deploy workflows run directly on a server (a systemd service), so the same code is deployed two ways: as a plain Node service for the live site, and as the Docker image for self-hosters. The image isn't deployed by `test.yml`.
 
-Runtime state is never committed. `.secrets/`, `.env` and `backups/` are in `.gitignore`, so `git add -A` on a server skips them. `.githooks/pre-commit` refuses a commit that stages them anyway (`git add -f`; it also checks the commit identity, runs gitleaks and checks the private denylist), and both deploy workflows turn the hook on (`git config core.hooksPath .githooks`) after every pull. A `Guard against committed secrets` step then fails the run if any of those paths is tracked, before anything is built. To turn the hook on in a local clone, run `git config core.hooksPath .githooks`.
+Runtime state is never committed. `.secrets/`, `.env` and `backups/` are in `.gitignore`, so `git add -A` on a server skips them. `.githooks/pre-commit` refuses a commit that stages them anyway (`git add -f`; it also checks the commit identity, runs gitleaks and checks the private denylist), and both deploy workflows turn the hook on (`git config core.hooksPath .githooks`) after every update. A `Guard against committed secrets` step then fails the run if any of those paths is tracked, before anything is built. To turn the hook on in a local clone, run `git config core.hooksPath .githooks`.
 
 ## Publishing to GitHub
 

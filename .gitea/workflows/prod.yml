@@ -54,13 +54,11 @@ jobs:
       - name: Clone or Pull Latest Code
         run: |
           if [ -d "${{ env.WEB_DIR }}/.git" ]; then
-            # package-lock.json used to be generated here by `npm install` and left untracked; once it is
-            # committed, the pull aborts ("untracked working tree files would be overwritten"). Remove it
-            # while it is untracked so the pull can bring in the committed copy.
-            git -C "${{ env.WEB_DIR }}" ls-files --error-unmatch package-lock.json >/dev/null 2>&1 \
-              || rm -f "${{ env.WEB_DIR }}/package-lock.json"
-            git -C "${{ env.WEB_DIR }}" reset --hard HEAD
-            git -C "${{ env.WEB_DIR }}" pull
+            # Match the branch on the server exactly. A plain pull stops on "divergent branches" once history has been
+            # rewritten, and the install folder has no commits of its own to keep. Untracked and ignored files (.env,
+            # .secrets/, backups/) are left alone.
+            git -C "${{ env.WEB_DIR }}" fetch --prune origin
+            git -C "${{ env.WEB_DIR }}" checkout -f -B master origin/master
           else
             mkdir -p "${{ env.WEB_DIR }}"
             git clone "${{ env.REPO_URL }}" "${{ env.WEB_DIR }}"

@@ -8,6 +8,10 @@ order: 145
 
 The same list is in the app: click **What's new** in the footer. Version numbers are shown in the footer too. To update, see [Updates](../administering/updates.md).
 
+## v1.11.2
+
+- **Sharing fix for transfer and autopay schedules.** Someone you shared only one of the two accounts with could change, skip or delete the schedule. They now need read-write access to both. If you share accounts, check those schedules for changes you did not make.
+
 ## v1.11.1
 
 - **Deleting "this and every occurrence after" now ends the schedule.** Its next date no longer creeps years ahead, and dates already pushed forward are corrected the next time you open that account's register or Forecast. Ended schedules are marked **ended** on the Schedules page.

@@ -166,6 +166,18 @@ async function requireAccountAccess(req, res, accountId, { write = false } = {})
     return access;
 }
 
+// Changing or deleting a stored schedule changes what it posts into every account it touches, so someone acting through
+// a share needs write access to its transfer or autopay account as well. The owner is not asked: both are theirs, and
+// they must be able to repair or delete a schedule whose other account is gone.
+async function requireScheduleWriteAccess(req, res, schedule) {
+    const access = await requireAccountAccess(req, res, schedule.account, { write: true });
+    if (!access || String(access.ownerId) === String(req.session.userId)) return access;
+    for (const accountId of [schedule.transferAccount, schedule.autopayFromAccount]) {
+        if (accountId && !(await requireAccountAccess(req, res, accountId, { write: true }))) return null;
+    }
+    return access;
+}
+
 // The one list endpoint that isn't keyed to a single account, so it uses
 // the `?for=<ownerId>` "Managing: [owner]" switcher instead — but unlike
 // Categories/Payees/Tags/Rules (owner-wide once any readwrite share
@@ -277,7 +289,8 @@ async function create(req, res) {
 async function update(req, res) {
     const existing = await schedules.findByIdRaw(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Not found' });
-    const access = await requireAccountAccess(req, res, existing.account, { write: true });
+    // The accounts it has now; the ones this request moves it to are checked below
+    const access = await requireScheduleWriteAccess(req, res, existing);
     if (!access) return;
 
     const { name, account, payee, amountCents, category, project, splits, tags, transferAccount, autopay, autopayFromAccount, frequency, nextDate, endDate, autoEnter, oneOff, reminderDaysBefore, active, notes, notifyByEmail } = req.body || {};
@@ -420,7 +433,7 @@ async function update(req, res) {
 async function remove(req, res) {
     const existing = await schedules.findByIdRaw(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Not found' });
-    const access = await requireAccountAccess(req, res, existing.account, { write: true });
+    const access = await requireScheduleWriteAccess(req, res, existing);
     if (!access) return;
     await schedules.remove(req.params.id, access.ownerId);
     res.status(204).end();
@@ -515,7 +528,7 @@ async function upcoming(req, res) {
 async function setOccurrenceOverride(req, res) {
     const existing = await schedules.findByIdRaw(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Not found' });
-    const access = await requireAccountAccess(req, res, existing.account, { write: true });
+    const access = await requireScheduleWriteAccess(req, res, existing);
     if (!access) return;
 
     const { occurrenceDate, date, scope, count, skip, amountCents, category, project, payee, tags, notes, splits } = req.body || {};

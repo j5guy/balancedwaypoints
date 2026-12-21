@@ -25,6 +25,7 @@ The list shows each **Person** and their **Permission** (change it from the drop
 | Add, edit, delete, reorder and mark cleared transactions in it | No | Yes |
 | Reconcile it, apply rules to it | No | Yes |
 | Create or edit schedules on it | No | Yes |
+| Change, skip, post or delete a transfer or autopay schedule | No | Only with read-write access to both accounts |
 | Create transfers, convert to transfer | No | No (not offered on shared accounts) |
 | Import files or bank-sync into it | No | No (only the owner) |
 | Rename, close, delete, re-share or change settings of the account | No | No (only the owner) |

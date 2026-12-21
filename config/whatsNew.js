@@ -11,6 +11,12 @@
 // (allthewaypoints/astro/src/content/releases).
 module.exports = [
     {
+        version: 'v1.11.2',
+        highlights: [
+            'Changing or deleting a transfer or autopay schedule on a shared account now needs read-write access to both accounts'
+        ]
+    },
+    {
         version: 'v1.11.1',
         highlights: [
             'Deleting an occurrence and every one after it now ends the schedule, instead of pushing its next date years ahead'

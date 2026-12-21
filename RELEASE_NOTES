@@ -1,3 +1,9 @@
+v1.11.2
+-------
+Security: someone with a read-write share on a schedule's account, but not on its transfer or autopay account, could change or skip its occurrences (PUT /api/schedules/:id/occurrence), delete it, or edit the other account off it. All three now need write access to every account the schedule touches.
+Added: test/scheduleWriteAccess.test.js.
+Upgrade: none. If you share accounts read-write, check your transfer and autopay schedules for changes you did not make.
+
 v1.11.1
 -------
 Fixed: after "delete this and every occurrence after" in the register, every register or Forecast load walked the schedule's nextDate 1,000 occurrences further ahead and left it active, until the date overflowed and GET /api/schedules/upcoming answered 500. advanceNextDatePastPosted now stops where the open-ended skip begins and switches the schedule off; a nextDate already pushed ahead is pulled back the next time the schedule is read. A recurring schedule past its end date is switched off the same way (previously only one-time schedules).

@@ -61,6 +61,8 @@ An admin can: toggle other admins (not themselves), edit an email/display name, 
 3. Neither: the caller's own data.
 
 Schedules are narrower: when acting for someone else, only schedules on accounts the caller can write are listed or changed.
+Changing, deleting or posting a transfer or autopay schedule also needs write access to its other account
+(`requireScheduleWriteAccess` in `schedulesController`; posting has its own equivalent check).
 
 Transactions, schedules and similar writes made through a share are stored with the **owner's** id, so they live in the owner's data and are included in the owner's backups and deletion.
 
